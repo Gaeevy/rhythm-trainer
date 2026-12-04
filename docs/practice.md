@@ -38,6 +38,54 @@ MIDI input loss stops playback; reconnecting leaves it stopped.
 The lesson menu supports Up/Down, Home/End, first-letter search and Enter/Space.
 Right opens a folder, Left returns to folders, and Escape closes the menu.
 
+## Jazz fills
+
+Choose **Lesson → Swing: Jazz fills**. Each four-bar loop starts at 72 BPM.
+Play swing ride in bars 1 and 2. Keep the hi-hat pedal on beats 2 and 4
+throughout. In bar 4, land on the crash on the swung upbeat of 4, then return
+to the ride on beat 1. Count the last beat as three even syllables,
+**4-trip-let**, with the crash on **let**. Use the right hand for the ride.
+In lessons 05 and 08–10, that hand plays both the crash and the next ride hit,
+one triplet subdivision apart. These exercises assume Crash 1 is on your left
+and Crash 2 is on your right. Open **MIDI setup** and tap each cymbal to check
+its pad name. Play left-hand crashes on Crash 1 and right-hand crashes on Crash 2.
+
+| Lesson | What to practice in bars 3 and 4 |
+| --- | --- |
+| 01 | Keep swing going and replace the last ride note with a left-hand crash. |
+| 02 | In bar 4, play Tom 4 with the right hand on beat 4, then crash with the left. |
+| 03 | Add Tom 1 with the left hand on the upbeat of 3 before Tom 4 and the crash. |
+| 04 | Introduce that upbeat on the snare in bar 3. Answer with the tom fill in bar 4. |
+| 05 | On beat 4 of bar 4, play a single triplet, right-left-right on snare, snare, crash. |
+| 06 | Play right-left-right on the snare on beat 4 of bar 3. Repeat on beat 3 of bar 4, then leave space until the left-hand crash. |
+| 07 | Extend the bar 4 fill across beats 3 and 4. Alternate hands for all six hits, ending with a left-hand crash. |
+| 08 | Switch to left-left-right. Play two lefts on the snare and a right on Tom 1. Play the group once in bar 3 and twice in bar 4, ending on the crash. |
+| 09 | Keep left-left-right. End the bar 3 group on Tom 1. In bar 4, end the first group on Tom 4 and the second on the crash. |
+| 10 | Alternate hands for six hits in bar 3, starting with the right. Play the first three on the snare, then Tom 1, snare, Tom 4. Answer with two left-left-right groups in bar 4. |
+
+In Notation, **L** means left hand and **R** means right hand on snare,
+tom and crash notes. The trainer scores the pad and timing. To try your own answer,
+choose **Backing track** and disable the
+tracks for the pads you want to improvise on. The tom fill in lesson 03 comes
+from the [video demonstration at 10:51](https://www.youtube.com/watch?v=PFtjy_PYPS8&t=651s).
+
+## Jazz paradiddles
+
+Choose **Lesson → Swing: Jazz paradiddles**. Start with **R L R R · L R L L**
+on the snare. Each four-stroke group ends with two strokes by the same hand.
+In lesson 01, each group takes two beats. Play **R L** on beat 1 and its
+swung upbeat, then **R R** on beat 2 and its swung upbeat. Start beat 3 with
+the left hand and reverse the pattern. All five lessons start at 72 BPM
+with the hi-hat pedal on beats 2 and 4.
+
+| Lesson | Bars | What to play |
+| --- | ---: | --- |
+| 01 · Swing the snare paradiddle | 1 | Play all eight strokes on the snare. |
+| 02 · Finish on the crash | 1 | Keep the same sticking. Move the final **L** to Crash 1 on the upbeat of 4. |
+| 03 · Lead on the toms | 1 | Play the first **R** on Tom 4 and the first **L** of the second group on Tom 1. Keep the left-hand crash. |
+| 04 · Change the leading hand | 2 | In bar 1, play **L R L L · R L R R**, starting the groups on Tom 1 and Tom 4. Answer with lesson 03 in bar 2. |
+| 05 · Fit eight strokes into triplets | 2 | Keep bar 1 from lesson 04. In bar 2, play ride on beats 1 and 2. Start the right-hand paradiddle on the middle syllable of **2-trip-let** and play eight evenly spaced strokes. The last **L** lands on Crash 1 on **4-let**. |
+
 ## Scores and trends
 
 **Score**, enabled pad scores and **Consistency** range from 0 to 100.

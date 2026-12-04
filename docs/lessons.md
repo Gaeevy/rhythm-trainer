@@ -10,6 +10,8 @@ Add one JSON file under `lessons/`, then refresh the local app:
   in practice order.
 - `Swing/`: sheet exercises.
 - `Swing [YouTube]/`: video exercises.
+- `Swing: Jazz fills/`: ten four-bar lessons in [practice order](practice.md#jazz-fills).
+- `Swing: Jazz paradiddles/`: five [one- and two-bar lessons](practice.md#jazz-paradiddles).
 
 Folders become menu groups; lessons follow filename order. Nested folders use
 their full relative path as a label; root files appear under Other. Use unique,
@@ -53,6 +55,11 @@ Supported instruments: `kick`, `snare`, `hi_hat_closed`, `hi_hat_open`,
 [instruments.js](../src/instruments.js); staff positions in
 [drum-key.js](../src/notation/drum-key.js). MIDI mapping is independent of lesson data.
 Version 1 uses the same base fields without `notation` and displays literal rhythms.
+
+Version 2 snare, tom and crash tracks can include a `sticking` string. Write one
+`L` or `R` per note in track order, for example
+`{"instrument": "snare", "notes": [0, 32, 64], "sticking": "LLR"}`.
+Omit the field for a track without hand labels.
 
 ## Backing track
 
@@ -161,11 +168,10 @@ The clips are practice arrangements based on these charts.
 
 | Lesson | Backing phrase | Source |
 | --- | --- | --- |
-| Autumn Leaves | Four bars in C minor around the closing vocal phrase. Cm7 enters on the first kick at tick 352 of bar 2. B7 and A7 enter on the kicks before beat three in bars 3 and 4. | [Jazz changes transposed to C minor for practice](https://spytunes.com/autumn-leaves-chords/) |
+| Autumn Leaves | Four bars in C minor around the closing vocal phrase. The hi-hat pedal keeps beats 2 and 4 through the fills. Cm7 enters on the first kick at tick 352 of bar 2. B7 and A7 enter on the kicks before beat three in bars 3 and 4. | [Jazz changes transposed to C minor for practice](https://spytunes.com/autumn-leaves-chords/) |
 | Californication | Four-bar verse clip. The Am – Fmaj7 guitar arpeggio repeats over the bass phrase, including its sixteenth-note triplets. | Supplied guitar and bass tablature, [drum transcription](https://www.7drumcity.com/uploads/4/4/2/7/4427384/californication_v4.pdf) |
 | Chop Suey! | Two bars at 80 BPM. Guitar and bass play sixteenths in Drop C. The WAV is a mix captured in Ableton Live with Shreddage 3 Stratus Free on guitar and Electric Bass Raw on bass. | Supplied guitar and bass tablature, [drum transcription](https://freemusicsheets.neocities.org/Drums_24/System%20of%20A%20Down/Chop%20Suey%21%20Drum%20Tab%20by%20System%20of%20a%20Down%20_%20Songsterr%20Tabs%20with%20Rhythm.pdf), [Shreddage 3 Stratus Free](https://impactsoundworks.com/product/shreddage-3-stratus-free-kp/) |
-| Come Undone | Four-bar main loop, Cm – B♭ – A♭ – B♭ | [Guitar chart with capo at fret 1](https://www.songsterr.com/a/wsa/duran-duran-come-undone-chords-s23869), [bass score](https://billwingfieldsbassvault.wordpress.com/wp-content/uploads/2018/02/come-undone.pdf) |
-| Come Undone (Placebo) | Bars 2–5 at 85 BPM. The clean guitar plays C5 – C5 – B♭5 – B♭5 in eighths under a G–F–C lead figure. Both parts use the chart's F–B♭–E♭–A♭–C–C tuning. The drum chart's backbeat uses the trainer's snare track. | Supplied guitar and drum tablature, [Placebo recording](https://www.youtube.com/watch?v=FO2zaYPLUgE) |
+| Come Undone (Placebo) | Bars 2–5 at 85 BPM. The clean guitar plays C5 – C5 – B♭5 – B♭5 in eighths under a G–F–C lead figure. Both parts use the chart's F–B♭–E♭–A♭–C–C tuning. The ride carries the eighth notes and sixteenth-note triplets, with snare on the backbeat. | Supplied guitar and drum tablature, [Placebo recording](https://www.youtube.com/watch?v=FO2zaYPLUgE) |
 | Fascination Street | Electric guitar and picked bass for bars 9–12. Bass slides follow the supplied tab, with slide lengths set for practice. | Supplied guitar and bass tablature |
 
 ## Ticks and feel
@@ -207,7 +213,7 @@ fields/units and notes outside the group's slots are rejected.
 Unit 8 uses the containing quarter beat: slots 576/608/640. Another instrument
 can fill a silent slot in combined notation. Unit 16 uses the containing half-beat:
 `{"instrument":"ride","tick":144,"unit":16}` identifies slots 144/160/176.
-Adjacent half-beat groups are allowed. See [Come Undone](../lessons/Songs/come-undone.json)
+Adjacent half-beat groups are allowed. See [Come Undone (Placebo)](../lessons/Songs/placebo-come-undone.json)
 for sixteenth triplets with rests.
 
 ## Notation limits

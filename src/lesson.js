@@ -61,7 +61,7 @@ export function validateLesson(lesson) {
     let noteCount = 0;
     for (const [index, track] of lesson.tracks.entries()) {
         const path = `lesson.tracks[${index}]`;
-        validateFields(track, ["instrument", "notes"], path);
+        validateFields(track, ["instrument", "notes"], path, lesson.version === 2 ? ["sticking"] : []);
         requireCondition(
             SUPPORTED_INSTRUMENTS.includes(track.instrument),
             `${path}.instrument`, `must be one of ${SUPPORTED_INSTRUMENTS.join(", ")}`,
@@ -71,6 +71,13 @@ export function validateLesson(lesson) {
         );
         instruments.add(track.instrument);
         requireCondition(Array.isArray(track.notes), `${path}.notes`, "must be an array");
+        if (Object.hasOwn(track, "sticking")) {
+            requireCondition(["snare", "tom_1", "tom_2", "tom_3", "tom_4", "crash_1", "crash_2"].includes(track.instrument),
+                `${path}.sticking`, "requires a snare, tom or crash track");
+            requireCondition(typeof track.sticking === "string" && !/[^LR]/.test(track.sticking)
+                && track.sticking.length === track.notes.length,
+                `${path}.sticking`, "must contain one L or R per note in order");
+        }
         let previousTick = -1;
         for (const [noteIndex, tick] of track.notes.entries()) {
             const notePath = `${path}.notes[${noteIndex}]`;

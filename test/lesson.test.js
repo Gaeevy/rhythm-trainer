@@ -43,6 +43,19 @@ test("validation preserves data, track order, subsets, and simultaneous notes", 
     assert.deepEqual(lesson, before);
 });
 
+test("sticking requires one hand per note on a version 2 snare, tom or crash track", () => {
+    const track = { instrument: "snare", notes: [0, 32, 64], sticking: "LLR" };
+    const lesson = { ...example(), version: 2, notation: { feel: "straight" }, tracks: [track] };
+    for (const instrument of ["snare", "tom_1", "tom_2", "tom_3", "tom_4", "crash_1", "crash_2"]) {
+        validateLesson({ ...lesson, tracks: [{ ...track, instrument }] });
+    }
+    for (const sticking of ["LL", "LLRX", "LRX", null]) {
+        assert.throws(() => validateLesson({ ...lesson, tracks: [{ ...track, sticking }] }), /sticking/);
+    }
+    assert.throws(() => validateLesson({ ...lesson, tracks: [{ ...track, instrument: "kick" }] }), /sticking/);
+    assert.throws(() => validateLesson({ ...example(), tracks: [track] }), /sticking/);
+});
+
 test("one and sixteen bars accept first and last ticks", () => {
     for (const bars of [1, 16]) {
         const lesson = example();

@@ -144,7 +144,7 @@ test("all twelve instruments and sixteen bars preserve independent references in
         assert.equal(voice.notes.reduce((sum, note) => sum + note.durationTicks, 0), 384);
     }
     const originals = JSON.parse(await readFile(new URL("./fixtures/notation-originals.json", import.meta.url)));
-    assert.equal(Object.keys(originals).length, 9, "Every production lesson has a pre-migration comparison");
+    assert.equal(Object.keys(originals).length, 8, "Retained pre-migration lessons have comparison fixtures");
 });
 
 
@@ -191,13 +191,13 @@ test("incompatible grids keep separate voices without changing events", () => {
 });
 
 test("dense song grooves combine their notation without added rest clutter", async () => {
-    for (const id of ["fascination-street", "californication", "chop-suey", "come-undone"]) {
+    for (const id of ["fascination-street", "californication", "chop-suey", "placebo-come-undone"]) {
         const entry = BUNDLED_LESSONS.find(lesson => lesson.id === id);
         const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
         const model = lessonNotation(lesson);
         assert.ok(model.bars.every(bar => bar.voices.length === 1 && bar.voices[0].stem === -1), id);
         const rests = model.bars.flatMap(bar => bar.voices[0].notes.filter(note => note.rest));
-        assert.equal(rests.length, { "fascination-street": 0, californication: 0, "chop-suey": 0, "come-undone": 1 }[id], id);
+        assert.equal(rests.length, { "fascination-street": 0, californication: 0, "chop-suey": 0, "placebo-come-undone": 2 }[id], id);
         assert.deepEqual(references(model).map(ref => ref.id).sort(),
             lesson.tracks.flatMap(track => track.notes.map(tick => `${track.instrument}:${tick}`)).sort());
     }

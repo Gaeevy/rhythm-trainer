@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "title": "04 · Answer the snare",
+  "bpm": 72,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {"feel": "swing"},
+  "tracks": [
+    {"instrument": "ride", "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1344]},
+    {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]},
+    {"instrument": "snare", "notes": [1024], "sticking": "L"},
+    {"instrument": "tom_1", "notes": [1408], "sticking": "L"},
+    {"instrument": "tom_4", "notes": [1440], "sticking": "R"},
+    {"instrument": "crash_1", "notes": [1504], "sticking": "L"}
+  ]
+}

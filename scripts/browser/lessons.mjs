@@ -14,7 +14,7 @@ export async function catalogFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         assert.deepEqual(await page.locator("#lesson-menu > [data-folder]").evaluateAll(options => options.map(option => option.textContent)),
-            ["Songs", "Straight: Exercises", "Swing", "Swing [YouTube]"]);
+            ["Songs", "Straight: Exercises", "Swing", "Swing [YouTube]", "Swing: Jazz fills", "Swing: Jazz paradiddles"]);
         for (const { id, title, group } of BUNDLED_LESSONS) {
             await selectLesson(page, id);
             await waitForLesson(page, id);
