@@ -159,7 +159,9 @@ export async function practiceFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         await selectView(page, "lanes");
-        assert.equal(await page.locator("#lesson-menu > [data-folder]").count(), 5);
+        const folders = new Set(BUNDLED_LESSONS.map(lesson => lesson.group));
+        folders.add("Test fixtures");
+        assert.equal(await page.locator("#lesson-menu > [data-folder]").count(), folders.size);
         for (const { id } of BUNDLED_LESSONS) {
             const lesson = JSON.parse(await readFile(resolve(runtimeRoot, "lessons", BUNDLED_LESSONS.find(lesson => lesson.id === id).path), "utf8"));
             await selectLesson(page, id);

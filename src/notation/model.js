@@ -93,6 +93,7 @@ function convertLesson(lesson, { combine = false, separateTuplets = false } = {}
         if (!parts.has(id)) parts.set(id, []);
         for (const [noteIndex, performanceTick] of track.notes.entries()) parts.get(id).push({
             instrument: track.instrument, performanceTick, noteIndex,
+            sticking: track.sticking?.[noteIndex],
             id: `${track.instrument}:${performanceTick}`, key: DRUM_KEY[track.instrument].key,
         });
     }

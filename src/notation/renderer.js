@@ -46,6 +46,10 @@ export function renderScoreBar(host, example, width = scoreWidth(host, example))
             const engraved = new StaveNote({ ...note, stemDirection: part.stem });
             for (const [index, ref] of (note.refs ?? []).entries()) {
                 if (hiHatMarks.has(ref.id)) addHiHatMark(engraved, index, DRUM_KEY[ref.instrument]);
+                if (ref.sticking) {
+                    const label = new globalThis.VexFlow.Annotation(ref.sticking).setFont("sans-serif", 10, "bold");
+                    engraved.addModifier(label, index);
+                }
             }
             return engraved;
         });
