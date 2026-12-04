@@ -101,11 +101,11 @@ export async function notationFlow(browser, url) {
         await page.waitForFunction(() => document.querySelector("#notation-page").textContent === "Bar 1 of 1");
         assert.equal(await page.locator("#notation-instruments button").count(), 4, "Empty tracks retain their controls");
         // Unsupported ticks are a test-only fixture; all production lessons now render.
-        await page.route("**/lessons/Songs/come-undone.json", route => route.fulfill({ json: {
+        await page.route("**/lessons/Songs/placebo-come-undone.json", route => route.fulfill({ json: {
             version: 1, title: "Unsupported test rhythm", bpm: 80, bars: 1, time_signature: [4, 4],
             tracks: [{ instrument: "snare", notes: [0, 383] }],
         } }));
-        await selectLesson(page, "come-undone");
+        await selectLesson(page, "placebo-come-undone");
         await page.locator("#notation-error").waitFor();
         assert.equal(await page.locator("#timeline").isVisible(), true);
         assert.equal(await page.locator("#start-stop").isEnabled(), true);
@@ -418,6 +418,10 @@ export async function notationCoverageFlow(browser, url) {
                 const expected = lesson.tracks.flatMap(track => track.notes.filter(tick => Math.floor(tick / 384) === bar)
                     .map(tick => `${track.instrument}:${tick}`)).sort();
                 const actual = await page.locator("#notation-score [data-note-id]").evaluateAll(nodes => nodes.map(node => node.dataset.noteId).sort());
+                const hands = lesson.tracks.flatMap(track => track.notes.flatMap((tick, index) =>
+                    track.sticking && Math.floor(tick / 384) === bar ? [track.sticking[index]] : []));
+                assert.deepEqual((await page.locator("#notation-score .vf-annotation text").allTextContents()).sort(),
+                    hands.sort(), `${id}, bar ${bar + 1}: sticking labels`);
                 assert.equal(await page.locator("#notation-score .vf-tuplet").count(),
                     model.bars[bar].voices.reduce((sum, voice) => sum + voice.tuplets.length, 0), `${id}: explicit triplet brackets are present`);
                 assert.equal(await page.locator("#notation-score .vf-beam").count(),
