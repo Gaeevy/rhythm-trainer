@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "title": "05 · Move around the kit",
+  "bpm": 72,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 32}, {"instrument": "snare", "tick": 128}, {"instrument": "snare", "tick": 224}, {"instrument": "tom_1", "tick": 320}]},
+  "tracks": [
+    {"instrument": "hi_hat_pedal", "notes": [96, 288]},
+    {"instrument": "tom_1", "notes": [0, 320, 352], "sticking": "RLL"},
+    {"instrument": "snare", "notes": [32, 64, 96, 128, 160, 224, 256, 288], "sticking": "LRRLLLRR"},
+    {"instrument": "tom_4", "notes": [192], "sticking": "R"}
+  ]
+}

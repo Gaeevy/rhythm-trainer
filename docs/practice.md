@@ -86,6 +86,29 @@ with the hi-hat pedal on beats 2 and 4.
 | 04 · Change the leading hand | 2 | In bar 1, play **L R L L · R L R R**, starting the groups on Tom 1 and Tom 4. Answer with lesson 03 in bar 2. |
 | 05 · Fit eight strokes into triplets | 2 | Keep bar 1 from lesson 04. In bar 2, play ride on beats 1 and 2. Start the right-hand paradiddle on the middle syllable of **2-trip-let** and play eight evenly spaced strokes. The last **L** lands on Crash 1 on **4-let**. |
 
+## Paradiddle-diddle
+
+Choose **Lesson → Paradiddle-diddle**. Play **R L R · R L L** as two eighth-note
+triplets. Accent the first **R** of the six strokes and play the other five
+softly. The guide drums and scoring use ordinary hits. All lessons start at
+72 BPM. Close the hi-hat with your foot on beats 2 and 4 in every lesson.
+When the basic phrase starts on beat 1 or 3, the foot lands with the first
+**R** of the second triplet.
+
+| Lesson | What to play |
+| --- | --- |
+| 01 · Snare triplets | Play the six strokes twice on the snare with the hi-hat pedal. |
+| 02 · Accents on the toms | Keep the hi-hat pedal and move the first stroke of each phrase to Tom 1, then Tom 4. |
+| 03 · Kick and crash accents | Play each accent with the kick and Crash 2 together. |
+| 04 · Hi-hat pedal on 2 and 4 | Play the first accent on Tom 1 and the second with kick and Crash 2. |
+| 05 · Move around the kit | Put the first accent on Tom 1. In the second phrase, start on Tom 4 and move the last two left-hand strokes to Tom 1. |
+| 06 · Swing into the fill | Play one bar of swing ride, then the fill from lesson 05. |
+| 07 · Move the two unaccented rights | Start on Tom 4. Move the third and fourth strokes to Tom 1 and Tom 4. |
+| 08 · Combine tom and crash accents | Use the sticking and hand moves from lesson 07. Start the second phrase with kick and Crash 2. |
+| 09 · Add RLL for a three-beat phrase | Play **R L L · R L R · R L L**. Accent Tom 1 on beat 1 and Tom 4 on beat 2. On beat 4, play only the hi-hat pedal. |
+| 10 · Two-bar fill in 3 + 3 + 2 | Play the three-beat phrase twice, then the basic two-beat phrase with a kick and Crash 2 accent. The second phrase starts on beat 4 of bar 1. |
+| 11 · Two bars of swing into the two-bar fill | Play two bars of swing ride, then the fill from lesson 10. |
+
 ## Scores and trends
 
 **Score**, enabled pad scores and **Consistency** range from 0 to 100.

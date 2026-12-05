@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "title": "09 · Add RLL for a three-beat phrase",
+  "bpm": 72,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 32}, {"instrument": "snare", "tick": 128}, {"instrument": "tom_1", "tick": 224}]},
+  "tracks": [
+    {"instrument": "hi_hat_pedal", "notes": [96, 288]},
+    {"instrument": "tom_1", "notes": [0, 224, 256], "sticking": "RLL"},
+    {"instrument": "snare", "notes": [32, 64, 128, 160, 192], "sticking": "LLLRR"},
+    {"instrument": "tom_4", "notes": [96], "sticking": "R"}
+  ]
+}

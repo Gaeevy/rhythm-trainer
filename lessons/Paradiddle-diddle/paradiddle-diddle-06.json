@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "title": "06 · Swing into the fill",
+  "bpm": 72,
+  "time_signature": [4, 4],
+  "bars": 2,
+  "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 416}, {"instrument": "snare", "tick": 512}, {"instrument": "snare", "tick": 608}, {"instrument": "tom_1", "tick": 704}]},
+  "tracks": [
+    {"instrument": "ride", "notes": [0, 96, 160, 192, 288, 352]},
+    {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672]},
+    {"instrument": "tom_1", "notes": [384, 704, 736], "sticking": "RLL"},
+    {"instrument": "snare", "notes": [416, 448, 480, 512, 544, 608, 640, 672], "sticking": "LRRLLLRR"},
+    {"instrument": "tom_4", "notes": [576], "sticking": "R"}
+  ]
+}

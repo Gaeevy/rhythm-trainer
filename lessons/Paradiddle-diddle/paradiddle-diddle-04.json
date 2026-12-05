@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "title": "04 · Hi-hat pedal on 2 and 4",
+  "bpm": 72,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 32}, {"instrument": "snare", "tick": 128}, {"instrument": "snare", "tick": 224}, {"instrument": "snare", "tick": 320}]},
+  "tracks": [
+    {"instrument": "hi_hat_pedal", "notes": [96, 288]},
+    {"instrument": "tom_1", "notes": [0], "sticking": "R"},
+    {"instrument": "crash_2", "notes": [192], "sticking": "R"},
+    {"instrument": "kick", "notes": [192]},
+    {"instrument": "snare", "notes": [32, 64, 96, 128, 160, 224, 256, 288, 320, 352], "sticking": "LRRLLLRRLL"}
+  ]
+}
