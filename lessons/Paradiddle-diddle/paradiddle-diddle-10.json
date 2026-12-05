@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "title": "10 · Two-bar fill in 3 + 3 + 2",
+  "bpm": 72,
+  "time_signature": [4, 4],
+  "bars": 2,
+  "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 32}, {"instrument": "snare", "tick": 128}, {"instrument": "tom_1", "tick": 224}, {"instrument": "snare", "tick": 320}, {"instrument": "snare", "tick": 416}, {"instrument": "tom_1", "tick": 512}, {"instrument": "snare", "tick": 608}, {"instrument": "snare", "tick": 704}]},
+  "tracks": [
+    {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672]},
+    {"instrument": "tom_1", "notes": [0, 224, 256, 288, 512, 544], "sticking": "RLLRLL"},
+    {"instrument": "snare", "notes": [32, 64, 128, 160, 192, 320, 352, 416, 448, 480, 608, 640, 672, 704, 736], "sticking": "LLLRRLLLRRLRRLL"},
+    {"instrument": "tom_4", "notes": [96, 384], "sticking": "RR"},
+    {"instrument": "crash_2", "notes": [576], "sticking": "R"},
+    {"instrument": "kick", "notes": [576]}
+  ]
+}

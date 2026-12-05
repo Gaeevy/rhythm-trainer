@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "title": "01 · Snare triplets",
+  "bpm": 72,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 32}, {"instrument": "snare", "tick": 128}, {"instrument": "snare", "tick": 224}, {"instrument": "snare", "tick": 320}]},
+  "tracks": [
+    {"instrument": "hi_hat_pedal", "notes": [96, 288]},
+    {"instrument": "snare", "notes": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352], "sticking": "RLRRLLRLRRLL"}
+  ]
+}

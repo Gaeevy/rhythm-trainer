@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "title": "11 · Two bars of swing into the two-bar fill",
+  "bpm": 72,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 800}, {"instrument": "snare", "tick": 896}, {"instrument": "tom_1", "tick": 992}, {"instrument": "snare", "tick": 1088}, {"instrument": "snare", "tick": 1184}, {"instrument": "tom_1", "tick": 1280}, {"instrument": "snare", "tick": 1376}, {"instrument": "snare", "tick": 1472}]},
+  "tracks": [
+    {"instrument": "ride", "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736]},
+    {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]},
+    {"instrument": "tom_1", "notes": [768, 992, 1024, 1056, 1280, 1312], "sticking": "RLLRLL"},
+    {"instrument": "snare", "notes": [800, 832, 896, 928, 960, 1088, 1120, 1184, 1216, 1248, 1376, 1408, 1440, 1472, 1504], "sticking": "LLLRRLLLRRLRRLL"},
+    {"instrument": "tom_4", "notes": [864, 1152], "sticking": "RR"},
+    {"instrument": "crash_2", "notes": [1344], "sticking": "R"},
+    {"instrument": "kick", "notes": [1344]}
+  ]
+}

@@ -4,6 +4,7 @@
 
 Add one JSON file under `lessons/`, then refresh the local app:
 
+- `Paradiddle-diddle/`: eleven [triplet exercises](practice.md#paradiddle-diddle).
 - `Songs/`: song excerpts.
 - `Straight: Exercises/`: straight sixteenth-note snare exercises and grooves
   from “Single 16th-Note Subdivisions on the Snare” in *The Breakbeat Bible*,
