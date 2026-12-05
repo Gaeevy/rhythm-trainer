@@ -145,9 +145,9 @@ independent offsets, fixed stems, corrections, reconstruction and reduced motion
 
 ## Notation layout
 
-`lessonNotation()` in [model.js](../src/notation/model.js) selects one layout for
-the whole lesson. A *voice* groups notes/rests with shared stems and beams.
-The renderer engraves the selected model.
+`lessonNotation()` in [model.js](../src/notation/model.js) selects the voice
+strategy for the whole lesson. A *voice* groups notes and rests with shared
+stems and beams. The renderer engraves the selected model.
 
 | `convertLesson()` strategy | Result | Selection |
 | --- | --- | --- |
@@ -160,6 +160,12 @@ quarter-note cymbal anywhere protects the entire lesson from combining, keeping
 ride and offbeat snare rhythms independent. Silent rests do not trigger that
 protection. The flags are alternatives. Layout depends on rhythm; keep policy
 in `lessonNotation()` and avoid per-song or renderer-level decisions.
+
+In a Swing lesson that uses the default two voices, a cymbal triplet can join
+the drums on the same grid when their hits occupy complementary slots and
+together fill the group. The resulting triplet has one beam and one number.
+The cymbal voice keeps an invisible rest for that interval and retains its
+independent rhythm elsewhere.
 
 Every strategy preserves original performance ticks and note identities.
 Only `NotationError` permits fallback; other errors propagate. Unsupported
@@ -177,15 +183,20 @@ never extend across a beat. This spelling keeps mixed rhythms readable without
 artificial subdivision rests or altered hits. Beams group by beat/tuplet; shared
 voices use lighter downward stems/beams. VexFlow's `beamWidth` sets thickness.
 
-After layout selection, Swing beam groups split when the set of played pads
-changes; simultaneous notes still share stems. Trailing quarter-or-longer rests
-and full-bar rests in an inactive voice are hidden when another voice plays
-during that interval. The same rule hides quarter rests before a crash in an
-upper voice. Eighth rests before a crash sit higher to clear the lower voice.
-Explicit triplet rests and silent staff bars remain visible. Hidden rests retain
-their model duration and engraving
-anchors; the renderer hides their SVG group after formatting. This preserves bar
-totals, note placement and marker timing. Selection compares rests before hiding.
+In Swing, complete triplets keep one beam across pad changes. Other beam groups
+split when the set of played pads changes. Simultaneous hits in one voice share
+a stem. Triplet brackets and numbers align above the staff. Overlapping triplets
+keep their voice placement. Sticking cues use a fixed baseline below the staff.
+Simultaneous cues read from the highest pad to the lowest.
+
+Trailing quarter-or-longer rests and full-bar rests in an inactive voice are
+hidden when another voice plays during the interval. The same rule hides
+quarter rests before a crash in an upper voice. Eighth rests before a crash sit
+higher to clear the lower voice. In Swing, a leading quarter rest can also
+hide when another note covers its entire interval. A rest shared by all voices
+appears once. Empty triplet slots remain visible. Hidden rests retain their
+durations and engraving anchors to preserve bar totals and marker timing. Layout
+selection compares rests before hiding.
 
 ## Packaging and release
 

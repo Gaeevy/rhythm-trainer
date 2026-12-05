@@ -263,7 +263,7 @@ test("Swing splits mixed-pad beams while keeping same-pad beams and simultaneous
     assert.equal(lessonNotation(chords).bars[0].voices[0].beams.length, 0);
 });
 
-test("Swing beam splitting preserves explicit triplet groups, rests and hit identities", () => {
+test("Swing beams a complete triplet across pads and keeps an empty slot visible", () => {
     const lesson = example([0, 64], { feel: "swing", triplets: [{ instrument: "snare", tick: 0 }] });
     let voice = lessonNotation(lesson).bars[0].voices[0];
     assert.deepEqual(voice.beams, [[0, 1, 2]]);
@@ -271,9 +271,47 @@ test("Swing beam splitting preserves explicit triplet groups, rests and hit iden
     assert.ok(!voice.notes[1].hidden);
     lesson.tracks.push({ instrument: "kick", notes: [32] });
     voice = lessonNotation(lesson).bars[0].voices[0];
-    assert.deepEqual(voice.beams, []);
+    assert.deepEqual(voice.beams, [[0, 1, 2]]);
     assert.deepEqual(voice.tuplets, [[0, 1, 2]]);
     assert.deepEqual(voice.notes.flatMap(note => note.refs.map(ref => ref.performanceTick)), [0, 32, 64]);
+});
+
+test("a Swing fill joins complementary triplets and preserves independent ride quarters", async () => {
+    const entry = BUNDLED_LESSONS.find(lesson => lesson.id === "jazz-paradiddle-05");
+    const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
+    const model = lessonNotation(lesson);
+    const [ride, drums] = model.bars[1].voices;
+    assert.deepEqual(ride.notes.filter(note => !note.rest).map(note => note.duration), ["4", "4"]);
+    assert.deepEqual(ride.tuplets, []);
+    assert.deepEqual(drums.beams, drums.tuplets);
+    assert.equal(drums.tuplets.length, 3);
+    assert.deepEqual(drums.notes.filter(note => note.rest && !note.hidden), []);
+    const lastTriplet = drums.tuplets.at(-1).map(index => drums.notes[index].refs);
+    assert.deepEqual(lastTriplet.map(refs => refs.map(ref => ref.instrument)),
+        [["hi_hat_pedal", "snare"], ["snare"], ["crash_1"]]);
+    assert.deepEqual(lastTriplet.flat().map(ref => ref.sticking).filter(Boolean), ["R", "L", "L"]);
+    for (const voice of model.bars[1].voices) {
+        assert.equal(voice.notes.reduce((sum, note) => sum + note.durationTicks, 0), 384);
+    }
+    assert.deepEqual(references(model).map(ref => ref.id).sort(),
+        lesson.tracks.flatMap(track => track.notes.map(tick => `${track.instrument}:${tick}`)).sort());
+});
+
+test("joining a sixteenth triplet keeps later cymbal tuplets and beams indexed correctly", () => {
+    const lesson = example([0, 16], { feel: "swing", triplets: [
+        { instrument: "snare", tick: 0, unit: 16 },
+        { instrument: "crash_1", tick: 32, unit: 16 },
+        { instrument: "crash_1", tick: 240, unit: 16 },
+    ] });
+    lesson.tracks.push({ instrument: "crash_1", notes: [32, 240, 272] }, { instrument: "ride", notes: [96] });
+    const { voices } = lessonNotation(lesson).bars[0];
+    const cymbals = voices.find(voice => voice.id === "cymbals");
+    const drums = voices.find(voice => voice.id === "drums");
+    assert.equal(cymbals.notes[0].duration, "8r");
+    assert.equal(cymbals.notes[0].hidden, true);
+    assert.deepEqual(drums.tuplets[0].map(index => drums.notes[index].refs[0].performanceTick), [0, 16, 32]);
+    assert.deepEqual(cymbals.tuplets[0].map(index => cymbals.notes[index].writtenTick), [240, 256, 272]);
+    assert.deepEqual(cymbals.beams, cymbals.tuplets);
 });
 
 test("inactive voice rests hide only after its last hit while another voice plays", () => {
@@ -301,6 +339,25 @@ test("trailing explicit triplet rests remain visible beside another active voice
     const voice = lessonNotation(lesson).bars[0].voices.find(voice => voice.id === "drums");
     assert.ok(voice.notes.filter(note => note.triplet && note.rest).every(note => !note.hidden));
     assert.ok(voice.notes.some(note => note.hidden));
+});
+
+test("Swing shows one common rest where both voices pause", () => {
+    const lesson = example([0, 192], { feel: "swing" });
+    lesson.tracks.push({ instrument: "ride", notes: [0, 192] });
+    const { voices } = lessonNotation(lesson).bars[0];
+    for (const tick of [96, 288]) {
+        const rests = voices.flatMap(voice => voice.notes.filter(note => note.rest && note.writtenTick === tick));
+        assert.equal(rests.length, 2);
+        assert.equal(rests.filter(note => !note.hidden).length, 1);
+    }
+});
+
+test("Swing keeps the leading eighth rest that locates an offbeat entrance", () => {
+    const lesson = example([64], { feel: "swing" });
+    lesson.tracks.push({ instrument: "ride", notes: [0] });
+    const drums = lessonNotation(lesson).bars[0].voices.find(voice => voice.id === "drums");
+    assert.equal(drums.notes[0].duration, "8r");
+    assert.ok(!drums.notes[0].hidden);
 });
 
 test("rests before a crash clear the lower voice while retaining their duration", () => {

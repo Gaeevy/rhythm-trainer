@@ -4,6 +4,9 @@ import { DRUM_KEY } from "./drum-key.js";
 import { minimumBarWidth } from "./sheet.js";
 import { scoreAnchors } from "./position.js";
 
+// Leave space for downward stems, beams and brackets above a fixed row.
+const STICKING_BASELINE = 222;
+
 function addHiHatMark(note, index, entry) {
     if (!entry.articulation) return;
     const { Articulation, Glyphs, Modifier } = globalThis.VexFlow;
@@ -16,10 +19,13 @@ export function scoreWidth(host, bar) {
 
 // SVG engraving from written-rhythm structures. Audio timing stays outside this renderer.
 export function renderScoreBar(host, example, width = scoreWidth(host, example)) {
-    const { Renderer, Stave, StaveNote, Voice, Formatter, Beam, Barline, Tuplet } = globalThis.VexFlow;
+    const { Renderer, Stave, StaveNote, Voice, Formatter, Beam, Barline, Tuplet, Modifier } = globalThis.VexFlow;
     host.replaceChildren();
     const renderer = new Renderer(host, Renderer.Backends.SVG);
-    const height = example.voices.some(part => part.stem < 0 && part.tuplets.length) ? 220 : 190;
+    const sticking = new Map();
+    const hasSticking = example.voices.some(part => part.notes.some(note => note.refs.some(ref => ref.sticking)));
+    const height = hasSticking ? STICKING_BASELINE + 14
+        : example.voices.some(part => part.stem < 0 && part.tuplets.length) ? 220 : 190;
     renderer.resize(width, height);
     const context = renderer.getContext();
     context.setFillStyle("#242820").setStrokeStyle("#242820");
@@ -40,6 +46,7 @@ export function renderScoreBar(host, example, width = scoreWidth(host, example))
         if (ref.instrument === "hi_hat_open" || previousHiHat !== "hi_hat_closed") hiHatMarks.add(ref.id);
         previousHiHat = ref.instrument;
     }
+    const swing = example.feel === "swing";
     const beams = [], tuplets = [], engravedParts = [];
     const voices = example.voices.map(part => {
         const notes = part.notes.map(note => {
@@ -47,8 +54,8 @@ export function renderScoreBar(host, example, width = scoreWidth(host, example))
             for (const [index, ref] of (note.refs ?? []).entries()) {
                 if (hiHatMarks.has(ref.id)) addHiHatMark(engraved, index, DRUM_KEY[ref.instrument]);
                 if (ref.sticking) {
-                    const label = new globalThis.VexFlow.Annotation(ref.sticking).setFont("sans-serif", 10, "bold");
-                    engraved.addModifier(label, index);
+                    if (!sticking.has(note.writtenTick)) sticking.set(note.writtenTick, []);
+                    sticking.get(note.writtenTick).push({ note: engraved, index, ref });
                 }
             }
             return engraved;
@@ -59,9 +66,11 @@ export function renderScoreBar(host, example, width = scoreWidth(host, example))
             beams.push(beam);
         }
         for (const indices of part.tuplets ?? []) {
-            tuplets.push(new Tuplet(indices.map(index => notes[index]), {
-                numNotes: 3, notesOccupied: 2, bracketed: true, location: part.stem === -1 ? -1 : 1,
-            }));
+            const engraving = new Tuplet(indices.map(index => notes[index]), {
+                numNotes: 3, notesOccupied: 2, bracketed: true, location: part.stem,
+            });
+            const last = part.notes[indices.at(-1)];
+            tuplets.push({ engraving, start: part.notes[indices[0]].writtenTick, end: last.writtenTick + last.durationTicks });
         }
         engravedParts.push({ part, notes });
         // Tuplet multipliers must be applied before the strict voice totals its ticks.
@@ -75,7 +84,41 @@ export function renderScoreBar(host, example, width = scoreWidth(host, example))
         }
     }
     for (const beam of beams) beam.setContext(context).draw();
-    for (const tuplet of tuplets) tuplet.setContext(context).draw();
+    for (const group of tuplets) {
+        const { engraving, start, end } = group;
+        // Independent, overlapping grids need their own side of the staff.
+        if (swing && !tuplets.some(other => other !== group && other.start < end && other.end > start)) {
+            engraving.setTupletLocation(Tuplet.LOCATION_TOP);
+            engraving.options.yOffset = 16 - engraving.getYPosition();
+        }
+        engraving.setContext(context).draw();
+    }
+    context.save();
+    context.setFont("sans-serif", 10, "bold");
+    for (const notes of sticking.values()) {
+        const cues = notes.map(({ note, index, ref }) => ({
+            ...note.getModifierStartXY(Modifier.Position.BELOW, index),
+            ref, width: context.measureText(ref.sticking).width,
+        }));
+        // Simultaneous hits read from the highest pad to the lowest.
+        cues.sort((a, b) => a.y - b.y);
+        const gap = 3;
+        const center = cues.reduce((sum, cue) => sum + cue.x, 0) / cues.length;
+        const span = cues.reduce((sum, cue) => sum + cue.width, gap * (cues.length - 1));
+        let x = center - span / 2;
+        for (const { ref, width } of cues) {
+            const group = context.openGroup("annotation");
+            if (cues.length > 1) {
+                const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+                title.textContent = INSTRUMENTS[ref.instrument].label;
+                group.append(title);
+            }
+            context.fillText(ref.sticking, x, STICKING_BASELINE);
+            x += width + gap;
+            context.closeGroup();
+        }
+    }
+    context.restore();
     const svg = host.querySelector("svg");
     // Mark the model's chosen layout for styling; do not select layouts here.
     svg.dataset.layout = example.voices.some(part => part.id === "combined") ? "combined" : "separate";

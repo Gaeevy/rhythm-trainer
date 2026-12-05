@@ -402,6 +402,7 @@ export async function notationCoverageFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         await selectView(page, "notation");
+        let stickingBaseline;
         for (const id of [...BUNDLED_LESSONS.map(lesson => lesson.id), ...Object.keys(FIXTURE_LESSONS)]) {
             const lesson = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(resolve(runtimeRoot, "lessons", BUNDLED_LESSONS.find(lesson => lesson.id === id).path), "utf8"));
             await selectLesson(page, id);
@@ -423,7 +424,41 @@ export async function notationCoverageFlow(browser, url) {
                 assert.deepEqual((await page.locator("#notation-score .vf-annotation text").allTextContents()).sort(),
                     hands.sort(), `${id}, bar ${bar + 1}: sticking labels`);
                 assert.equal(await page.locator("#notation-score .vf-tuplet").count(),
-                    model.bars[bar].voices.reduce((sum, voice) => sum + voice.tuplets.length, 0), `${id}: explicit triplet brackets are present`);
+                    model.bars[bar].voices.reduce((sum, voice) => sum + voice.tuplets.length, 0), `${id}: triplet numbers are present`);
+                if (hands.length) {
+                    const rows = await page.locator("#notation-score svg").evaluate(svg => {
+                        const groups = [...svg.querySelectorAll(".vf-tuplet")];
+                        const digits = groups.map(group => Number(group.querySelector("text").getAttribute("y")));
+                        const cues = [...svg.querySelectorAll(".vf-annotation text")];
+                        const handBoxes = cues.map(node => node.getBBox()).sort((a, b) => a.x - b.x);
+                        const ink = [...svg.querySelectorAll(".vf-beam, .vf-stem, .vf-tuplet rect:not([opacity='0'])")]
+                            .filter(node => !node.closest('[visibility="hidden"]')).map(node => node.getBBox());
+                        return { digits, hands: cues.map(node => Number(node.getAttribute("y"))),
+                            simultaneous: [...svg.querySelectorAll(".vf-annotation title")].map(node => node.textContent),
+                            bracketCount: groups.filter(group => group.querySelector("rect:not([opacity='0'])")).length,
+                            staffTop: Number(svg.querySelector(".notation-barline").getAttribute("y1")),
+                            staffBottom: Number(svg.querySelector(".notation-barline").getAttribute("y2")),
+                            inkBottom: Math.max(...digits, ...ink.map(box => box.y + box.height)),
+                            handTop: Math.min(...handBoxes.map(box => box.y)),
+                            handBottom: Math.max(...handBoxes.map(box => box.y + box.height)),
+                            separateCues: handBoxes.every((box, index) => !index || handBoxes[index - 1].x + handBoxes[index - 1].width <= box.x),
+                            height: Number(svg.getAttribute("height")),
+                            visibleRests: svg.querySelectorAll(".vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").length };
+                    });
+                    stickingBaseline ??= rows.hands[0];
+                    assert.ok(rows.hands.every(y => y === stickingBaseline), `${id}, bar ${bar + 1}: every hand cue shares the fixed row`);
+                    assert.ok(Math.max(rows.staffBottom, rows.inkBottom) < rows.handTop, `${id}, bar ${bar + 1}: hands below the score`);
+                    assert.ok(rows.handBottom < rows.height, `${id}, bar ${bar + 1}: the lower hand cues fit inside the bar`);
+                    assert.ok(rows.separateCues, `${id}, bar ${bar + 1}: hand cues have separate horizontal positions`);
+                    if (id === "notation-simultaneous-sticking") assert.deepEqual(rows.simultaneous, ["Crash 1", "Snare"]);
+                    if (id === "jazz-paradiddle-05" && bar === 1) {
+                        assert.equal(rows.digits.length, 3);
+                        assert.equal(new Set(rows.digits).size, 1, "The three triplets share a row");
+                        assert.ok(rows.digits[0] < rows.staffTop, "The numbers stay above the staff");
+                        assert.equal(rows.bracketCount, 3, "All three triplets show their brackets");
+                        assert.equal(rows.visibleRests, 0, "The fill has no empty slot");
+                    }
+                }
                 assert.equal(await page.locator("#notation-score .vf-beam").count(),
                     model.bars[bar].voices.reduce((sum, voice) => sum + voice.beams.length, 0), `${id}: model beam groups are engraved`);
                 const hiddenRests = model.bars[bar].voices.flatMap(voice => voice.notes).filter(note => note.hidden).length;
