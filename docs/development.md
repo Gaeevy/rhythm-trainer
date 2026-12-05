@@ -184,19 +184,21 @@ artificial subdivision rests or altered hits. Beams group by beat/tuplet; shared
 voices use lighter downward stems/beams. VexFlow's `beamWidth` sets thickness.
 
 In Swing, complete triplets keep one beam across pad changes. Other beam groups
-split when the set of played pads changes. Simultaneous hits in one voice share
-a stem. Triplet brackets and numbers align above the staff. Overlapping triplets
-keep their voice placement. Sticking cues use a fixed baseline below the staff.
+keep a pad in common across their hits, so a simultaneous hit on an extra pad
+can share the beam. Simultaneous hits in one voice share a stem. Triplet brackets
+and numbers align above the staff. Overlapping triplets keep their voice
+placement. Sticking cues use a fixed baseline below the staff.
 Simultaneous cues read from the highest pad to the lowest.
 
 Trailing quarter-or-longer rests and full-bar rests in an inactive voice are
 hidden when another voice plays during the interval. The same rule hides
 quarter rests before a crash in an upper voice. Eighth rests before a crash sit
-higher to clear the lower voice. In Swing, a leading quarter rest can also
-hide when another note covers its entire interval. A rest shared by all voices
-appears once. Empty triplet slots remain visible. Hidden rests retain their
-durations and engraving anchors to preserve bar totals and marker timing. Layout
-selection compares rests before hiding.
+higher to clear the lower voice. In Swing, a rest of at least one beat also
+hides when another voice plays through its entire duration. A swung eighth
+rest before an offbeat entrance hides if another voice plays on the beat. A
+rest shared by all voices appears once. Empty triplet slots remain visible.
+Hidden rests retain their durations and engraving anchors to preserve bar
+totals and marker timing. Layout selection compares rests before hiding.
 
 ## Packaging and release
 

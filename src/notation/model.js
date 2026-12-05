@@ -13,12 +13,15 @@ function splitPadBeams(notes, beams) {
     return beams.flatMap(indices => {
         if (indices.every(index => notes[index].triplet && !notes[index].rest)) return [indices];
         const groups = [];
-        let group = [], pads;
+        let group = [], sharedPads = [];
         const flush = () => { if (group.filter(index => !notes[index].rest).length >= 2) groups.push(group); };
         for (const index of indices) {
-            const next = notes[index].refs.map(ref => ref.instrument).sort().join("|");
-            if (next && pads && next !== pads) { flush(); group = []; }
-            if (next) pads = next;
+            const pads = notes[index].refs.map(ref => ref.instrument);
+            if (pads.length) {
+                const common = sharedPads.filter(pad => pads.includes(pad));
+                if (sharedPads.length && !common.length) { flush(); group = []; }
+                sharedPads = common.length ? common : pads;
+            }
             group.push(index);
         }
         flush();
@@ -76,7 +79,6 @@ function applyEngravingRules(model) {
         const sharedRestVoice = bar.voices.find(voice => voice.stem < 0) ?? bar.voices[0];
         for (const voice of bar.voices) {
             if (swing) voice.beams = splitPadBeams(voice.notes, voice.beams);
-            const firstHit = voice.notes.findIndex(note => !note.rest);
             const lastHit = voice.notes.findLastIndex(note => !note.rest);
             for (const [index, note] of voice.notes.entries()) {
                 if (!note.rest || note.triplet || note.hidden) continue;
@@ -88,14 +90,19 @@ function applyEngravingRules(model) {
                 const sharedRest = swing && voice !== sharedRestVoice && bar.voices.every(other =>
                     other.notes.some(rest => rest.rest && rest.writtenTick === note.writtenTick
                         && rest.durationTicks === note.durationTicks));
-                const coveredLead = swing && index < firstHit && note.durationTicks >= TICKS_PER_BEAT
+                const coveredOffbeat = note.swung && note.durationTicks === TICKS_PER_EIGHTH
+                    && note.writtenTick % TICKS_PER_BEAT === 0
                     && bar.voices.some(other => other !== voice && other.notes.some(hit => !hit.rest
-                        && hit.writtenTick <= note.writtenTick && hit.writtenTick + hit.durationTicks >= end));
+                        && hit.writtenTick === note.writtenTick));
+                // Each voice fills the bar, so any overlapping rest breaks coverage.
+                const coveredRest = swing && note.durationTicks >= TICKS_PER_BEAT
+                    && bar.voices.some(other => other !== voice && !other.notes.some(gap => gap.rest
+                        && gap.writtenTick < end && gap.writtenTick + gap.durationTicks > note.writtenTick));
                 const trailingRest = index > lastHit && note.durationTicks >= TICKS_PER_BEAT;
                 const crashQuarterRest = beforeCrash && note.durationTicks === TICKS_PER_BEAT;
                 const coveredEnd = (trailingRest || crashQuarterRest) && bar.voices.some(other => other !== voice
                     && other.notes.some(hit => !hit.rest && hit.writtenTick >= note.writtenTick && hit.writtenTick < end));
-                if (sharedRest || coveredLead || coveredEnd) note.hidden = true;
+                if (sharedRest || coveredOffbeat || coveredRest || coveredEnd) note.hidden = true;
             }
         }
     }
