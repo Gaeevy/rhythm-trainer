@@ -11,13 +11,17 @@ const onGrid = (offsets, spacing) => offsets.every(offset => offset % spacing ==
 
 function splitPadBeams(notes, beams) {
     return beams.flatMap(indices => {
+        if (indices.every(index => notes[index].triplet && !notes[index].rest)) return [indices];
         const groups = [];
-        let group = [], pads;
+        let group = [], sharedPads = [];
         const flush = () => { if (group.filter(index => !notes[index].rest).length >= 2) groups.push(group); };
         for (const index of indices) {
-            const next = notes[index].refs.map(ref => ref.instrument).sort().join("|");
-            if (next && pads && next !== pads) { flush(); group = []; }
-            if (next) pads = next;
+            const pads = notes[index].refs.map(ref => ref.instrument);
+            if (pads.length) {
+                const common = sharedPads.filter(pad => pads.includes(pad));
+                if (sharedPads.length && !common.length) { flush(); group = []; }
+                sharedPads = common.length ? common : pads;
+            }
             group.push(index);
         }
         flush();
@@ -25,25 +29,80 @@ function splitPadBeams(notes, beams) {
     });
 }
 
-// Presentation follows layout selection so hidden rests cannot bias the rest-count
-// comparison. Keep their durations/anchors, and all explicit tuplet slots, intact.
-function applyEngravingRules(model) {
-    for (const bar of model.bars) for (const voice of bar.voices) {
-        if (model.feel === "swing") voice.beams = splitPadBeams(voice.notes, voice.beams);
-        const lastHit = voice.notes.findLastIndex(note => !note.rest);
-        for (const [index, note] of voice.notes.entries()) {
-            if (!note.rest || note.triplet) continue;
-            const nextHit = voice.stem > 0 && voice.notes.slice(index + 1).find(next => !next.rest);
-            const beforeCrash = nextHit && nextHit.refs.every(ref => ["crash_1", "crash_2"].includes(ref.instrument));
-            if (beforeCrash && note.durationTicks === TICKS_PER_EIGHTH) note.keys = ["g/5"];
+// Complementary groups form one fill on a shared grid. Keep the upper voice
+// available for its independent rhythm elsewhere in the bar.
+function joinComplementaryTriplets(bar) {
+    const cymbals = bar.voices.find(voice => voice.id === "cymbals");
+    const drums = bar.voices.find(voice => voice.id === "drums");
+    if (!cymbals || !drums) return;
+    const drumGroups = new Map(drums.tuplets.map(group => [drums.notes[group[0]].writtenTick, group]));
+    const padding = new Map();
+    for (const upper of cymbals.tuplets) {
+        const first = cymbals.notes[upper[0]];
+        const lower = drumGroups.get(first.writtenTick);
+        if (!lower || first.durationTicks !== drums.notes[lower[0]].durationTicks
+            || !upper.every((index, slot) => cymbals.notes[index].rest !== drums.notes[lower[slot]].rest)) continue;
+        for (const [slot, index] of upper.entries()) {
+            const note = cymbals.notes[index];
+            if (!note.rest) drums.notes[lower[slot]] = note;
+        }
+        drums.beams = drums.beams.filter(group => group[0] !== lower[0]);
+        drums.beams.push(lower);
+        const durationTicks = first.durationTicks * upper.length;
+        padding.set(upper[0], {
+            writtenTick: first.writtenTick, durationTicks,
+            duration: durationTicks === TICKS_PER_EIGHTH ? "8r" : "4r",
+            rest: true, refs: [], keys: ["d/5"], triplet: false, swung: false, hidden: true,
+        });
+    }
+    if (!padding.size) return;
+    drums.beams.sort((a, b) => a[0] - b[0]);
+    const removed = new Set(cymbals.tuplets.filter(group => padding.has(group[0])).flatMap(group => group.slice(1)));
+    const indices = new Map();
+    const notes = [];
+    for (const [index, note] of cymbals.notes.entries()) {
+        if (removed.has(index)) continue;
+        indices.set(index, notes.length);
+        notes.push(padding.get(index) ?? note);
+    }
+    const keepGroups = groups => groups.filter(group => !padding.has(group[0]))
+        .map(group => group.map(index => indices.get(index)));
+    cymbals.notes = notes;
+    cymbals.beams = keepGroups(cymbals.beams);
+    cymbals.tuplets = keepGroups(cymbals.tuplets);
+}
 
-            const trailingRest = index > lastHit && note.durationTicks >= TICKS_PER_BEAT;
-            const crashQuarterRest = beforeCrash && note.durationTicks === TICKS_PER_BEAT;
-            if (!trailingRest && !crashQuarterRest) continue;
-            // Hide a redundant rest only where another voice carries the rhythm.
-            if (bar.voices.some(other => other !== voice && other.notes.some(hit => !hit.rest
-                && hit.writtenTick >= note.writtenTick && hit.writtenTick < note.writtenTick + note.durationTicks))) {
-                note.hidden = true;
+// Keep hidden rests' durations and anchors after choosing the layout.
+function applyEngravingRules(model) {
+    const swing = model.feel === "swing";
+    for (const bar of model.bars) {
+        const sharedRestVoice = bar.voices.find(voice => voice.stem < 0) ?? bar.voices[0];
+        for (const voice of bar.voices) {
+            if (swing) voice.beams = splitPadBeams(voice.notes, voice.beams);
+            const lastHit = voice.notes.findLastIndex(note => !note.rest);
+            for (const [index, note] of voice.notes.entries()) {
+                if (!note.rest || note.triplet || note.hidden) continue;
+                const end = note.writtenTick + note.durationTicks;
+                const nextHit = voice.stem > 0 && voice.notes.slice(index + 1).find(next => !next.rest);
+                const beforeCrash = nextHit && nextHit.refs.every(ref => ["crash_1", "crash_2"].includes(ref.instrument));
+                if (beforeCrash && note.durationTicks === TICKS_PER_EIGHTH) note.keys = ["g/5"];
+
+                const sharedRest = swing && voice !== sharedRestVoice && bar.voices.every(other =>
+                    other.notes.some(rest => rest.rest && rest.writtenTick === note.writtenTick
+                        && rest.durationTicks === note.durationTicks));
+                const coveredOffbeat = note.swung && note.durationTicks === TICKS_PER_EIGHTH
+                    && note.writtenTick % TICKS_PER_BEAT === 0
+                    && bar.voices.some(other => other !== voice && other.notes.some(hit => !hit.rest
+                        && hit.writtenTick === note.writtenTick));
+                // Each voice fills the bar, so any overlapping rest breaks coverage.
+                const coveredRest = swing && note.durationTicks >= TICKS_PER_BEAT
+                    && bar.voices.some(other => other !== voice && !other.notes.some(gap => gap.rest
+                        && gap.writtenTick < end && gap.writtenTick + gap.durationTicks > note.writtenTick));
+                const trailingRest = index > lastHit && note.durationTicks >= TICKS_PER_BEAT;
+                const crashQuarterRest = beforeCrash && note.durationTicks === TICKS_PER_BEAT;
+                const coveredEnd = (trailingRest || crashQuarterRest) && bar.voices.some(other => other !== voice
+                    && other.notes.some(hit => !hit.rest && hit.writtenTick >= note.writtenTick && hit.writtenTick < end));
+                if (sharedRest || coveredOffbeat || coveredRest || coveredEnd) note.hidden = true;
             }
         }
     }
@@ -196,14 +255,16 @@ export function lessonNotation(lesson) {
     }
     const cymbals = separate.bars.flatMap(bar => bar.voices.filter(voice => voice.id === "cymbals")
         .flatMap(voice => voice.notes.filter(note => !note.rest)));
-    if (!cymbals.length || cymbals.some(note => note.durationTicks > TICKS_PER_EIGHTH)) return applyEngravingRules(separate);
-    try {
-        const combined = convertLesson(lesson, { combine: true });
-        const restCount = model => model.bars.reduce((count, bar) => count
-            + bar.voices.reduce((sum, voice) => sum + voice.notes.filter(note => note.rest).length, 0), 0);
-        return applyEngravingRules(restCount(combined) <= restCount(separate) ? combined : separate);
-    } catch (error) {
-        if (!(error instanceof NotationError)) throw error;
-        return applyEngravingRules(separate);
+    if (cymbals.length && cymbals.every(note => note.durationTicks <= TICKS_PER_EIGHTH)) {
+        try {
+            const combined = convertLesson(lesson, { combine: true });
+            const restCount = model => model.bars.reduce((count, bar) => count
+                + bar.voices.reduce((sum, voice) => sum + voice.notes.filter(note => note.rest).length, 0), 0);
+            if (restCount(combined) <= restCount(separate)) return applyEngravingRules(combined);
+        } catch (error) {
+            if (!(error instanceof NotationError)) throw error;
+        }
     }
+    if (separate.feel === "swing") separate.bars.forEach(joinComplementaryTriplets);
+    return applyEngravingRules(separate);
 }

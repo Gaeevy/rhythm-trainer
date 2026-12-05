@@ -229,3 +229,11 @@ FIXTURE_LESSONS["notation-silent"] = {
     time_signature: [4, 4], bars: 2, notation: { feel: "straight" },
     tracks: [{ instrument: "snare", notes: [384] }],
 };
+FIXTURE_LESSONS["notation-simultaneous-sticking"] = {
+    version: 2, title: "Notation coverage: simultaneous sticking", bpm: 80,
+    time_signature: [4, 4], bars: 1, notation: { feel: "straight" },
+    tracks: [
+        { instrument: "snare", notes: [96, 108], sticking: "LR" },
+        { instrument: "crash_1", notes: [96], sticking: "R" },
+    ],
+};

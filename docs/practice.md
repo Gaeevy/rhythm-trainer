@@ -155,10 +155,14 @@ continuous sheet with one to three bars per row, depending on width and density.
 It follows playback and retains six rows. Browse with the score arrows while
 stopped. Stop preserves the score; Start returns to loop 1/bar 1. The Drum key
 explains staff positions. Unsupported notation leaves Lanes available.
-Swing beams connect matching pad groups; changing pads starts a new beam or flag.
-Inactive voices omit trailing and full-bar rests while another voice plays.
-Before a crash, the upper voice omits redundant quarter rests and raises eighth rests.
-Triplet rests remain visible to locate the next hit.
+Read all `R/L` cues on one line below the staff. For simultaneous hits, read
+the cues from the highest note on the staff to the lowest. In Swing, triplet
+brackets and numbers sit above the staff. A full triplet has one beam across
+pads. If two triplet groups overlap, each stays with its own voice. Two hits on
+the same pad can share a beam when you play another pad with either hit. A swung
+offbeat can appear on its own when another voice plays on the beat. A pause of
+one beat or more can hide when another voice fills that time. A shared pause
+appears once, and empty triplet slots stay visible.
 
 Early noteheads move left, late heads right; larger errors move farther, within
 spacing limits. Stems and beams stay fixed. Severe errors (above the larger of

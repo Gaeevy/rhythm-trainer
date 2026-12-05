@@ -212,7 +212,7 @@ fields/units and notes outside the group's slots are rejected.
 ```
 
 Unit 8 uses the containing quarter beat: slots 576/608/640. Another instrument
-can fill a silent slot in combined notation. Unit 16 uses the containing half-beat:
+can fill a silent slot when it shares the triplet's voice. Unit 16 uses the containing half-beat:
 `{"instrument":"ride","tick":144,"unit":16}` identifies slots 144/160/176.
 Adjacent half-beat groups are allowed. See [Come Undone (Placebo)](../lessons/Songs/placebo-come-undone.json)
 for sixteenth triplets with rests.
