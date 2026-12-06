@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { positionFromBpm } from "../../src/tempo.js";
-import { defaultPracticeSettings, PRACTICE_SETTINGS_KEY } from "../../src/practice-settings.js";
 import { FIXTURE_LESSONS } from "../fixtures/lessons.js";
 import { BUNDLED_LESSONS } from "../../generated/lesson-catalog.js";
 
@@ -48,7 +47,9 @@ export async function selectLesson(page, id) {
 }
 
 export async function waitForLesson(page, id) {
-    await page.waitForFunction(id => document.querySelector("#lesson").dataset.loadedId === id, id);
+    // Reselecting the current lesson leaves its old ID visible during loading.
+    await page.waitForFunction(id => document.querySelector("#lesson").dataset.loadedId === id
+        && !document.querySelector("#start-stop").disabled, id);
 }
 
 export async function setBpm(page, bpm) {
@@ -56,24 +57,8 @@ export async function setBpm(page, bpm) {
     assert.equal(await page.locator("#bpm-level").textContent(), String(bpm));
 }
 
-export async function selectView(page, view) {
-    const button = page.locator(`#view-${view}`);
-    if (await button.getAttribute("aria-pressed") === "true") return;
-    const panel = page.locator("#practice-panel");
-    const wasOpen = await panel.getAttribute("open") !== null;
-    if (!wasOpen) await page.locator("#practice-panel > summary").click();
-    await button.click();
-    if (!wasOpen) await page.locator("#practice-panel > summary").click();
-}
-
 export async function oneScoreColumn(page) {
     await page.waitForFunction(() => document.querySelector("#notation-sheet").style.getPropertyValue("--score-columns") === "1");
-}
-
-export async function seedLanes(context) {
-    await context.addInitScript(({ key, settings }) => {
-        if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(settings));
-    }, { key: PRACTICE_SETTINGS_KEY, settings: { ...defaultPracticeSettings(), view: "lanes" } });
 }
 
 export async function ready(page) {
@@ -91,7 +76,6 @@ export async function stopped(page) {
 export async function prepareNotationPractice(page, lesson, { bpm = 60, toleranceMs = 10, countIn = false } = {}) {
     await selectLesson(page, lesson);
     await waitForLesson(page, lesson);
-    await selectView(page, "notation");
     await page.locator("#notation-score svg").waitFor();
     await setBpm(page, bpm);
     if (await page.locator("#practice-panel").getAttribute("open") === null) {
@@ -149,8 +133,7 @@ export async function timedKey(page, code, beat, errorMs = 0) {
     return page.evaluate(({ code, beat, errorMs }) => {
         const event = new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true });
         Object.defineProperty(event, "timeStamp", { value: window.smoke.stamp(beat, errorMs) });
-        (document.querySelector("#notation-panel:not([hidden]) #notation-score")
-            ?? document.querySelector("#timeline")).dispatchEvent(event);
+        document.querySelector("#notation-panel").dispatchEvent(event);
         return window.smoke.assessment.hits.at(-1);
     }, { code, beat, errorMs });
 }

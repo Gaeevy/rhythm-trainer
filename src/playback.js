@@ -1,5 +1,5 @@
 import { validateLesson } from "./lesson.js";
-import { backingTrack } from "./backing.js";
+import { backingFile, backingTrack } from "./backing.js";
 import { TICKS_PER_BEAT, BEATS_PER_BAR, ticksToSeconds } from "./music-time.js";
 
 /** Expand a lesson into a repeating sequence, including a separate metronome. */
@@ -40,7 +40,7 @@ export class Playback {
         bpm = lesson.bpm, countIn = true, disabledInstruments = [], backing = false, preparedBacking,
     } = {}) {
         validateLesson(lesson);
-        if (backing && !preparedBacking && (lesson.backing?.midi || lesson.backing?.audio)) {
+        if (backing && !preparedBacking && backingFile(lesson.backing)) {
             throw new Error("Backing file is not loaded");
         }
         const secondsPerBeat = ticksToSeconds(TICKS_PER_BEAT, bpm);

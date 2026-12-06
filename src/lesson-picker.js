@@ -1,11 +1,10 @@
 /** One lesson control with folder flyouts. Opening folders never changes practice. */
 export class LessonPicker {
-    constructor(button, menu, lessons, onSelect) {
+    constructor(button, menu, groups, onSelect) {
         this.button = button;
         this.menu = menu;
-        this.lessons = lessons;
         this.folders = new Map();
-        for (const group of new Set(lessons.map(lesson => lesson.group))) {
+        for (const [group, lessons] of groups) {
             const folder = document.createElement("button");
             folder.type = "button";
             folder.role = "menuitem";
@@ -22,7 +21,7 @@ export class LessonPicker {
             panel.dataset.group = group;
             panel.setAttribute("aria-label", group || "Other");
             panel.hidden = true;
-            for (const lesson of lessons.filter(lesson => lesson.group === group)) {
+            for (const lesson of lessons) {
                 const item = document.createElement("button");
                 item.type = "button";
                 item.role = "menuitemradio";
@@ -55,14 +54,13 @@ export class LessonPicker {
         window.addEventListener("resize", () => { if (menu.matches(":popover-open")) this.close(); });
     }
 
-    select(id) {
-        const lesson = this.lessons.find(entry => entry.id === id);
-        this.button.value = id;
+    select(lesson) {
+        this.button.value = lesson.id;
         this.button.dataset.group = lesson.group;
         this.button.querySelector("span").textContent = lesson.title;
         this.button.title = `${lesson.group || "Other"} / ${lesson.title}`;
         for (const item of this.menu.querySelectorAll("[data-lesson-id]")) {
-            item.setAttribute("aria-checked", String(item.dataset.lessonId === id));
+            item.setAttribute("aria-checked", String(item.dataset.lessonId === lesson.id));
         }
     }
 

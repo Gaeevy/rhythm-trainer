@@ -16,6 +16,17 @@ npm ci
 
 Chrome is required for Playwright browser checks. npm dependencies are development tools.
 
+### Git hooks
+
+Run `sh scripts/install-hooks.sh` once per clone. The installer copies the
+tracked pre-commit hook into Git's hooks directory so it works across branch
+switches, including on branches that predate the hook. Run it again after
+editing the tracked hook.
+
+The hook blocks direct commits to `main` and checks staged changes for
+whitespace errors and JavaScript syntax errors. Use a feature branch and run
+the checks below before opening a PR.
+
 ## Checks
 
 ```sh
@@ -38,6 +49,10 @@ in `helpers.mjs`; `server.mjs` serves the artifact. Focused checks append
 `-- --lesson-menu-only` or `-- --notation-coverage` to `npm run test:browser`.
 All modes check both mounts; the full suite is the release check.
 
+After reselecting a lesson, wait for the requested ID and the enabled Start
+control before measuring the score. The previous score can remain visible
+during the fetch, and reselecting the same lesson keeps its ID during loading.
+
 Browser assertions allow 0.25 ms for separately sampled native output-clock
 anchors. Clock-conversion unit tests use exact values. This allowance belongs
 only to the tests; assessment retains the original timestamps and tolerances.
@@ -50,19 +65,24 @@ one updated head does not guarantee that a later hit has rendered.
 | Area | Source |
 | --- | --- |
 | Controls / session coordination | [app.js](../src/app.js), [lesson-picker.js](../src/lesson-picker.js), [tempo.js](../src/tempo.js), [volume.js](../src/volume.js), [slider-keys.js](../src/slider-keys.js) |
+| Lesson groups / navigation / loading | [lesson-catalog.js](../src/lesson-catalog.js) |
 | Audio scheduling / sounds | [playback.js](../src/playback.js), [audio.js](../src/audio.js) |
-| Backing files and generated notes | [backing-midi.js](../src/backing-midi.js), [backing.js](../src/backing.js) |
+| Backing files and generated notes | [backing-file.js](../src/backing-file.js), [backing-midi.js](../src/backing-midi.js), [backing.js](../src/backing.js) |
 | Input timestamps / assessment | [clock.js](../src/clock.js), [assessment.js](../src/assessment.js) |
 | Scores / panel | [analytics.js](../src/analytics.js), [analytics-view.js](../src/analytics-view.js) |
 | Keyboard / MIDI | [input.js](../src/input.js), [midi.js](../src/midi.js), [kit profile](../config/drumkits/mps-850.json) |
-| Lanes / saved controls | [track.js](../src/track.js), [practice-settings.js](../src/practice-settings.js) |
-| Lesson validation / notation conversion | [lesson.js](../src/lesson.js), [model.js](../src/notation/model.js) |
+| Saved controls | [practice-settings.js](../src/practice-settings.js) |
+| Lesson validation / notation conversion | [lesson.js](../src/lesson.js), [model.js](../src/notation/model.js), [rhythm.js](../src/notation/rhythm.js) |
+| Engraving rules / staff positions | [engraving-rules.js](../src/notation/engraving-rules.js), [drum-key.js](../src/notation/drum-key.js) |
 | Engraving / displayed bars / following | [renderer.js](../src/notation/renderer.js), [bar.js](../src/notation/bar.js), [view.js](../src/notation/view.js) |
 | Labels / timing constants | [instruments.js](../src/instruments.js), [music-time.js](../src/music-time.js) |
 | Server / catalog / packaging | [site.py](../scripts/site.py) |
 
 The Web Audio clock schedules playback. Original input timestamps convert to
-that clock for assessment. Both views and analytics consume the same results.
+that clock for assessment. The score and analytics consume the same results.
+The [lesson catalog](../src/lesson-catalog.js) indexes the generated entries for
+the picker, previous and next buttons, and saved lesson selection. It resolves
+the lesson URL and validates the fetched JSON.
 `loadLesson()` guards asynchronous success, failure and cleanup with a request
 counter, so stale requests cannot replace the active lesson or its controls.
 Its `finally` block refreshes lesson navigation after loading succeeds or fails.
@@ -145,21 +165,25 @@ independent offsets, fixed stems, corrections, reconstruction and reduced motion
 
 ## Notation layout
 
-`lessonNotation()` in [model.js](../src/notation/model.js) selects the voice
-strategy for the whole lesson. A *voice* groups notes and rests with shared
-stems and beams. The renderer engraves the selected model.
+`lessonNotation()` in [model.js](../src/notation/model.js) validates the lesson
+and selects its voice strategy. A *voice* groups notes and rests with shared
+stems and beams. [rhythm.js](../src/notation/rhythm.js) writes each beat on its
+rhythmic grid. Layout candidates share the lesson's note references. Each
+candidate groups references and triplet hints by voice and beat before conversion.
+After selection, [engraving-rules.js](../src/notation/engraving-rules.js)
+resolves shared beams, rest visibility, hi-hat marks and triplet placement.
+The renderer takes the resulting bar, including its index for marker coordinates.
 
 | `convertLesson()` strategy | Result | Selection |
 | --- | --- | --- |
-| Default `{}` | Cymbals up; drums/pedal down | Try first |
-| `{separateTuplets: true}` | Hinted instruments use independent voices | Default grids conflict; return this result directly |
-| `{combine: true}` | One downward-stem voice | Default succeeds and all played cymbal notes are eighths or shorter |
+| `default` | Cymbals up; drums/pedal down | Try first |
+| `separateTuplets` | Hinted instruments use independent voices | Default grids conflict |
+| `combined` | One downward-stem voice | Default succeeds and all played cymbal notes are eighths or shorter |
 
 Keep a combined candidate only if it converts and adds no rests. A played
 quarter-note cymbal anywhere protects the entire lesson from combining, keeping
 ride and offbeat snare rhythms independent. Silent rests do not trigger that
-protection. The flags are alternatives. Layout depends on rhythm; keep policy
-in `lessonNotation()` and avoid per-song or renderer-level decisions.
+protection. Layout depends on rhythm. Keep policy in `lessonNotation()`.
 
 In a Swing lesson that uses the default two voices, a cymbal triplet can join
 the drums on the same grid when their hits occupy complementary slots and
@@ -168,27 +192,28 @@ The cymbal voice keeps an invisible rest for that interval and retains its
 independent rhythm elsewhere.
 
 Every strategy preserves original performance ticks and note identities.
-Only `NotationError` permits fallback; other errors propagate. Unsupported
-notation leaves Lanes available. [Regression tests](../test/notation.test.js)
+Only `NotationError` permits another layout attempt. Other errors propagate.
+[Regression tests](../test/notation.test.js)
 cover dense grooves, quarter-ride protection in both feels, incompatible grids,
 tuplets and identity preservation.
 
 ### Durations and beams
 
-`convertLesson()` emits the longest aligned binary value before the next hit,
-within the current beat/half-beat section. Onsets at 0/48/72 become an eighth and
-two sixteenths in one beam group. Leading gaps remain rests; explicit triplet
-slots stay literal. Aligned quarter rests compact to half/bar rests. Durations
-never extend across a beat. This spelling keeps mixed rhythms readable without
-artificial subdivision rests or altered hits. Beams group by beat/tuplet; shared
-voices use lighter downward stems/beams. VexFlow's `beamWidth` sets thickness.
+`writeBeat()` uses the longest aligned binary value that fits before the next
+hit or the end of the current beat or half-beat section. Onsets at 0/48/72
+become an eighth and two sixteenths in one beam group. Leading gaps remain
+rests. Explicit triplet slots stay literal. After writing the beats,
+`compactRests()` merges aligned quarter rests into half-bar or full-bar rests.
+Beams group by beat or tuplet. Shared voices use lighter downward stems and beams.
+VexFlow's `beamWidth` sets thickness.
 
 In Swing, complete triplets keep one beam across pad changes. Other beam groups
 keep a pad in common across their hits, so a simultaneous hit on an extra pad
 can share the beam. Simultaneous hits in one voice share a stem. Triplet brackets
 and numbers align above the staff. Overlapping triplets keep their voice
 placement. Sticking cues use a fixed baseline below the staff.
-Simultaneous cues read from the highest pad to the lowest.
+Simultaneous cues read from the highest pad to the lowest. Each bar marks every
+open hi-hat and the first closed hi-hat in each run.
 
 Trailing quarter-or-longer rests and full-bar rests in an inactive voice are
 hidden when another voice plays during the interval. The same rule hides

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Managed by Rhythm Trainer's scripts/install-hooks.sh.
+set -eu
+
+branch=$(git symbolic-ref --quiet --short HEAD || :)
+if [ "$branch" = main ]; then
+    printf '%s\n' 'Direct commits to main are blocked. Switch to a feature branch.' >&2
+    exit 1
+fi
+
+git diff --cached --check
+
+git diff --cached --name-only --diff-filter=ACMRT -z -- '*.js' '*.mjs' |
+    xargs -0 sh -c '
+        for path do
+            source=$(git show ":$path") || exit 1
+            if ! printf "%s\n" "$source" | node --input-type=module --check; then
+                printf "JavaScript syntax check failed for %s\n" "$path" >&2
+                exit 1
+            fi
+        done
+    ' sh

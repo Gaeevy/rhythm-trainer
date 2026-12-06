@@ -21,9 +21,11 @@ is the stable lesson ID; moving a file preserves saved selection/tempo, while
 renaming changes its ID. `title` supplies the displayed name.
 
 The server discovers additions/deletions without restart. The generated catalog
-and Pages artifact are ignored outputs. Run the [checks](development.md#checks),
-try the lesson, then commit/deploy with approval. Existing [lessons](../lessons/)
-provide complete examples. Accents and ghost notes use ordinary hit sound/scoring.
+and Pages artifact are ignored outputs. Songs and exercises use the same schema.
+To add a song, save its lesson JSON and any [backing file](#backing-track) it
+references. Run the [checks](development.md#checks), try the lesson, then commit
+and deploy with approval. Existing [lessons](../lessons/) provide complete
+examples. Accents and ghost notes use ordinary hit sound and scoring.
 
 ## JSON schema
 
@@ -221,9 +223,9 @@ for sixteenth triplets with rests.
 
 Layout is automatic; [Development](development.md#notation-layout) defines
 voice selection, quarter-ride protection, duration spelling and grid fallbacks.
-Written durations describe rhythm rather than recording sustain. Unsupported
-notation leaves the lesson playable in Lanes with an explanation; conversion
-preserves every hit and its original tick.
+Written durations describe rhythm. Conversion preserves every hit and its
+original tick. If a valid lesson contains a rhythm that the score cannot
+display, playback and timing scores remain available.
 
 General ties/dotted durations, arbitrary tuplets/meters, custom voices, dynamics,
 separately scored rims/bells/edges, variable swing, editing and printing are

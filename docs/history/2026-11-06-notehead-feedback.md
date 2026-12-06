@@ -1,7 +1,7 @@
 # 2026-11-06 — Spatial notehead feedback
 
 Historical summary of [PR #10](https://github.com/Gaeevy/rhythm-trainer/pull/10).
-Current behavior is in [Practice](../practice.md#views-and-feedback) and
+Current behavior is in [Practice](../practice.md#score-and-feedback) and
 [Development](../development.md#notehead-timing-feedback).
 
 - Matched heads moved left/right with signed error while stems, beams, engraving

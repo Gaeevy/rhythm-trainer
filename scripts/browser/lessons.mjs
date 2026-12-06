@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { BUNDLED_LESSONS } from "../../generated/lesson-catalog.js";
 import { releasePath } from "./server.mjs";
-import { mockMidi, selectLesson, waitForLesson, setBpm, selectView, ready, playing, stopped, observePlayback } from "./helpers.mjs";
+import { mockMidi, selectLesson, waitForLesson, setBpm, ready, playing, stopped, observePlayback } from "./helpers.mjs";
 
 export async function catalogFlow(browser, url) {
     const context = await browser.newContext();
@@ -32,8 +32,8 @@ export async function catalogFlow(browser, url) {
         assert.equal(await barline.evaluate(line => getComputedStyle(line).stroke), "rgb(36, 40, 32)");
         assert.equal(await barline.evaluate(line => Number(line.getAttribute("y2")) - Number(line.getAttribute("y1"))), 40);
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-swing-exercise-07.png", fullPage: true });
-        await selectView(page, "lanes");
-        assert.equal(await page.locator(".track").count(), 3);
+
+        assert.equal(await page.locator("#notation-instruments button").count(), 3);
         await setBpm(page, 93);
         await page.reload();
         await waitForLesson(page, "swing-exercise-07");
@@ -42,7 +42,7 @@ export async function catalogFlow(browser, url) {
         assert.equal(await page.locator('#lesson-menu [data-group="Swing"] [data-lesson-id]').count(), 14);
         await selectLesson(page, "swing-exercise-08");
         await waitForLesson(page, "swing-exercise-08");
-        await selectView(page, "notation");
+
         await page.locator("#notation-sheet svg").first().waitFor();
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-swing-exercise-08.png", fullPage: true });
         assert.deepEqual(errors, []);
@@ -180,7 +180,7 @@ export async function cacheFlow(browser, url) {
         page.on("request", request => requests.push(request.url()));
         await page.goto(url);
         await ready(page);
-        await selectView(page, "notation");
+
         await page.locator("#notation-score svg").waitFor();
         assert.equal(await page.evaluate(() => Boolean(globalThis.legacyRelease)), false, "The cached old module is not used");
         assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), "rgb(23, 34, 28)");

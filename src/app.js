@@ -1,19 +1,18 @@
 import { LessonPicker } from "./lesson-picker.js";
 import { VOLUME_MAX, volumeFromPosition, positionFromVolume } from "./volume.js";
 import { practiceBpm, bpmFromPosition, positionFromBpm, MIN_BPM, MAX_BPM } from "./tempo.js";
-import { parseLesson } from "./lesson.js";
-import { parseBackingMidi } from "./backing-midi.js";
+import { bundledLesson, lessonGroups, neighboringLessons, loadBundledLesson } from "./lesson-catalog.js";
+import { backingFile } from "./backing.js";
+import { loadBackingFile } from "./backing-file.js";
 import { DrumAudio } from "./audio.js";
 import { Playback } from "./playback.js";
 import { NotationView } from "./notation/view.js";
-import { Track } from "./track.js";
 import { BEATS_PER_BAR } from "./music-time.js";
 import { Assessment, TimingStatus } from "./assessment.js";
 import { audioTimeForEvent } from "./clock.js";
 import { keyboardInstrument, keyboardTransport, instrumentKeyLabel, remapKey, DEFAULT_KEY_BINDINGS } from "./input.js";
 import { MidiInput } from "./midi.js";
 import { renderMidi, renderMidiActivity } from "./midi-view.js";
-import { BUNDLED_LESSONS } from "../generated/lesson-catalog.js";
 import { loadPracticeSettings, savePracticeSettings } from "./practice-settings.js";
 import { renderKeyboardBindings } from "./keyboard-view.js";
 import { INSTRUMENTS } from "./instruments.js";
@@ -33,7 +32,6 @@ const status = element("status");
 const position = element("position");
 let lesson;
 let lessonUrl;
-let tracks = [];
 let audio;
 let playback;
 let animation = null;
@@ -55,7 +53,6 @@ function setText(id, value) {
 }
 
 function showFeedback(result) {
-    tracks.find(track => track.data.instrument === result.instrument)?.showFeedback(result);
     notationView.showFeedback(result);
     analyticsView.onResult(result);
 }
@@ -73,14 +70,13 @@ function recordInputHit(hit) {
 
 const notationView = new NotationView({
     onToggle: instrument => toggleTrack(instrument),
-    onFallback: () => { if (lesson && !playback?.running) draw(); },
 });
 
 let browserStorage;
 try { browserStorage = window.localStorage; } catch { /* Storage can be disabled; input still works. */ }
 const restoredPractice = loadPracticeSettings(browserStorage);
 const preferences = restoredPractice.settings;
-const lessonPicker = new LessonPicker(lessonSelect, element("lesson-menu"), BUNDLED_LESSONS, id => loadLesson(id));
+const lessonPicker = new LessonPicker(lessonSelect, element("lesson-menu"), lessonGroups(), id => loadLesson(id));
 for (const id of ["lesson-previous", "lesson-next"]) {
     element(id).addEventListener("click", () => loadLesson(element(id).value));
 }
@@ -103,8 +99,6 @@ function updateKeyHints() {
     const hint = Object.entries(INSTRUMENTS).map(([instrument, details]) =>
         `${instrumentKeyLabel(instrument, preferences.keyBindings)}: ${details.label.toLowerCase()}`).join(" · ");
     element("keyboard-hint").textContent = hint;
-    element("timeline").setAttribute("aria-label", `Drum practice. Space starts or stops the loop. ${hint}`);
-    for (const track of tracks) track.setKeyLabel(instrumentKeyLabel(track.data.instrument, preferences.keyBindings));
     renderKeyboardBindings(preferences.keyBindings, (instrument, code) => {
         stop("Keyboard mapping changed · Press Start to restart");
         preferences.keyBindings = remapKey(preferences.keyBindings, instrument, code);
@@ -114,11 +108,10 @@ function updateKeyHints() {
 }
 
 function updateLessonPicker() {
-    lessonPicker.select(activeLessonId ?? preferences.lastBundledLessonId);
-    const siblings = BUNDLED_LESSONS.filter(entry => entry.group === lessonSelect.dataset.group);
-    const index = siblings.findIndex(entry => entry.id === lessonSelect.value);
-    for (const [id, offset] of [["lesson-previous", -1], ["lesson-next", 1]]) {
-        const target = siblings[index + offset];
+    const entry = bundledLesson(activeLessonId ?? preferences.lastBundledLessonId);
+    lessonPicker.select(entry);
+    const { previous, next } = neighboringLessons(entry);
+    for (const [id, target] of [["lesson-previous", previous], ["lesson-next", next]]) {
         element(id).value = target?.id ?? "";
         element(id).disabled = loading || !target;
     }
@@ -187,6 +180,11 @@ function updateAccompaniment() {
     element("backing-control").hidden = preferences.accompaniment !== "backing";
 }
 
+function updateAnalyticsInstruments() {
+    analyticsView.setInstruments(lesson.tracks.map(track => track.instrument)
+        .filter(instrument => !preferences.disabledInstruments.includes(instrument)));
+}
+
 function toggleTrack(instrument) {
     stop("Tracks changed · Press Space or Start to restart");
     preferences.disabledInstruments = preferences.disabledInstruments.includes(instrument)
@@ -194,12 +192,11 @@ function toggleTrack(instrument) {
         : [...preferences.disabledInstruments, instrument];
     assessment = null;
     sessionElapsedSeconds = 0;
-    for (const track of tracks) track.setEnabled(!preferences.disabledInstruments.includes(track.data.instrument));
-    analyticsView.setInstruments(tracks.filter(track => track.enabled).map(track => track.data.instrument));
+    updateAnalyticsInstruments();
     notationView.updateInstruments(preferences.disabledInstruments);
     persistPractice();
     draw();
-    element(notationView.active ? "notation-panel" : "timeline").focus({ preventScroll: true });
+    element("notation-panel").focus({ preventScroll: true });
 }
 
 function updateVolumes(save = true) {
@@ -222,7 +219,6 @@ function draw() {
     const beat = playback?.running
         ? playback.beatAt(audioTimeForEvent(audio.context, performance.now())) : 0;
     notationView.updatePlayback(beat, Boolean(playback?.running), assessment);
-    if (!notationView.active) tracks.forEach((track, index) => track.render(beat, playback?.running ? assessment : null, index === 0));
     const positiveBeat = Math.max(0, beat);
     const loopBeats = lesson.bars * BEATS_PER_BAR;
     position.textContent = [
@@ -258,30 +254,17 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
     startButton.setAttribute("aria-busy", "true");
     element("lesson-error").hidden = true;
     try {
-        const entry = BUNDLED_LESSONS.find(entry => entry.id === id);
-        if (!entry) throw new Error("Unknown bundled lesson");
-        const path = entry.path.split("/").map(encodeURIComponent).join("/");
-        const nextUrl = new URL(`../lessons/${path}`, import.meta.url);
-        const response = await fetch(nextUrl);
-        if (!response.ok) throw new Error(`Could not load lesson (HTTP ${response.status})`);
-        const nextLesson = parseLesson(await response.text());
+        const { lesson: nextLesson, url } = await loadBundledLesson(id);
         if (request !== lessonRequest) return;
         lesson = nextLesson;
-        lessonUrl = nextUrl;
+        lessonUrl = url;
         activeLessonId = id;
-        if (BUNDLED_LESSONS.some(entry => entry.id === id)) preferences.lastBundledLessonId = id;
+        preferences.lastBundledLessonId = id;
         assessment = null;
         sessionElapsedSeconds = 0;
-        tracks = lesson.tracks.map(track => new Track(
-            track, lesson.bars * BEATS_PER_BAR, instrumentKeyLabel(track.instrument, preferences.keyBindings),
-            () => toggleTrack(track.instrument),
-        ));
-        for (const track of tracks) track.setEnabled(!preferences.disabledInstruments.includes(track.data.instrument));
-        analyticsView.setInstruments(tracks.filter(track => track.enabled).map(track => track.data.instrument));
-        element("tracks").style.setProperty("--track-count", tracks.length);
-        element("tracks").replaceChildren(...tracks.map(track => track.element));
+        updateAnalyticsInstruments();
         notationView.setLesson(lesson, preferences.disabledInstruments);
-        void notationView.show(preferences.view);
+        void notationView.show();
         lessonSelect.dataset.loadedId = id;
         const requestedTempo = Object.hasOwn(preferences.tempos, id) ? preferences.tempos[id] : lesson.bpm;
         setTempo(requestedTempo);
@@ -303,19 +286,6 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
             startButton.disabled = !lesson;
             startButton.removeAttribute("aria-busy");
         }
-    }
-}
-
-async function loadBackingFile({ midi, audio: recording, bars }, baseUrl, context) {
-    const file = recording ?? midi;
-    try {
-        const response = await fetch(new URL(file, baseUrl));
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const bytes = await response.arrayBuffer();
-        if (recording) return { bars, buffer: await context.decodeAudioData(bytes) };
-        return parseBackingMidi(new Uint8Array(bytes), bars);
-    } catch (error) {
-        throw new Error(`Could not load ${file} (${error.message}). Press Start to retry.`);
     }
 }
 
@@ -362,10 +332,11 @@ startButton.addEventListener("click", async () => {
             : "Could not load drum recordings. Check the connection, then press Start to retry.";
         if (!samplesReady) throw new Error("Drum recordings could not load. Press Start to retry.");
         const backing = preferences.accompaniment === "backing";
+        const file = backing ? backingFile(lesson.backing) : null;
         let preparedBacking;
-        if (backing && (lesson.backing?.midi || lesson.backing?.audio)) {
+        if (file) {
             showStatus("Loading backing track…");
-            preparedBacking = await loadBackingFile(lesson.backing, lessonUrl, audio.context);
+            preparedBacking = await loadBackingFile(file, lessonUrl, audio.context);
             if (request !== startRequest) return;
             if (audio.context.state !== "running") throw new Error("Audio is unavailable. Try Start again.");
         }
@@ -382,8 +353,7 @@ startButton.addEventListener("click", async () => {
             disabledInstruments: preferences.disabledInstruments,
         });
         sessionElapsedSeconds = 0;
-        for (const track of tracks) track.showFeedback(null);
-        element(notationView.active ? "notation-panel" : "timeline").focus({ preventScroll: true });
+        element("notation-panel").focus({ preventScroll: true });
         starting = false;
         draw();
     } catch (error) {
@@ -451,15 +421,7 @@ document.addEventListener("keydown", event => {
     event.preventDefault();
     recordInputHit({ instrument, originalTimeStamp: event.timeStamp, source: "keyboard" });
 });
-for (const view of ["lanes", "notation"]) {
-    element(`view-${view}`).addEventListener("click", () => {
-        preferences.view = view;
-        persistPractice();
-        void notationView.show(view);
-        if (lesson && !playback?.running) draw();
-    });
-}
-element("notation-retry").addEventListener("click", () => { void notationView.show("notation"); });
+element("notation-retry").addEventListener("click", () => { void notationView.show(); });
 element("midi-connect").addEventListener("click", () => midi.connect());
 element("lesson-tempo").addEventListener("click", () => {
     if (!lesson) return;
@@ -474,7 +436,6 @@ element("reset-keys").addEventListener("click", () => {
     updateKeyHints();
     persistPractice();
 });
-window.addEventListener("resize", () => { if (lesson && !playback?.running) draw(); });
 document.addEventListener("visibilitychange", () => {
     if (document.hidden && (starting || playback?.running)) stop("Tab hidden · Press Start to restart");
 });
