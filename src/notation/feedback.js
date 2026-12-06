@@ -2,7 +2,7 @@ import { TICKS_PER_BEAT, TICKS_PER_BAR } from "../music-time.js";
 import { FEEDBACK, feedbackText } from "../feedback.js";
 import { INSTRUMENTS } from "../instruments.js";
 
-// Same feedback categories/hues as Lanes, darker for legibility on score paper.
+// Darker feedback colors for legibility on score paper.
 export const NOTATION_COLORS = Object.freeze({
     waiting: "#242820", disabled: "#a4a99f", on_time: "#367527",
     early: "#146982", late: "#8c5a08", missed: "#a53735", extra: "#75508b",
@@ -26,7 +26,7 @@ export function noteheadShift(appearance, availableTravel = MAX_NOTEHEAD_SHIFT_P
 }
 
 export function notationFeedbackText(result) {
-    return `${INSTRUMENTS[result.instrument].label} · ${feedbackText(result, 1)}`;
+    return `${INSTRUMENTS[result.instrument].label} · ${feedbackText(result)}`;
 }
 
 /** Project the existing assessment result; never match, round, or record a hit. */

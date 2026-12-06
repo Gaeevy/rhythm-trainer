@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { mockMidi, mockFixtureLessons, selectLesson, setBpm, selectView, oneScoreColumn, ready, playing, stopped, observePlayback, timedKey, prepareNotationPractice, startPlayback } from "./helpers.mjs";
+import { mockMidi, mockFixtureLessons, selectLesson, setBpm, oneScoreColumn, ready, playing, stopped, observePlayback, timedKey, prepareNotationPractice, startPlayback } from "./helpers.mjs";
 
 export async function notationFeedbackFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
@@ -91,8 +91,8 @@ export async function notationFeedbackFlow(browser, url) {
         await stopped(page);
         const summary = await page.locator(".session-summary").textContent();
         const state = await page.locator('#notation-score [data-note-id="ride:0"]').getAttribute("data-timing");
-        await selectView(page, "lanes");
-        await selectView(page, "notation");
+        await page.setViewportSize({ width: 390, height: 844 });
+        await oneScoreColumn(page);
         await page.locator("#notation-score svg").waitFor();
         assert.equal(await page.locator(".session-summary").textContent(), summary);
         assert.equal(await page.locator('#notation-score [data-note-id="ride:0"]').getAttribute("data-timing"), state);
@@ -193,8 +193,7 @@ export async function noteheadMotionFlow(browser, url) {
         await page.locator("#start-stop").click();
         await stopped(page);
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-notehead-motion.png", fullPage: true });
-        await selectView(page, "lanes");
-        await selectView(page, "notation");
+
         await page.waitForFunction(() => Number(document.querySelector('[data-absolute-bar="0"] [data-note-id="hi_hat_closed:0"]').parentElement.dataset.shift) < 0);
         await page.setViewportSize({ width: 390, height: 844 });
         await oneScoreColumn(page);
@@ -268,8 +267,8 @@ export async function missedNoteFlow(browser, url) {
         await page.locator("#start-stop").click();
         await stopped(page);
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-missed-feedback.png", fullPage: true });
-        await selectView(page, "lanes");
-        await selectView(page, "notation");
+        await page.setViewportSize({ width: 390, height: 844 });
+        await oneScoreColumn(page);
         await page.locator("#notation-score svg").waitFor();
         assert.equal(await page.locator('[data-absolute-bar="0"] [data-note-id="kick:0"]').evaluate(head =>
             !head.parentElement.classList.contains("is-new-miss") && getComputedStyle(head.parentElement).animationName === "none"
@@ -371,7 +370,7 @@ export async function renderUpdatesFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         await selectLesson(page, "swing-01");
-        await selectView(page, "notation");
+
         await page.locator("#notation-score svg").waitFor();
         await setBpm(page, 60);
         await observePlayback(page);

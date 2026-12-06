@@ -5,12 +5,12 @@ import { FIXTURE_LESSONS } from "../fixtures/lessons.js";
 import { lessonNotation } from "../../src/notation/model.js";
 import { BUNDLED_LESSONS } from "../../generated/lesson-catalog.js";
 import { runtimeRoot } from "./server.mjs";
-import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, selectView, oneScoreColumn, seedLanes, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
+import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, oneScoreColumn, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
 
 export async function notationFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await mockMidi(context, { ports: ["kit"] });
-    await seedLanes(context);
+
     try {
         const page = await context.newPage();
         const errors = [], rendererRequests = [];
@@ -19,13 +19,12 @@ export async function notationFlow(browser, url) {
         page.on("response", response => { if (response.status() >= 400) errors.push(`${response.status()}: ${response.url()}`); });
         await page.goto(url);
         await ready(page);
-        assert.equal(await page.locator("#timeline").isVisible(), true);
-        assert.equal(rendererRequests.length, 0, "Lanes does not load the notation library");
+        await page.locator("#notation-score svg").waitFor();
+        assert.equal(rendererRequests.length, 1, "The score loads its renderer automatically");
         await selectLesson(page, "swing-03");
         await waitForLesson(page, "swing-03");
-        await selectView(page, "notation");
+
         await page.locator("#notation-score svg").waitFor();
-        assert.equal(await page.locator("#timeline").isVisible(), false);
         assert.equal(await page.locator("#notation-page").textContent(), "Bar 1 of 2");
         await page.locator("#notation-next").click();
         assert.equal(await page.locator("#notation-page").textContent(), "Bar 2 of 2");
@@ -45,8 +44,7 @@ export async function notationFlow(browser, url) {
         await playing(page);
         await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
         const origin = await page.evaluate(() => window.smoke.assessment.origin);
-        await selectView(page, "lanes");
-        await selectView(page, "notation");
+
         await page.locator("#notation-score svg").waitFor();
         assert.equal(await page.locator("#start-stop").getAttribute("data-running"), "true");
         assert.equal(await page.evaluate(() => window.smoke.assessment.origin), origin);
@@ -92,7 +90,6 @@ export async function notationFlow(browser, url) {
         await ready(page);
         await page.locator("#notation-score svg").waitFor();
         assert.equal(await page.locator('#notation-instruments button[aria-pressed="false"]').count(), 4);
-        assert.equal(await page.locator("#view-notation").getAttribute("aria-pressed"), "true");
         await selectLesson(page, "fascination-street");
         await page.waitForFunction(() => document.querySelector("#notation-page").textContent === "Bar 1 of 4");
         await page.locator("#notation-next").click();
@@ -107,8 +104,12 @@ export async function notationFlow(browser, url) {
         } }));
         await selectLesson(page, "placebo-come-undone");
         await page.locator("#notation-error").waitFor();
-        assert.equal(await page.locator("#timeline").isVisible(), true);
+        assert.equal(await page.locator("#notation-paper").isVisible(), false);
         assert.equal(await page.locator("#start-stop").isEnabled(), true);
+        await page.locator("#start-stop").click();
+        await playing(page);
+        await page.locator("#start-stop").click();
+        await stopped(page);
         await selectLesson(page, "swing-03");
         await page.locator("#notation-score svg").waitFor();
         assert.equal(await page.locator("#notation-error").isVisible(), false);
@@ -118,28 +119,29 @@ export async function notationFlow(browser, url) {
 
     const recovery = await browser.newContext();
     await mockMidi(recovery);
-    await seedLanes(recovery);
+
     try {
         const page = await recovery.newPage();
+        await page.route("**/assets/vendor/vexflow/vexflow-bravura.js", route => route.fulfill({ status: 404, body: "Test renderer unavailable" }));
         await page.goto(url);
         await ready(page);
-        await page.route("**/assets/vendor/vexflow/vexflow-bravura.js", route => route.fulfill({ status: 404, body: "Test renderer unavailable" }));
-        await selectView(page, "notation");
         await page.locator("#notation-error").waitFor();
-        assert.equal(await page.locator("#timeline").isVisible(), true);
+        assert.equal(await page.locator("#notation-paper").isVisible(), false);
         assert.equal(await page.locator("#start-stop").isEnabled(), true);
         await page.unroute("**/assets/vendor/vexflow/vexflow-bravura.js");
         await page.locator("#notation-retry").click();
         await page.locator("#notation-score svg").waitFor();
-        await selectView(page, "lanes");
+
         await page.evaluate(() => {
             const draw = window.VexFlow.Stave.prototype.draw;
             window.restoreNotationDraw = () => { window.VexFlow.Stave.prototype.draw = draw; };
             window.VexFlow.Stave.prototype.draw = () => { throw new Error("Test engraving failure"); };
         });
-        await selectView(page, "notation");
+        await selectLesson(page, "swing-03");
+        await waitForLesson(page, "swing-03");
         await page.locator("#notation-error").waitFor();
-        assert.equal(await page.locator("#timeline").isVisible(), true);
+        assert.match(await page.locator("#notation-error-text").textContent(), /Test engraving failure/);
+        assert.equal(await page.locator("#notation-paper").isVisible(), false);
         await page.evaluate(() => window.restoreNotationDraw());
         await page.locator("#notation-retry").click();
         await page.locator("#notation-score svg").waitFor();
@@ -179,10 +181,9 @@ export async function notationLifecycleFlow(browser, url) {
         assert.equal(await page.evaluate(() => window.staveDraws), 4, "Drum key engraves only its four instruments");
         await page.locator(".notation-legend summary").click();
         await page.locator(".notation-legend summary").click();
-        await selectView(page, "lanes");
-        await selectView(page, "notation");
+
         assert.equal(await page.evaluate(() => document.querySelector("#notation-key li") === window.firstKey), true);
-        assert.equal(await page.evaluate(() => window.staveDraws), 4, "Reopening key/view reuses existing engraving");
+        assert.equal(await page.evaluate(() => window.staveDraws), 4, "Reopening the key reuses existing engraving");
         await selectLesson(page, "fascination-street");
         await waitForLesson(page, "fascination-street");
         await page.waitForFunction(() => document.querySelectorAll("#notation-key li").length === 3);
@@ -190,10 +191,10 @@ export async function notationLifecycleFlow(browser, url) {
         assert.deepEqual(errors, []);
     } finally { await context.close(); }
 
-    // A folded key can independently load/retry the renderer from Lanes.
+    // Reopening the key retries its renderer download after a failure.
     const recovery = await browser.newContext();
     await mockMidi(recovery);
-    await seedLanes(recovery);
+
     try {
         const page = await recovery.newPage();
         await page.route("**/assets/vendor/vexflow/vexflow-bravura.js", route => route.abort());
@@ -202,7 +203,7 @@ export async function notationLifecycleFlow(browser, url) {
         await page.locator("#practice-panel > summary").click();
         await page.locator(".notation-legend summary").click();
         await page.waitForFunction(() => document.querySelector("#notation-key").textContent.includes("unavailable"));
-        assert.equal(await page.locator("#timeline").isVisible(), true);
+        assert.equal(await page.locator("#notation-error").isVisible(), true);
         await page.unroute("**/assets/vendor/vexflow/vexflow-bravura.js");
         await page.locator(".notation-legend summary").click();
         await page.locator(".notation-legend summary").click();
@@ -223,7 +224,7 @@ export async function scoreFollowingFlow(browser, url) {
         await ready(page);
         await selectLesson(page, "fascination-street");
         await waitForLesson(page, "fascination-street");
-        await selectView(page, "notation");
+
         await page.locator("#notation-next-score svg").waitFor();
         // Check the real engraver, not a hand-authored x-axis: hit centers must
         // be reached at performance ticks even when written swing positions differ.
@@ -357,8 +358,7 @@ export async function scoreFollowingFlow(browser, url) {
         });
         await page.waitForFunction(() => Number(document.querySelector("#notation-score").closest(".notation-bar").dataset.absoluteBar) < 100);
         assert.equal(await page.evaluate(() => window.smoke.assessment.origin), origin);
-        await selectView(page, "lanes");
-        await selectView(page, "notation");
+
         await page.waitForFunction(() => document.querySelector("#notation-score .notation-playhead")?.style.display !== "none");
         assert.equal(await page.evaluate(() => window.smoke.assessment.origin), origin);
         await page.setViewportSize({ width: 390, height: 844 });
@@ -402,7 +402,7 @@ export async function notationCoverageFlow(browser, url) {
         page.on("pageerror", error => errors.push(error.message));
         await page.goto(url);
         await ready(page);
-        await selectView(page, "notation");
+
         let stickingBaseline;
         for (const id of [...BUNDLED_LESSONS.map(lesson => lesson.id), ...Object.keys(FIXTURE_LESSONS)]) {
             const lesson = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(resolve(runtimeRoot, "lessons", BUNDLED_LESSONS.find(lesson => lesson.id === id).path), "utf8"));
@@ -531,7 +531,7 @@ export async function notationCoverageFlow(browser, url) {
 export async function sheetLayoutFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await mockMidi(context);
-    await seedLanes(context);
+
     try {
         const page = await context.newPage();
         const errors = [];
@@ -543,8 +543,7 @@ export async function sheetLayoutFlow(browser, url) {
         await page.locator("#practice-panel > summary").click();
         await page.locator("#practice-panel .notation-legend summary").click();
         await page.waitForFunction(() => document.querySelectorAll("#notation-key li").length === 4);
-        assert.equal(await page.locator("#timeline").isVisible(), true, "Drum key loads in settings even when Lanes was saved");
-        await selectView(page, "notation");
+
         await page.locator("#practice-panel > summary").click();
         await page.waitForFunction(() => document.querySelectorAll(".notation-bar").length === 18);
         assert.equal(await page.locator(".notation-caption, .transport-info").count(), 0);

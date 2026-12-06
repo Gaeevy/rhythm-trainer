@@ -7,7 +7,6 @@ import { loadBackingFile } from "./backing-file.js";
 import { DrumAudio } from "./audio.js";
 import { Playback } from "./playback.js";
 import { NotationView } from "./notation/view.js";
-import { Track } from "./track.js";
 import { BEATS_PER_BAR } from "./music-time.js";
 import { Assessment, TimingStatus } from "./assessment.js";
 import { audioTimeForEvent } from "./clock.js";
@@ -33,7 +32,6 @@ const status = element("status");
 const position = element("position");
 let lesson;
 let lessonUrl;
-let tracks = [];
 let audio;
 let playback;
 let animation = null;
@@ -55,7 +53,6 @@ function setText(id, value) {
 }
 
 function showFeedback(result) {
-    tracks.find(track => track.data.instrument === result.instrument)?.showFeedback(result);
     notationView.showFeedback(result);
     analyticsView.onResult(result);
 }
@@ -73,7 +70,6 @@ function recordInputHit(hit) {
 
 const notationView = new NotationView({
     onToggle: instrument => toggleTrack(instrument),
-    onFallback: () => { if (lesson && !playback?.running) draw(); },
 });
 
 let browserStorage;
@@ -103,8 +99,6 @@ function updateKeyHints() {
     const hint = Object.entries(INSTRUMENTS).map(([instrument, details]) =>
         `${instrumentKeyLabel(instrument, preferences.keyBindings)}: ${details.label.toLowerCase()}`).join(" · ");
     element("keyboard-hint").textContent = hint;
-    element("timeline").setAttribute("aria-label", `Drum practice. Space starts or stops the loop. ${hint}`);
-    for (const track of tracks) track.setKeyLabel(instrumentKeyLabel(track.data.instrument, preferences.keyBindings));
     renderKeyboardBindings(preferences.keyBindings, (instrument, code) => {
         stop("Keyboard mapping changed · Press Start to restart");
         preferences.keyBindings = remapKey(preferences.keyBindings, instrument, code);
@@ -186,6 +180,11 @@ function updateAccompaniment() {
     element("backing-control").hidden = preferences.accompaniment !== "backing";
 }
 
+function updateAnalyticsInstruments() {
+    analyticsView.setInstruments(lesson.tracks.map(track => track.instrument)
+        .filter(instrument => !preferences.disabledInstruments.includes(instrument)));
+}
+
 function toggleTrack(instrument) {
     stop("Tracks changed · Press Space or Start to restart");
     preferences.disabledInstruments = preferences.disabledInstruments.includes(instrument)
@@ -193,12 +192,11 @@ function toggleTrack(instrument) {
         : [...preferences.disabledInstruments, instrument];
     assessment = null;
     sessionElapsedSeconds = 0;
-    for (const track of tracks) track.setEnabled(!preferences.disabledInstruments.includes(track.data.instrument));
-    analyticsView.setInstruments(tracks.filter(track => track.enabled).map(track => track.data.instrument));
+    updateAnalyticsInstruments();
     notationView.updateInstruments(preferences.disabledInstruments);
     persistPractice();
     draw();
-    element(notationView.active ? "notation-panel" : "timeline").focus({ preventScroll: true });
+    element("notation-panel").focus({ preventScroll: true });
 }
 
 function updateVolumes(save = true) {
@@ -221,7 +219,6 @@ function draw() {
     const beat = playback?.running
         ? playback.beatAt(audioTimeForEvent(audio.context, performance.now())) : 0;
     notationView.updatePlayback(beat, Boolean(playback?.running), assessment);
-    if (!notationView.active) tracks.forEach((track, index) => track.render(beat, playback?.running ? assessment : null, index === 0));
     const positiveBeat = Math.max(0, beat);
     const loopBeats = lesson.bars * BEATS_PER_BAR;
     position.textContent = [
@@ -265,16 +262,9 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
         preferences.lastBundledLessonId = id;
         assessment = null;
         sessionElapsedSeconds = 0;
-        tracks = lesson.tracks.map(track => new Track(
-            track, lesson.bars * BEATS_PER_BAR, instrumentKeyLabel(track.instrument, preferences.keyBindings),
-            () => toggleTrack(track.instrument),
-        ));
-        for (const track of tracks) track.setEnabled(!preferences.disabledInstruments.includes(track.data.instrument));
-        analyticsView.setInstruments(tracks.filter(track => track.enabled).map(track => track.data.instrument));
-        element("tracks").style.setProperty("--track-count", tracks.length);
-        element("tracks").replaceChildren(...tracks.map(track => track.element));
+        updateAnalyticsInstruments();
         notationView.setLesson(lesson, preferences.disabledInstruments);
-        void notationView.show(preferences.view);
+        void notationView.show();
         lessonSelect.dataset.loadedId = id;
         const requestedTempo = Object.hasOwn(preferences.tempos, id) ? preferences.tempos[id] : lesson.bpm;
         setTempo(requestedTempo);
@@ -363,8 +353,7 @@ startButton.addEventListener("click", async () => {
             disabledInstruments: preferences.disabledInstruments,
         });
         sessionElapsedSeconds = 0;
-        for (const track of tracks) track.showFeedback(null);
-        element(notationView.active ? "notation-panel" : "timeline").focus({ preventScroll: true });
+        element("notation-panel").focus({ preventScroll: true });
         starting = false;
         draw();
     } catch (error) {
@@ -432,15 +421,7 @@ document.addEventListener("keydown", event => {
     event.preventDefault();
     recordInputHit({ instrument, originalTimeStamp: event.timeStamp, source: "keyboard" });
 });
-for (const view of ["lanes", "notation"]) {
-    element(`view-${view}`).addEventListener("click", () => {
-        preferences.view = view;
-        persistPractice();
-        void notationView.show(view);
-        if (lesson && !playback?.running) draw();
-    });
-}
-element("notation-retry").addEventListener("click", () => { void notationView.show("notation"); });
+element("notation-retry").addEventListener("click", () => { void notationView.show(); });
 element("midi-connect").addEventListener("click", () => midi.connect());
 element("lesson-tempo").addEventListener("click", () => {
     if (!lesson) return;
@@ -455,7 +436,6 @@ element("reset-keys").addEventListener("click", () => {
     updateKeyHints();
     persistPractice();
 });
-window.addEventListener("resize", () => { if (lesson && !playback?.running) draw(); });
 document.addEventListener("visibilitychange", () => {
     if (document.hidden && (starting || playback?.running)) stop("Tab hidden · Press Start to restart");
 });

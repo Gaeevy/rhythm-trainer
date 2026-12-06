@@ -18,14 +18,7 @@ straight or swing feel.
 pads at your tempo. **Track** weighted scores, per-pad trends and how tightly
 simultaneous hits land together.
 
-<details>
-<summary>Prefer scrolling lanes? View the alternative practice layout.</summary>
-
-![Scrolling instrument lanes with the same session analytics](docs/images/lanes.png)
-
-</details>
-
-Screenshots show a demo session with simulated input.
+The screenshot shows a demo session with simulated input.
 
 The app runs entirely in the browser. Plain JavaScript, HTML and CSS; no account,
 backend, frontend framework or runtime CDN. Python handles local serving and

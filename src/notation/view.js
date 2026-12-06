@@ -31,14 +31,12 @@ const element = id => document.getElementById(id);
 
 /** Score following uses the app clock; this view never schedules audio or input. */
 export class NotationView {
-    constructor({ onToggle, onFallback }) {
+    constructor({ onToggle }) {
         this.onToggle = onToggle;
-        this.onFallback = onFallback;
         this.lesson = null;
         this.model = null;
         this.disabled = [];
         this.request = 0;
-        this.active = false;
         this.running = false;
         this.beat = 0;
         this.extraSequence = 0;
@@ -58,7 +56,7 @@ export class NotationView {
             this.viewportWidth = width;
             cancelAnimationFrame(this.resizeFrame);
             this.resizeFrame = requestAnimationFrame(() => {
-                if (this.active && this.model) {
+                if (this.model) {
                     this.cache.clear();
                     this.renderSafely(true);
                 }
@@ -104,6 +102,7 @@ export class NotationView {
             const enabled = !disabled.includes(track.instrument);
             const button = document.createElement("button");
             button.type = "button";
+            button.dataset.instrument = track.instrument;
             button.textContent = INSTRUMENTS[track.instrument].label;
             button.setAttribute("aria-pressed", String(enabled));
             button.setAttribute("aria-label", `${enabled ? "Disable" : "Enable"} ${INSTRUMENTS[track.instrument].label} in notation`);
@@ -113,25 +112,23 @@ export class NotationView {
         element("notation-instruments").replaceChildren(...buttons);
         // Disabling changes feedback, not engraving or its measured geometry.
         this.feedbackRevision++;
-        if (this.active && this.model) this.updateFeedback();
+        if (this.model) this.updateFeedback();
     }
 
-    async show(view) {
+    async show() {
+        if (!this.lesson) return;
         const request = ++this.request;
-        this.active = view === "notation";
         element("notation-error").hidden = true;
-        this.updateVisibility();
-        if (!this.active || !this.lesson) return;
-
         try {
             const model = this.model ?? lessonNotation(this.lesson);
             await loadRenderer();
-            if (request !== this.request || !this.active) return;
+            if (request !== this.request) return;
             this.model = model;
+            element("notation-paper").hidden = false;
             this.renderSafely();
             void this.showDrumKey();
         } catch (error) {
-            if (request === this.request) this.fallback(error);
+            if (request === this.request) this.showError(error);
         }
     }
 
@@ -154,19 +151,12 @@ export class NotationView {
         }
     }
 
-    updateVisibility() {
-        element("timeline").hidden = this.active;
-        element("notation-panel").hidden = !this.active;
-        element("view-notation").setAttribute("aria-pressed", String(this.active));
-        element("view-lanes").setAttribute("aria-pressed", String(!this.active));
-    }
-
     changePage(delta) {
         if (!this.model || this.running) return;
         this.absoluteBar = Math.max(0, this.absoluteBar + delta);
         this.renderSafely();
         const card = this.cards.get(this.absoluteBar);
-        element("notation-scroll").scrollTop = card.node.offsetTop - element("notation-sheet").offsetTop;
+        if (card) element("notation-scroll").scrollTop = card.node.offsetTop - element("notation-sheet").offsetTop;
     }
 
     updatePlayback(beat, running, assessment) {
@@ -176,7 +166,10 @@ export class NotationView {
             this.resetSession(assessment);
         }
         if (running && this.model) this.selectFeedbackIteration(scorePosition(beat, this.model.bars.length).loop - 1);
-        if (!this.active || !this.model) return;
+        if (!this.model) {
+            this.updateFeedback();
+            return;
+        }
         const absoluteBar = Math.max(0, Math.floor(beat / BEATS_PER_BAR));
         if (running && absoluteBar !== this.absoluteBar) {
             this.absoluteBar = absoluteBar;
@@ -227,7 +220,7 @@ export class NotationView {
             const next = this.cards.get(this.absoluteBar + 1);
             if (next) next.host.id = "notation-next-score";
             this.updateMarker();
-        } catch (error) { this.fallback(error); }
+        } catch (error) { this.showError(error); }
     }
 
     updateMarker() {
@@ -300,12 +293,13 @@ export class NotationView {
         }
     }
 
-    fallback(error) {
+    showError(error) {
         this.request++;
-        this.active = false;
-        this.updateVisibility();
-        element("notation-error-text").textContent = `Notation unavailable: ${error.message} The Lanes view is available.`;
+        this.model = null;
+        this.cache.clear();
+        this.clearBars();
+        element("notation-paper").hidden = true;
+        element("notation-error-text").textContent = `Notation unavailable: ${error.message}`;
         element("notation-error").hidden = false;
-        this.onFallback();
     }
 }

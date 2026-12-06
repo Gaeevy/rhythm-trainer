@@ -9,7 +9,7 @@ const BACKING_DEFAULTS = { accompaniment: "metronome", backingVolume: 55, backin
 
 export function defaultPracticeSettings() {
     return {
-        version: 1, view: "notation", countIn: true, toleranceMs: 30, latencyOffsetMs: 0,
+        version: 1, countIn: true, toleranceMs: 30, latencyOffsetMs: 0,
         guideVolume: 55, guideMuted: false, metronomeVolume: 35, metronomeMuted: false,
         ...BACKING_DEFAULTS,
         keyBindings: { ...DEFAULT_KEY_BINDINGS }, tempos: {}, disabledInstruments: [],
@@ -22,7 +22,7 @@ function inRange(value, min, max) {
 }
 
 export function validPracticeSettings(settings) {
-    if (!settings || settings.version !== 1 || !["lanes", "notation"].includes(settings.view) || typeof settings.countIn !== "boolean"
+    if (!settings || settings.version !== 1 || typeof settings.countIn !== "boolean"
         || typeof settings.guideMuted !== "boolean" || typeof settings.metronomeMuted !== "boolean"
         || !["metronome", "backing"].includes(settings.accompaniment) || typeof settings.backingMuted !== "boolean"
         || !inRange(settings.toleranceMs, 0, 150) || !inRange(settings.latencyOffsetMs, -500, 500)
@@ -49,7 +49,7 @@ export function loadPracticeSettings(storage) {
         const settings = JSON.parse(text);
         // Keep existing controls and MIDI profiles when reserving Space for transport.
         if (settings?.version === 1) {
-            if (!["lanes", "notation"].includes(settings.view)) settings.view = "notation";
+            delete settings.view;
             for (const [key, value] of Object.entries(BACKING_DEFAULTS)) settings[key] ??= value;
             delete settings.masterVolume;
             delete settings.masterMuted;

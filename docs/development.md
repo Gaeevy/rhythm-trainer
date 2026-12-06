@@ -60,7 +60,7 @@ one updated head does not guarantee that a later hit has rendered.
 | Input timestamps / assessment | [clock.js](../src/clock.js), [assessment.js](../src/assessment.js) |
 | Scores / panel | [analytics.js](../src/analytics.js), [analytics-view.js](../src/analytics-view.js) |
 | Keyboard / MIDI | [input.js](../src/input.js), [midi.js](../src/midi.js), [kit profile](../config/drumkits/mps-850.json) |
-| Lanes / saved controls | [track.js](../src/track.js), [practice-settings.js](../src/practice-settings.js) |
+| Saved controls | [practice-settings.js](../src/practice-settings.js) |
 | Lesson validation / notation conversion | [lesson.js](../src/lesson.js), [model.js](../src/notation/model.js), [rhythm.js](../src/notation/rhythm.js) |
 | Engraving rules / staff positions | [engraving-rules.js](../src/notation/engraving-rules.js), [drum-key.js](../src/notation/drum-key.js) |
 | Engraving / displayed bars / following | [renderer.js](../src/notation/renderer.js), [bar.js](../src/notation/bar.js), [view.js](../src/notation/view.js) |
@@ -68,7 +68,10 @@ one updated head does not guarantee that a later hit has rendered.
 | Server / catalog / packaging | [site.py](../scripts/site.py) |
 
 The Web Audio clock schedules playback. Original input timestamps convert to
-that clock for assessment. Both views and analytics consume the same results.
+that clock for assessment. The score and analytics consume the same results.
+The [lesson catalog](../src/lesson-catalog.js) indexes the generated entries for
+the picker, previous and next buttons, and saved lesson selection. It resolves
+the lesson URL and validates the fetched JSON.
 `loadLesson()` guards asynchronous success, failure and cleanup with a request
 counter, so stale requests cannot replace the active lesson or its controls.
 Its `finally` block refreshes lesson navigation after loading succeeds or fails.
@@ -178,20 +181,20 @@ The cymbal voice keeps an invisible rest for that interval and retains its
 independent rhythm elsewhere.
 
 Every strategy preserves original performance ticks and note identities.
-Only `NotationError` permits fallback; other errors propagate. Unsupported
-notation leaves Lanes available. [Regression tests](../test/notation.test.js)
+Only `NotationError` permits another layout attempt. Other errors propagate.
+[Regression tests](../test/notation.test.js)
 cover dense grooves, quarter-ride protection in both feels, incompatible grids,
 tuplets and identity preservation.
 
 ### Durations and beams
 
-`convertLesson()` emits the longest aligned binary value before the next hit,
-within the current beat/half-beat section. Onsets at 0/48/72 become an eighth and
-two sixteenths in one beam group. Leading gaps remain rests; explicit triplet
-slots stay literal. Aligned quarter rests compact to half/bar rests. Durations
-never extend across a beat. This spelling keeps mixed rhythms readable without
-artificial subdivision rests or altered hits. Beams group by beat/tuplet; shared
-voices use lighter downward stems/beams. VexFlow's `beamWidth` sets thickness.
+`writeBeat()` uses the longest aligned binary value that fits before the next
+hit or the end of the current beat or half-beat section. Onsets at 0/48/72
+become an eighth and two sixteenths in one beam group. Leading gaps remain
+rests. Explicit triplet slots stay literal. After writing the beats,
+`compactRests()` merges aligned quarter rests into half-bar or full-bar rests.
+Beams group by beat or tuplet. Shared voices use lighter downward stems and beams.
+VexFlow's `beamWidth` sets thickness.
 
 In Swing, complete triplets keep one beam across pad changes. Other beam groups
 keep a pad in common across their hits, so a simultaneous hit on an extra pad

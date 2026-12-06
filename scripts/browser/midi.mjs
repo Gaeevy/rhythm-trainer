@@ -18,7 +18,7 @@ export async function midiFlow(browser, url) {
         assert.equal(await page.locator("#midi-device").count(), 0);
         assert.equal(await page.getByRole("button", { name: "Learn pad", exact: true }).count(), 0);
         await selectLesson(page, "mps-850-check");
-        await page.waitForFunction(() => document.querySelectorAll(".track").length === 12);
+        await page.waitForFunction(() => document.querySelectorAll("#notation-instruments button").length === 12);
         await setBpm(page, 300);
         await page.locator("#practice-panel > summary").click();
         await page.locator("#count-in").uncheck();

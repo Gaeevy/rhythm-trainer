@@ -100,14 +100,14 @@ test("removing a selected repository lesson preserves other practice preferences
     assert.equal(loaded.settings.latencyOffsetMs, 12);
 });
 
-test("notation view persists and older/malformed view fields preserve other preferences", () => {
-    const settings = { ...defaultPracticeSettings(), view: "notation", guideVolume: 23, latencyOffsetMs: 17 };
+test("retired view preferences are dropped without changing other settings", () => {
+    const settings = { ...defaultPracticeSettings(), guideVolume: 23, latencyOffsetMs: 17 };
     assert.equal(validPracticeSettings(settings), true);
     assert.deepEqual(loadPracticeSettings({ getItem: () => JSON.stringify(settings) }).settings, settings);
-    for (const view of [undefined, "obsolete", null]) {
+    for (const view of ["lanes", "notation", null]) {
         const old = { ...settings, view };
         const restored = loadPracticeSettings({ getItem: () => JSON.stringify(old) });
-        assert.equal(restored.settings.view, "notation");
+        assert.deepEqual(restored.settings, settings);
         assert.equal(restored.settings.guideVolume, 23);
         assert.equal(restored.settings.latencyOffsetMs, 17);
         assert.equal(restored.warning, "");
@@ -116,7 +116,6 @@ test("notation view persists and older/malformed view fields preserve other pref
 
 
 test("obsolete master preferences are discarded without losing existing controls", () => {
-    assert.equal(defaultPracticeSettings().view, "notation");
     assert.equal(Object.hasOwn(defaultPracticeSettings(), "masterVolume"), false);
     const old = { ...defaultPracticeSettings(), view: "lanes", guideVolume: 18, metronomeVolume: 100,
         tempos: { "swing-ride": 90.5220994475138 }, latencyOffsetMs: 27 };
@@ -127,7 +126,7 @@ test("obsolete master preferences are discarded without losing existing controls
     delete old.backingMuted;
     const restored = loadPracticeSettings({ getItem: () => JSON.stringify(old) });
     assert.equal(restored.warning, "");
-    assert.equal(restored.settings.view, "lanes");
+    assert.equal(Object.hasOwn(restored.settings, "view"), false);
     assert.equal(restored.settings.tempos["swing-ride"], 91);
     assert.equal(Object.hasOwn(restored.settings, "masterVolume"), false);
     assert.equal(Object.hasOwn(restored.settings, "masterMuted"), false);

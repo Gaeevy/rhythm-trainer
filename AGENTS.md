@@ -19,9 +19,8 @@
   Keep current behavior in the guides; historical approval notes are not active
   instructions. Git retains intermediate plans and detailed review logs.
 - The user knows Python and practices jazz on an MPS-850 in Chrome on macOS.
-  Favor simple code and consistent terms: lesson, track, lane, bar, beat, note,
-  hit, tick, early, on time, late, missed, extra. One beat is a quarter note;
-  a track is lesson data/behavior and a lane is its visual representation.
+  Favor simple code and consistent terms: lesson, track, bar, beat, note, hit,
+  tick, early, on time, late, missed, extra. One beat is a quarter note.
 - Keep the app static and deployable to GitHub Pages. Use small JavaScript ES
   modules, HTML/CSS and JSON. No framework, backend, database, auth or external
   runtime service unless an accepted requirement needs it. Python tools may use
@@ -33,10 +32,10 @@
 - Add lessons as JSON files in `lessons/` only. Follow the documented schema and
   integer ticks. Never edit/commit `generated/lesson-catalog.js` or `_site/`.
   Do not add a lesson importer/editor without a new requirement.
-- Build tracks/lanes from lesson data with the reusable `Track` class. Keep data,
-  input, audio, assessment and rendering separate. Prefer plain functions and
-  small modules over inheritance or speculative abstractions.
-- Preserve both views, version 1 compatibility, saved controls/custom keys and
+- Build the score and instrument controls from lesson tracks. Keep data, input,
+  audio, assessment and rendering separate. Prefer plain functions and small
+  modules over inheritance or speculative abstractions.
+- Preserve version 1 compatibility, saved controls/custom keys and
   existing performance ticks. Storage migrations belong at the storage boundary.
 - Use `config/drumkits/mps-850.json` as the sole MIDI mapping source. Automatically
   connect all available inputs as MPS-850 inputs; retain permission/error retry.
@@ -45,7 +44,7 @@
 - Reserve Space for transport. Ignore repeats and playing shortcuts while typing
   or activating controls. Apply disabled instruments consistently to guide sound
   and assessment; keep their visual representation dimmed. Track changes reset
-  practice, while volume/mute and view changes preserve playback.
+  practice. Volume and mute changes preserve playback.
 - Schedule audio on the Web Audio clock. Convert original input timestamps to
   that clock for assessment. Animation never schedules notes or decides hit
   timing. Match simultaneous instruments independently and each note at most once.

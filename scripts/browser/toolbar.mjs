@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { VOLUME_MAX, positionFromVolume } from "../../src/volume.js";
 import { defaultPracticeSettings, PRACTICE_SETTINGS_KEY } from "../../src/practice-settings.js";
-import { mockMidi, selectLesson, waitForLesson, selectView, ready, playing, stopped, observePlayback } from "./helpers.mjs";
+import { mockMidi, selectLesson, waitForLesson, ready, playing, stopped, observePlayback } from "./helpers.mjs";
 
 export async function toolbarFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -13,8 +13,7 @@ export async function toolbarFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         await page.locator("#notation-score svg").waitFor();
-        assert.equal(await page.locator("#view-notation").getAttribute("aria-pressed"), "true");
-        assert.equal(await page.locator(".view-controls").isVisible(), false, "View selection belongs to folded settings");
+        assert.equal(await page.getByRole("group", { name: "Practice view" }).count(), 0);
         assert.equal(await page.locator("#lesson-title, #lesson-detail, .mode-badge").count(), 0);
         assert.equal(await page.locator("#master-volume, #master-mute").count(), 0);
         await selectLesson(page, "swing-ride");
@@ -45,7 +44,7 @@ export async function toolbarFlow(browser, url) {
         }), true, "Lesson, accompaniment, mixer and transport share one desktop row");
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-toolbar-desktop.png", fullPage: true });
         // Upgrade a real old fractional override without losing the user's mixer/keys.
-        const old = { ...defaultPracticeSettings(), view: "notation", countIn: false, lastBundledLessonId: "swing-ride",
+        const old = { ...defaultPracticeSettings(), view: "lanes", countIn: false, lastBundledLessonId: "swing-ride",
             guideVolume: 18, metronomeVolume: 100, tempos: { "swing-ride": 90.5220994475138 } };
         old.masterVolume = 190;
         old.masterMuted = true;
@@ -85,8 +84,8 @@ export async function toolbarFlow(browser, url) {
         }
         await page.waitForFunction(() => Math.abs(window.smoke.audio.metronome.gain.value - 2.5) < 0.01);
         assert.equal(await page.evaluate(key => Object.hasOwn(JSON.parse(localStorage.getItem(key)), "masterVolume"), PRACTICE_SETTINGS_KEY), false);
-        await selectView(page, "lanes");
-        await selectView(page, "notation");
+        assert.equal(await page.evaluate(key => Object.hasOwn(JSON.parse(localStorage.getItem(key)), "view"), PRACTICE_SETTINGS_KEY), false);
+
         assert.equal(await page.evaluate(() => window.smoke.assessment.origin), origin);
         assert.equal(await page.locator("#start-stop").getAttribute("data-running"), "true");
         await page.locator("#lesson-tempo").click();

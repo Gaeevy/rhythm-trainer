@@ -5,7 +5,7 @@ import { VOLUME_MAX, positionFromVolume } from "../../src/volume.js";
 import { FIXTURE_LESSONS } from "../fixtures/lessons.js";
 import { BUNDLED_LESSONS } from "../../generated/lesson-catalog.js";
 import { runtimeRoot } from "./server.mjs";
-import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, selectView, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
+import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
 
 export async function backingFlow(browser, url) {
     const context = await browser.newContext();
@@ -158,7 +158,7 @@ export async function practiceFlow(browser, url) {
         page.on("response", response => { if (response.status() >= 400) errors.push(`${response.status()}: ${response.url()}`); });
         await page.goto(url);
         await ready(page);
-        await selectView(page, "lanes");
+
         const folders = new Set(BUNDLED_LESSONS.map(lesson => lesson.group));
         folders.add("Test fixtures");
         assert.equal(await page.locator("#lesson-menu > [data-folder]").count(), folders.size);
@@ -166,7 +166,7 @@ export async function practiceFlow(browser, url) {
             const lesson = JSON.parse(await readFile(resolve(runtimeRoot, "lessons", BUNDLED_LESSONS.find(lesson => lesson.id === id).path), "utf8"));
             await selectLesson(page, id);
             await waitForLesson(page, id);
-            assert.deepEqual(await page.locator(".track").evaluateAll(lanes => lanes.map(lane => lane.dataset.instrument)),
+            assert.deepEqual(await page.locator("#notation-instruments button").evaluateAll(buttons => buttons.map(button => button.dataset.instrument)),
                 lesson.tracks.map(track => track.instrument));
         }
         await selectLesson(page, "swing-ride");
@@ -181,7 +181,7 @@ export async function practiceFlow(browser, url) {
         await stopped(page);
         await page.locator("#latency-offset").fill("0");
         await observePlayback(page);
-        await page.locator("#timeline").focus();
+        await page.locator("#notation-panel").focus();
         await page.keyboard.down("Space");
         await page.keyboard.down("Space");
         await page.keyboard.up("Space");
@@ -228,7 +228,7 @@ export async function practiceFlow(browser, url) {
         assert.ok(await page.evaluate(() => window.smoke.assessment.counts.missed > 0));
         assert.ok(await page.evaluate(() => window.smoke.scheduled.some(([instrument]) => instrument === "ride")
             && window.smoke.scheduled.some(([instrument]) => instrument === "metronome")));
-        await page.locator("#timeline").focus();
+        await page.locator("#notation-panel").focus();
         await page.keyboard.press("Space");
         await stopped(page);
         const frozen = await page.locator(".session-summary").textContent();
@@ -266,7 +266,7 @@ export async function practiceFlow(browser, url) {
         await page.locator("#start-stop").click();
         await playing(page);
         await selectLesson(page, "basic-straight");
-        await page.waitForFunction(() => document.querySelectorAll(".track").length === 3);
+        await page.waitForFunction(() => document.querySelectorAll("#notation-instruments button").length === 3);
         await stopped(page);
         await page.setViewportSize({ width: 390, height: 844 });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -285,7 +285,7 @@ export async function trackFlow(browser, url) {
         page.on("pageerror", error => errors.push(error.message));
         await page.goto(url);
         await ready(page);
-        await selectView(page, "lanes");
+
         // This scenario requires four specific tracks, regardless of catalog order.
         await selectLesson(page, "swing-01");
         await waitForLesson(page, "swing-01");
@@ -295,12 +295,12 @@ export async function trackFlow(browser, url) {
         }
         await page.locator("#count-in").uncheck();
         await observePlayback(page);
-        await page.locator("#timeline").focus();
+        await page.locator("#notation-panel").focus();
         await page.keyboard.press("Space");
         await playing(page);
-        await page.getByRole("button", { name: "Disable Ride track", exact: true }).click();
+        await page.getByRole("button", { name: "Disable Ride in notation", exact: true }).click();
         await stopped(page);
-        assert.equal(await page.locator('.track[data-instrument="ride"]').getAttribute("data-disabled"), "true");
+        assert.equal(await page.locator('#notation-instruments [data-instrument="ride"]').getAttribute("aria-pressed"), "false");
         assert.equal(await page.locator("#score-missed").textContent(), "0");
         const restartedAt = await page.evaluate(() => window.smoke.scheduled.length);
         await page.keyboard.press("Space");
@@ -311,7 +311,7 @@ export async function trackFlow(browser, url) {
         assert.equal(await page.evaluate(() => window.smoke.assessment.tracks.has("ride")), false);
         assert.equal(await page.evaluate(index => window.smoke.scheduled.slice(index).some(([instrument]) => instrument === "ride"), restartedAt), false);
         for (const name of ["Hi-hat pedal", "Snare", "Kick"]) {
-            await page.getByRole("button", { name: `Disable ${name} track`, exact: true }).click();
+            await page.getByRole("button", { name: `Disable ${name} in notation`, exact: true }).click();
         }
         await page.keyboard.press("Space");
         await playing(page);
@@ -326,19 +326,13 @@ export async function trackFlow(browser, url) {
         await stopped(page);
         await page.reload();
         await ready(page);
-        assert.equal(await page.locator('.track[data-disabled="true"]').count(), 4);
-        await page.getByRole("button", { name: "Enable Ride track", exact: true }).click();
+        assert.equal(await page.locator('#notation-instruments [aria-pressed="false"]').count(), 4);
+        await page.getByRole("button", { name: "Enable Ride in notation", exact: true }).click();
         await page.keyboard.press("Space");
         await playing(page);
         await page.keyboard.press("Space");
         await stopped(page);
-        // Keep the moderate lane size and the entire toolbar on one desktop row.
-        assert.equal(await page.evaluate(() => {
-            const timeline = document.querySelector("#timeline").getBoundingClientRect();
-            const mixer = document.querySelector(".lesson-controls").getBoundingClientRect();
-            return timeline.width > innerWidth * 0.9 && timeline.height > innerHeight * 0.5 && timeline.height < innerHeight * 0.65
-                && mixer.bottom <= timeline.top && timeline.top < innerHeight / 3;
-        }), true);
+        // Keep the toolbar on one desktop row.
         assert.equal(await page.evaluate(() => {
             const controls = [...document.querySelector(".lesson-controls").children];
             const bottom = controls[0].getBoundingClientRect().bottom;
@@ -401,12 +395,12 @@ export async function failureRecovery(browser, url) {
             await page.unroute(pattern);
         }
         await selectLesson(page, "basic-straight");
-        await page.waitForFunction(() => document.querySelectorAll(".track").length === 3);
+        await page.waitForFunction(() => document.querySelectorAll("#notation-instruments button").length === 3);
         const fastLesson = structuredClone(FIXTURE_LESSONS["basic-straight"]);
         fastLesson.bpm = 400;
         await page.route("**/lessons/basic-straight.json", route => route.fulfill({ contentType: "application/json", body: JSON.stringify(fastLesson) }));
         await selectLesson(page, "swing-ride");
-        await page.waitForFunction(() => document.querySelectorAll(".track").length === 4);
+        await page.waitForFunction(() => document.querySelectorAll("#notation-instruments button").length === 4);
         await selectLesson(page, "basic-straight");
         await page.waitForFunction(() => document.querySelector("#bpm-level").textContent === "300");
         assert.match(await page.locator("#status").textContent(), /Tempo set to 300 BPM/);

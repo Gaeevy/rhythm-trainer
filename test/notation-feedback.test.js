@@ -79,18 +79,18 @@ test("duplicate/unmatched hits become precise extra overlays, never overwrite ma
     assert.equal(notationFeedbackText(duplicate), "Snare · + Extra");
 });
 
-test("Lanes and repeated notation projections leave the complete input assessment identical", () => {
-    const lanes = makeAssessment(), notation = makeAssessment();
+test("Repeated notation projections leave input assessment unchanged", () => {
+    const baseline = makeAssessment(), notation = makeAssessment();
     for (const [instrument, time] of [["snare", 9.95], ["hi_hat_closed", 10], ["snare", 10.02], ["snare", 11.05], ["hi_hat_closed", 11], ["snare", 14]]) {
-        assert.deepEqual(hit(notation, instrument, time), hit(lanes, instrument, time));
+        assert.deepEqual(hit(notation, instrument, time), hit(baseline, instrument, time));
         for (const reference of refs) for (const iteration of [0, 1]) noteAppearance(notation, reference, iteration);
     }
-    assert.deepEqual(notation.advance(14.2), lanes.advance(14.2));
+    assert.deepEqual(notation.advance(14.2), baseline.advance(14.2));
     for (const reference of refs) noteAppearance(notation, reference, 1);
-    assert.deepEqual(notation.counts, lanes.counts);
-    assert.deepEqual(notation.hits, lanes.hits);
-    assert.deepEqual(notation.noteResults, lanes.noteResults);
-    assert.equal(notation.meanAbsoluteErrorMs, lanes.meanAbsoluteErrorMs);
+    assert.deepEqual(notation.counts, baseline.counts);
+    assert.deepEqual(notation.hits, baseline.hits);
+    assert.deepEqual(notation.noteResults, baseline.noteResults);
+    assert.equal(notation.meanAbsoluteErrorMs, baseline.meanAbsoluteErrorMs);
 });
 
 test("an extra belongs to its own precise bar/iteration and text suppresses signed zero", () => {

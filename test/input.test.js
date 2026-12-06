@@ -29,9 +29,9 @@ test("input bindings are separate from lesson data and accept other mappings", (
 });
 
 test("feedback uses signed milliseconds and text as well as distinct symbols", () => {
-    assert.equal(feedbackText({ status: "early", errorMs: -42.4 }), "◀ Early −42 ms");
-    assert.equal(feedbackText({ status: "late", errorMs: 35.8 }), "▶ Late +36 ms");
-    assert.equal(feedbackText({ status: "on_time", errorMs: -0.1 }), "● On time 0 ms");
+    assert.equal(feedbackText({ status: "early", errorMs: -42.4 }), "◀ Early −42.4 ms");
+    assert.equal(feedbackText({ status: "late", errorMs: 35.8 }), "▶ Late +35.8 ms");
+    assert.equal(feedbackText({ status: "on_time", errorMs: -0.01 }), "● On time 0.0 ms");
     assert.equal(feedbackText({ status: "missed", errorMs: null }), "× Missed");
     assert.equal(feedbackText({ status: "extra", errorMs: null }), "+ Extra");
 });

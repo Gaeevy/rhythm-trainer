@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, selectView, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
+import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
 
 export async function analyticsFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
@@ -87,8 +87,7 @@ export async function analyticsFlow(browser, url) {
         assert.equal(await page.locator(".analytics-consistency .analytics-trend").textContent(), "~");
         const origin = await page.evaluate(() => window.smoke.assessment.origin);
         await page.locator("#guide-volume").fill("1000");
-        await selectView(page, "lanes");
-        await selectView(page, "notation");
+
         assert.equal(await page.evaluate(() => window.smoke.assessment.origin), origin);
         await page.locator("#start-stop").click();
         await stopped(page);
@@ -111,10 +110,9 @@ export async function analyticsFlow(browser, url) {
         await page.locator(".session-details > summary").click();
         assert.equal(await page.locator("#score-on_time").isVisible(), true);
         await page.locator(".session-details > summary").click();
-        await selectView(page, "lanes");
-        assert.equal(await page.locator("#timeline").isVisible(), true);
+
         assert.equal(await page.locator("#analytics").textContent(), frozen);
-        await selectView(page, "notation");
+
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-analytics-wide.png", fullPage: true });
         await page.setViewportSize({ width: 1440, height: 1100 });
         assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".practice-body")).display), "block");
