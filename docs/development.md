@@ -38,6 +38,10 @@ in `helpers.mjs`; `server.mjs` serves the artifact. Focused checks append
 `-- --lesson-menu-only` or `-- --notation-coverage` to `npm run test:browser`.
 All modes check both mounts; the full suite is the release check.
 
+After reselecting a lesson, wait for the requested ID and the enabled Start
+control before measuring the score. The previous score can remain visible
+during the fetch, and reselecting the same lesson keeps its ID during loading.
+
 Browser assertions allow 0.25 ms for separately sampled native output-clock
 anchors. Clock-conversion unit tests use exact values. This allowance belongs
 only to the tests; assessment retains the original timestamps and tolerances.
@@ -52,7 +56,7 @@ one updated head does not guarantee that a later hit has rendered.
 | Controls / session coordination | [app.js](../src/app.js), [lesson-picker.js](../src/lesson-picker.js), [tempo.js](../src/tempo.js), [volume.js](../src/volume.js), [slider-keys.js](../src/slider-keys.js) |
 | Lesson groups / navigation / loading | [lesson-catalog.js](../src/lesson-catalog.js) |
 | Audio scheduling / sounds | [playback.js](../src/playback.js), [audio.js](../src/audio.js) |
-| Backing files and generated notes | [backing-midi.js](../src/backing-midi.js), [backing.js](../src/backing.js) |
+| Backing files and generated notes | [backing-file.js](../src/backing-file.js), [backing-midi.js](../src/backing-midi.js), [backing.js](../src/backing.js) |
 | Input timestamps / assessment | [clock.js](../src/clock.js), [assessment.js](../src/assessment.js) |
 | Scores / panel | [analytics.js](../src/analytics.js), [analytics-view.js](../src/analytics-view.js) |
 | Keyboard / MIDI | [input.js](../src/input.js), [midi.js](../src/midi.js), [kit profile](../config/drumkits/mps-850.json) |

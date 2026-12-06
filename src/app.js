@@ -2,7 +2,8 @@ import { LessonPicker } from "./lesson-picker.js";
 import { VOLUME_MAX, volumeFromPosition, positionFromVolume } from "./volume.js";
 import { practiceBpm, bpmFromPosition, positionFromBpm, MIN_BPM, MAX_BPM } from "./tempo.js";
 import { bundledLesson, lessonGroups, neighboringLessons, loadBundledLesson } from "./lesson-catalog.js";
-import { parseBackingMidi } from "./backing-midi.js";
+import { backingFile } from "./backing.js";
+import { loadBackingFile } from "./backing-file.js";
 import { DrumAudio } from "./audio.js";
 import { Playback } from "./playback.js";
 import { NotationView } from "./notation/view.js";
@@ -298,19 +299,6 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
     }
 }
 
-async function loadBackingFile({ midi, audio: recording, bars }, baseUrl, context) {
-    const file = recording ?? midi;
-    try {
-        const response = await fetch(new URL(file, baseUrl));
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const bytes = await response.arrayBuffer();
-        if (recording) return { bars, buffer: await context.decodeAudioData(bytes) };
-        return parseBackingMidi(new Uint8Array(bytes), bars);
-    } catch (error) {
-        throw new Error(`Could not load ${file} (${error.message}). Press Start to retry.`);
-    }
-}
-
 startButton.addEventListener("click", async () => {
     if (starting || playback?.running) {
         stop();
@@ -354,10 +342,11 @@ startButton.addEventListener("click", async () => {
             : "Could not load drum recordings. Check the connection, then press Start to retry.";
         if (!samplesReady) throw new Error("Drum recordings could not load. Press Start to retry.");
         const backing = preferences.accompaniment === "backing";
+        const file = backing ? backingFile(lesson.backing) : null;
         let preparedBacking;
-        if (backing && (lesson.backing?.midi || lesson.backing?.audio)) {
+        if (file) {
             showStatus("Loading backing track…");
-            preparedBacking = await loadBackingFile(lesson.backing, lessonUrl, audio.context);
+            preparedBacking = await loadBackingFile(file, lessonUrl, audio.context);
             if (request !== startRequest) return;
             if (audio.context.state !== "running") throw new Error("Audio is unavailable. Try Start again.");
         }

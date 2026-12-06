@@ -48,7 +48,9 @@ export async function selectLesson(page, id) {
 }
 
 export async function waitForLesson(page, id) {
-    await page.waitForFunction(id => document.querySelector("#lesson").dataset.loadedId === id, id);
+    // Reselecting the current lesson leaves its old ID visible during loading.
+    await page.waitForFunction(id => document.querySelector("#lesson").dataset.loadedId === id
+        && !document.querySelector("#start-stop").disabled, id);
 }
 
 export async function setBpm(page, bpm) {

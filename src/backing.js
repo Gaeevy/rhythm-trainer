@@ -140,6 +140,13 @@ function straightBacking(bars, tonic, mode) {
     return { bars, events };
 }
 
+/** Get the file reference from validated backing settings. */
+export function backingFile(backing) {
+    if (backing?.audio) return { filename: backing.audio, format: "wav", bars: backing.bars };
+    if (backing?.midi) return { filename: backing.midi, format: "midi", bars: backing.bars };
+    return null;
+}
+
 /** Generate accompaniment from an already validated lesson. */
 export function backingTrack(lesson) {
     const backing = lesson.backing ?? {};
