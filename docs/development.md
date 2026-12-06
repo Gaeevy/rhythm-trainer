@@ -150,7 +150,9 @@ independent offsets, fixed stems, corrections, reconstruction and reduced motion
 `lessonNotation()` in [model.js](../src/notation/model.js) validates the lesson
 and selects its voice strategy. A *voice* groups notes and rests with shared
 stems and beams. [rhythm.js](../src/notation/rhythm.js) writes each beat on its
-rhythmic grid. After selection, [engraving-rules.js](../src/notation/engraving-rules.js)
+rhythmic grid. Layout candidates share the lesson's note references. Each
+candidate groups references and triplet hints by voice and beat before conversion.
+After selection, [engraving-rules.js](../src/notation/engraving-rules.js)
 resolves shared beams, rest visibility, hi-hat marks and triplet placement.
 The renderer takes the resulting bar, including its index for marker coordinates.
 

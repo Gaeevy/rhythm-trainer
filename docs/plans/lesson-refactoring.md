@@ -9,7 +9,7 @@ needed fixes.
 
 1. [x] Centralize catalog lookup, folder order, neighboring lessons and JSON
    loading. Use one catalog in the picker, app and saved settings.
-2. [ ] Prepare notation notes once per lesson and group each voice's notes
+2. [x] Prepare notation notes once per lesson and group each voice's notes
    and hints by beat. Reuse the prepared notes across layout candidates.
 3. [ ] Give prepared backing files an explicit loading boundary. Keep
    relative paths, format-specific decoding and Start recovery in place.

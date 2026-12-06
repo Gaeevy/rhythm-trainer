@@ -1,4 +1,4 @@
-import { TICKS_PER_BEAT, TICKS_PER_BAR, BEATS_PER_BAR, TICKS_PER_EIGHTH } from "../music-time.js";
+import { TICKS_PER_BEAT, BEATS_PER_BAR, TICKS_PER_EIGHTH } from "../music-time.js";
 import { validateLesson } from "../lesson.js";
 import { DRUM_KEY, VOICE } from "./drum-key.js";
 import { applyEngravingRules, joinComplementaryTriplets } from "./engraving-rules.js";
@@ -6,42 +6,57 @@ import { compactRests, NotationError, writeBeat } from "./rhythm.js";
 
 export { NotationError };
 
+function prepareNotation(lesson) {
+    let noteCount = 0;
+    const tracks = new Map();
+    for (const { instrument, notes, sticking } of lesson.tracks) {
+        const staff = DRUM_KEY[instrument];
+        const refs = notes.map((performanceTick, noteIndex) => ({
+            instrument, performanceTick, noteIndex, sticking: sticking?.[noteIndex],
+            id: `${instrument}:${performanceTick}`, key: staff.key,
+        }));
+        tracks.set(instrument, { staff, refs, hints: [] });
+        noteCount += refs.length;
+    }
+    for (const hint of lesson.notation?.triplets ?? []) tracks.get(hint.instrument).hints.push(hint);
+    const feel = lesson.version === 2 ? lesson.notation.feel : "straight";
+    return { title: lesson.title, feel, barCount: lesson.bars, tracks, noteCount };
+}
+
+const EMPTY_BEAT = { hits: [], beatHints: [] };
+
+function beatAtTick(beats, tick) {
+    const index = Math.floor(tick / TICKS_PER_BEAT);
+    return beats[index] ??= { hits: [], beatHints: [] };
+}
+
 /**
  * Build a notation model without changing lesson ticks or note identities.
  * The strategy defines how instruments map to voices. lessonNotation selects it.
  */
-function convertLesson(lesson, strategy = "default") {
-    const feel = lesson.version === 2 ? lesson.notation.feel : "straight";
-    const hints = lesson.notation?.triplets ?? [];
-    // Last-resort grid separation: retain hinted triplets and their required rests.
-    const separate = new Set(strategy === "separateTuplets" ? hints.map(hint => hint.instrument) : []);
-    function voiceFor(instrument) {
-        if (strategy === VOICE.COMBINED) return VOICE.COMBINED;
-        return separate.has(instrument) ? instrument : DRUM_KEY[instrument].voice;
-    }
+function convertLesson({ title, feel, barCount, tracks, noteCount }, strategy = "default") {
     const parts = new Map();
-    for (const track of lesson.tracks) {
-        const id = voiceFor(track.instrument);
-        if (!parts.has(id)) parts.set(id, []);
-        for (const [noteIndex, performanceTick] of track.notes.entries()) parts.get(id).push({
-            instrument: track.instrument, performanceTick, noteIndex,
-            sticking: track.sticking?.[noteIndex],
-            id: `${track.instrument}:${performanceTick}`, key: DRUM_KEY[track.instrument].key,
+    for (const [instrument, { staff, refs, hints }] of tracks) {
+        let id = staff.voice;
+        if (strategy === VOICE.COMBINED) id = VOICE.COMBINED;
+        if (strategy === "separateTuplets" && hints.length) id = instrument;
+        if (!parts.has(id)) parts.set(id, {
+            beats: [], stem: id !== VOICE.COMBINED && staff.voice === VOICE.CYMBALS ? 1 : -1,
         });
+        const { beats } = parts.get(id);
+        for (const ref of refs) beatAtTick(beats, ref.performanceTick).hits.push(ref);
+        for (const hint of hints) beatAtTick(beats, hint.tick).beatHints.push(hint);
     }
-    // Empty tracks must not create extra rows of rests beside active instruments.
-    for (const [id, notes] of parts) if (!notes.length) parts.delete(id);
-    const bars = Array.from({ length: lesson.bars }, (_, index) => ({ index, voices: [] }));
-    for (const [id, events] of parts) {
-        const stem = id === VOICE.CYMBALS || DRUM_KEY[id]?.voice === VOICE.CYMBALS ? 1 : -1;
-        const partHints = hints.filter(hint => voiceFor(hint.instrument) === id);
+    const bars = Array.from({ length: barCount }, (_, index) => ({ index, voices: [] }));
+    for (const [id, { beats, stem }] of parts) {
+        // A voice with no hits in the lesson adds no rests to the score.
+        if (!beats.length) continue;
         for (const bar of bars) {
             const voice = { id, stem, notes: [], beams: [], tuplets: [] };
             for (let beat = 0; beat < BEATS_PER_BAR; beat++) {
-                const start = bar.index * TICKS_PER_BAR + beat * TICKS_PER_BEAT;
-                const hits = events.filter(event => event.performanceTick >= start && event.performanceTick < start + TICKS_PER_BEAT);
-                const beatHints = partHints.filter(hint => hint.tick >= start && hint.tick < start + TICKS_PER_BEAT);
-                writeBeat(voice, { start, hits, beatHints, feel,
+                const index = bar.index * BEATS_PER_BAR + beat;
+                const { hits, beatHints } = beats[index] ?? EMPTY_BEAT;
+                writeBeat(voice, { start: index * TICKS_PER_BEAT, hits, beatHints, feel,
                     location: `${id}, bar ${bar.index + 1}, beat ${beat + 1}`,
                 });
             }
@@ -49,11 +64,10 @@ function convertLesson(lesson, strategy = "default") {
         }
     }
     const refs = bars.flatMap(bar => bar.voices.flatMap(voice => voice.notes.flatMap(note => note.refs)));
-    const expected = lesson.tracks.reduce((count, track) => count + track.notes.length, 0);
-    if (refs.length !== expected || new Set(refs.map(ref => ref.id)).size !== expected) {
+    if (refs.length !== noteCount || new Set(refs.map(ref => ref.id)).size !== noteCount) {
         throw new NotationError("Notation must reference every lesson note exactly once");
     }
-    return { title: lesson.title, feel, bars };
+    return { title, feel, bars };
 }
 
 const restCount = model => model.bars.flatMap(bar => bar.voices)
@@ -62,17 +76,18 @@ const restCount = model => model.bars.flatMap(bar => bar.voices)
 /** Select the voice strategy for the lesson. See docs/development.md#notation-layout. */
 export function lessonNotation(lesson) {
     validateLesson(lesson);
+    const source = prepareNotation(lesson);
     let separate;
-    try { separate = convertLesson(lesson); }
+    try { separate = convertLesson(source); }
     catch (error) {
         if (!(error instanceof NotationError)) throw error;
-        return applyEngravingRules(convertLesson(lesson, "separateTuplets"));
+        return applyEngravingRules(convertLesson(source, "separateTuplets"));
     }
     const cymbals = separate.bars.flatMap(bar => bar.voices.filter(voice => voice.id === VOICE.CYMBALS)
         .flatMap(voice => voice.notes.filter(note => !note.rest)));
     if (cymbals.length && cymbals.every(note => note.durationTicks <= TICKS_PER_EIGHTH)) {
         try {
-            const combined = convertLesson(lesson, VOICE.COMBINED);
+            const combined = convertLesson(source, VOICE.COMBINED);
             if (restCount(combined) <= restCount(separate)) return applyEngravingRules(combined);
         } catch (error) {
             if (!(error instanceof NotationError)) throw error;
