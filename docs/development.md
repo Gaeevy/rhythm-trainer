@@ -56,7 +56,8 @@ one updated head does not guarantee that a later hit has rendered.
 | Scores / panel | [analytics.js](../src/analytics.js), [analytics-view.js](../src/analytics-view.js) |
 | Keyboard / MIDI | [input.js](../src/input.js), [midi.js](../src/midi.js), [kit profile](../config/drumkits/mps-850.json) |
 | Lanes / saved controls | [track.js](../src/track.js), [practice-settings.js](../src/practice-settings.js) |
-| Lesson validation / notation conversion | [lesson.js](../src/lesson.js), [model.js](../src/notation/model.js) |
+| Lesson validation / notation conversion | [lesson.js](../src/lesson.js), [model.js](../src/notation/model.js), [rhythm.js](../src/notation/rhythm.js) |
+| Engraving rules / staff positions | [engraving-rules.js](../src/notation/engraving-rules.js), [drum-key.js](../src/notation/drum-key.js) |
 | Engraving / displayed bars / following | [renderer.js](../src/notation/renderer.js), [bar.js](../src/notation/bar.js), [view.js](../src/notation/view.js) |
 | Labels / timing constants | [instruments.js](../src/instruments.js), [music-time.js](../src/music-time.js) |
 | Server / catalog / packaging | [site.py](../scripts/site.py) |
@@ -145,21 +146,23 @@ independent offsets, fixed stems, corrections, reconstruction and reduced motion
 
 ## Notation layout
 
-`lessonNotation()` in [model.js](../src/notation/model.js) selects the voice
-strategy for the whole lesson. A *voice* groups notes and rests with shared
-stems and beams. The renderer engraves the selected model.
+`lessonNotation()` in [model.js](../src/notation/model.js) validates the lesson
+and selects its voice strategy. A *voice* groups notes and rests with shared
+stems and beams. [rhythm.js](../src/notation/rhythm.js) writes each beat on its
+rhythmic grid. After selection, [engraving-rules.js](../src/notation/engraving-rules.js)
+resolves shared beams, rest visibility, hi-hat marks and triplet placement.
+The renderer takes the resulting bar, including its index for marker coordinates.
 
 | `convertLesson()` strategy | Result | Selection |
 | --- | --- | --- |
-| Default `{}` | Cymbals up; drums/pedal down | Try first |
-| `{separateTuplets: true}` | Hinted instruments use independent voices | Default grids conflict; return this result directly |
-| `{combine: true}` | One downward-stem voice | Default succeeds and all played cymbal notes are eighths or shorter |
+| `default` | Cymbals up; drums/pedal down | Try first |
+| `separateTuplets` | Hinted instruments use independent voices | Default grids conflict |
+| `combined` | One downward-stem voice | Default succeeds and all played cymbal notes are eighths or shorter |
 
 Keep a combined candidate only if it converts and adds no rests. A played
 quarter-note cymbal anywhere protects the entire lesson from combining, keeping
 ride and offbeat snare rhythms independent. Silent rests do not trigger that
-protection. The flags are alternatives. Layout depends on rhythm; keep policy
-in `lessonNotation()` and avoid per-song or renderer-level decisions.
+protection. Layout depends on rhythm. Keep policy in `lessonNotation()`.
 
 In a Swing lesson that uses the default two voices, a cymbal triplet can join
 the drums on the same grid when their hits occupy complementary slots and
@@ -188,7 +191,8 @@ keep a pad in common across their hits, so a simultaneous hit on an extra pad
 can share the beam. Simultaneous hits in one voice share a stem. Triplet brackets
 and numbers align above the staff. Overlapping triplets keep their voice
 placement. Sticking cues use a fixed baseline below the staff.
-Simultaneous cues read from the highest pad to the lowest.
+Simultaneous cues read from the highest pad to the lowest. Each bar marks every
+open hi-hat and the first closed hi-hat in each run.
 
 Trailing quarter-or-longer rests and full-bar rests in an inactive voice are
 hidden when another voice plays during the interval. The same rule hides

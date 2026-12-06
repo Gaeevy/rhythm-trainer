@@ -2,6 +2,7 @@ import { TICKS_PER_BAR } from "../music-time.js";
 import { renderScoreBar, scoreWidth } from "./renderer.js";
 import { markerX } from "./position.js";
 import { noteAppearance, noteheadShift, timingSeverity } from "./feedback.js";
+import { svgElement } from "./svg.js";
 
 /** Clone cached engraving into a bar with independent noteheads and overlays. */
 export function createScoreBar(sheet, model, { absoluteBar, columns, cache }) {
@@ -21,17 +22,18 @@ export function createScoreBar(sheet, model, { absoluteBar, columns, cache }) {
     host.setAttribute("aria-label", `Loop ${iteration + 1}, bar ${barIndex + 1}; scroll horizontally if needed`);
     node.append(label, host);
     sheet.append(node);
-    const width = scoreWidth(host, model.bars[barIndex]);
+    const bar = model.bars[barIndex];
+    const width = scoreWidth(host, bar);
     const rowStart = absoluteBar % columns === 0;
     const signature = absoluteBar === 0 ? "initial" : rowStart ? "row" : "continuation";
     const key = `${barIndex}:${width}:${signature}`;
     let template = cache.get(key);
     if (!template) {
-        template = renderScoreBar(host, {
+        template = renderScoreBar(host, bar, {
             title: model.title, feel: model.feel,
-            description: `Bar ${barIndex + 1}`, voices: model.bars[barIndex].voices,
-            showClef: rowStart, showMeter: absoluteBar === 0,
-        }, width);
+            description: `Bar ${barIndex + 1}`,
+            showClef: rowStart, showMeter: absoluteBar === 0, width,
+        });
         cache.set(key, template);
     }
     const svg = template.svg.cloneNode(true);
@@ -40,15 +42,11 @@ export function createScoreBar(sheet, model, { absoluteBar, columns, cache }) {
     for (const child of svg.querySelectorAll("[id]")) child.removeAttribute("id");
     svg.removeAttribute("id");
     host.replaceChildren(svg);
-    const marker = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    const marker = svgElement("line", { y1: 32, y2: template.height - 20, "aria-hidden": true });
     marker.classList.add("notation-playhead");
-    marker.setAttribute("y1", "32");
-    marker.setAttribute("y2", String(template.height - 20));
-    marker.setAttribute("aria-hidden", "true");
     marker.style.display = "none";
     svg.append(marker);
-    const extraLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    extraLayer.setAttribute("aria-hidden", "true");
+    const extraLayer = svgElement("g", { "aria-hidden": true });
     extraLayer.classList.add("notation-extra-hits");
     svg.append(extraLayer);
     const noteheads = template.noteheads.map(head => {
@@ -56,7 +54,7 @@ export function createScoreBar(sheet, model, { absoluteBar, columns, cache }) {
         // Wrap the glyph, preserving VexFlow's transforms and fixed stems/beams.
         // Cached templates and later loop copies must never inherit a played offset.
         const bounds = node.getBBox();
-        const motion = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        const motion = svgElement("g");
         motion.classList.add("notation-notehead-motion");
         node.before(motion);
         motion.append(node);
@@ -116,14 +114,9 @@ export function updateScoreExtras(bar, extras) {
         for (const node of [...bar.extraLayer.children]) if (!ids.has(node.dataset.extraId)) node.remove();
         for (const extra of visible) {
             if (bar.extraLayer.querySelector(`[data-extra-id="${extra.id}"]`)) continue;
-            const head = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
-            head.classList.add("notation-extra-hit");
             const x = markerX(extra.tick, bar.anchors), y = bar.staffYs[extra.result.instrument];
-            head.setAttribute("cx", String(x));
-            head.setAttribute("cy", String(y));
-            head.setAttribute("rx", "6");
-            head.setAttribute("ry", "4");
-            head.setAttribute("transform", `rotate(-20 ${x} ${y})`);
+            const head = svgElement("ellipse", { cx: x, cy: y, rx: 6, ry: 4, transform: `rotate(-20 ${x} ${y})` });
+            head.classList.add("notation-extra-hit");
             head.dataset.extraId = String(extra.id);
             head.dataset.instrument = extra.result.instrument;
             head.dataset.tick = String(extra.tick);

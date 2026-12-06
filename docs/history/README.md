@@ -17,3 +17,4 @@ Git and merged PRs retain detailed plans, intermediate reviews and release check
 | 2026-11-06 | [Accuracy analytics](2026-11-06-practice-analytics.md) |
 | 2026-11-22 | [Backing tracks](2026-11-22-backing-track.md) |
 | 2026-12-05 | [Swing notation readability](2026-12-05-swing-notation-readability.md) |
+| 2026-12-06 | [Notation refactor](2026-12-06-notation-refactor.md) |

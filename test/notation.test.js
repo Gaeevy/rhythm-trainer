@@ -318,6 +318,32 @@ test("joining a sixteenth triplet keeps later cymbal tuplets and beams indexed c
     assert.deepEqual(cymbals.beams, cymbals.tuplets);
 });
 
+test("the bar marks only non-overlapping swing triplets for top alignment", () => {
+    const lesson = example([0, 64, 96, 128], { feel: "swing", triplets: [
+        { instrument: "snare", tick: 0 },
+        { instrument: "snare", tick: 96 },
+        { instrument: "crash_1", tick: 0 },
+    ] });
+    lesson.tracks.push({ instrument: "crash_1", notes: [0, 32] }, { instrument: "ride", notes: [192] });
+    const [bar] = lessonNotation(lesson).bars;
+    assert.equal(bar.voices.reduce((count, voice) => count + voice.tuplets.length, 0), 3);
+    assert.deepEqual(bar.engraving.topTupletTicks, [96]);
+});
+
+test("the bar marks every open hi-hat and the first closed hi-hat in each run", () => {
+    const lesson = example([0]);
+    lesson.bars = 2;
+    lesson.tracks.push(
+        { instrument: "hi_hat_closed", notes: [0, 24, 96, 120, 384, 408] },
+        { instrument: "hi_hat_open", notes: [48, 72] },
+    );
+    const [first, second] = lessonNotation(lesson).bars;
+    assert.deepEqual(first.engraving.articulationNoteIds, [
+        "hi_hat_closed:0", "hi_hat_open:48", "hi_hat_open:72", "hi_hat_closed:96",
+    ]);
+    assert.deepEqual(second.engraving.articulationNoteIds, ["hi_hat_closed:384"]);
+});
+
 test("inactive voice rests hide only after its last hit while another voice plays", () => {
     const lesson = example([48, 192]);
     lesson.bars = 3;

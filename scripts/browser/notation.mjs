@@ -231,6 +231,7 @@ export async function scoreFollowingFlow(browser, url) {
             const { lessonNotation } = await import("./src/notation/model.js");
             const { renderScoreBar } = await import("./src/notation/renderer.js");
             const { markerX } = await import("./src/notation/position.js");
+            const { TICKS_PER_BAR } = await import("./src/music-time.js");
             const { BUNDLED_LESSONS } = await import("./generated/lesson-catalog.js");
             const host = document.createElement("div");
             host.style.cssText = "position:absolute;left:-2000px;width:700px";
@@ -250,7 +251,7 @@ export async function scoreFollowingFlow(browser, url) {
                     let geometry;
                     try {
                         window.VexFlow.StaveNote.prototype.draw = function (...args) { engraved.push(this); return draw.apply(this, args); };
-                        geometry = renderScoreBar(host, { title: id, feel: model.feel, description: "Geometry check", voices: bar.voices });
+                        geometry = renderScoreBar(host, bar, { title: id, feel: model.feel, description: "Geometry check" });
                     } finally { window.VexFlow.StaveNote.prototype.draw = draw; }
                     const notes = bar.voices.flatMap(voice => voice.notes);
                     if (engraved.length !== notes.length) throw new Error("Unexpected engraving note count");
@@ -258,7 +259,7 @@ export async function scoreFollowingFlow(browser, url) {
                         const index = notes.findIndex(note => note.refs.some(ref => ref.instrument === instrument && ref.performanceTick === tick));
                         const note = engraved[index];
                         const center = (note.getNoteHeadBeginX() + note.getNoteHeadEndX()) / 2;
-                        const relative = tick - barIndex * 384;
+                        const relative = tick - barIndex * TICKS_PER_BAR;
                         const actual = markerX(relative, geometry.anchors);
                         if (Math.abs(actual - center) > 1e-6 || markerX(relative - 0.01, geometry.anchors) >= center
                             || markerX(relative + 0.01, geometry.anchors) <= center) throw new Error(`${id}: marker missed note ${tick}`);
@@ -267,8 +268,8 @@ export async function scoreFollowingFlow(browser, url) {
                 }
                 const empty = lessonNotation({ version: 2, title: "Silent second bar", bpm: 80, bars: 2,
                     time_signature: [4, 4], notation: { feel: "straight" }, tracks: [{ instrument: "snare", notes: [0] }] });
-                const geometry = renderScoreBar(host, { title: empty.title, feel: empty.feel,
-                    description: "Empty bar check", voices: empty.bars[1].voices });
+                const geometry = renderScoreBar(host, empty.bars[1], { title: empty.title, feel: empty.feel,
+                    description: "Empty bar check" });
                 if (geometry.anchors[0].x > geometry.width / 3 || geometry.anchors.at(-1).x < geometry.width * 0.8) {
                     throw new Error("An empty bar must span the score, not begin at its centered whole-bar rest");
                 }

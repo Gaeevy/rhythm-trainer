@@ -1,4 +1,5 @@
 import { TICKS_PER_BEAT, TICKS_PER_BAR, BEATS_PER_BAR, TICKS_PER_EIGHTH, SWING_EIGHTH_TICK } from "../music-time.js";
+import { VOICE } from "./drum-key.js";
 /** Current score position from the existing audio-clock beat; no timers or audio. */
 export function scorePosition(beat, bars) {
     if (!Number.isFinite(beat) || !Number.isInteger(bars) || bars < 1) throw new RangeError("Invalid score position");
@@ -28,7 +29,7 @@ export function scoreAnchors(positions, { barStart, endX, feel }) {
         const restTick = (note.swung ?? (feel === "swing" && !note.triplet)) && offset === TICKS_PER_EIGHTH ? written + SWING_EIGHTH_TICK - TICKS_PER_EIGHTH : written;
         const ticks = note.refs.length ? note.refs.map(ref => ref.performanceTick - barStart) : [restTick];
         // Actual notes take precedence over inferred rests; cymbals over lower drums.
-        const priority = (note.rest ? 10 : 0) + (voice === "cymbals" ? 0 : 1);
+        const priority = (note.rest ? 2 : 0) + (voice === VOICE.CYMBALS ? 0 : 1);
         for (const tick of ticks) {
             if (!selected.has(tick) || selected.get(tick).priority > priority) selected.set(tick, { tick, x, priority });
         }
