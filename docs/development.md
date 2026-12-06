@@ -16,6 +16,17 @@ npm ci
 
 Chrome is required for Playwright browser checks. npm dependencies are development tools.
 
+### Git hooks
+
+Run `sh scripts/install-hooks.sh` once per clone. The installer copies the
+tracked pre-commit hook into Git's hooks directory so it works across branch
+switches, including on branches that predate the hook. Run it again after
+editing the tracked hook.
+
+The hook blocks direct commits to `main` and checks staged changes for
+whitespace errors and JavaScript syntax errors. Use a feature branch and run
+the checks below before opening a PR.
+
 ## Checks
 
 ```sh
