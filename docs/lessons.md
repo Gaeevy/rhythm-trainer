@@ -21,7 +21,9 @@ is the stable lesson ID; moving a file preserves saved selection/tempo, while
 renaming changes its ID. `title` supplies the displayed name.
 
 The server discovers additions/deletions without restart. The generated catalog
-and Pages artifact are ignored outputs. Run the [checks](development.md#checks),
+and Pages artifact are ignored outputs. Songs and exercises use the same schema.
+The [notation layout rules](development.md#notation-layout) use the lesson's
+rhythm and notation hints. Run the [checks](development.md#checks),
 try the lesson, then commit/deploy with approval. Existing [lessons](../lessons/)
 provide complete examples. Accents and ghost notes use ordinary hit sound/scoring.
 

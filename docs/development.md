@@ -50,6 +50,7 @@ one updated head does not guarantee that a later hit has rendered.
 | Area | Source |
 | --- | --- |
 | Controls / session coordination | [app.js](../src/app.js), [lesson-picker.js](../src/lesson-picker.js), [tempo.js](../src/tempo.js), [volume.js](../src/volume.js), [slider-keys.js](../src/slider-keys.js) |
+| Lesson groups / navigation / loading | [lesson-catalog.js](../src/lesson-catalog.js) |
 | Audio scheduling / sounds | [playback.js](../src/playback.js), [audio.js](../src/audio.js) |
 | Backing files and generated notes | [backing-midi.js](../src/backing-midi.js), [backing.js](../src/backing.js) |
 | Input timestamps / assessment | [clock.js](../src/clock.js), [assessment.js](../src/assessment.js) |

@@ -2,7 +2,7 @@ import { VOLUME_MAX } from "./volume.js";
 import { MIN_BPM, MAX_BPM } from "./tempo.js";
 import { DEFAULT_KEY_BINDINGS, KEY_CODES } from "./input.js";
 import { INSTRUMENTS } from "./instruments.js";
-import { BUNDLED_LESSONS } from "../generated/lesson-catalog.js";
+import { bundledLesson, defaultLessonId } from "./lesson-catalog.js";
 
 export const PRACTICE_SETTINGS_KEY = "rhythm-trainer.practice.v1";
 const BACKING_DEFAULTS = { accompaniment: "metronome", backingVolume: 55, backingMuted: false };
@@ -13,7 +13,7 @@ export function defaultPracticeSettings() {
         guideVolume: 55, guideMuted: false, metronomeVolume: 35, metronomeMuted: false,
         ...BACKING_DEFAULTS,
         keyBindings: { ...DEFAULT_KEY_BINDINGS }, tempos: {}, disabledInstruments: [],
-        lastBundledLessonId: BUNDLED_LESSONS[0].id,
+        lastBundledLessonId: defaultLessonId,
     };
 }
 
@@ -28,7 +28,7 @@ export function validPracticeSettings(settings) {
         || !inRange(settings.toleranceMs, 0, 150) || !inRange(settings.latencyOffsetMs, -500, 500)
         || !inRange(settings.guideVolume, 0, VOLUME_MAX.guide) || !inRange(settings.metronomeVolume, 0, VOLUME_MAX.metronome)
         || !inRange(settings.backingVolume, 0, VOLUME_MAX.backing)
-        || !BUNDLED_LESSONS.some(lesson => lesson.id === settings.lastBundledLessonId)) return false;
+        || !bundledLesson(settings.lastBundledLessonId)) return false;
     if (!Array.isArray(settings.disabledInstruments)
         || settings.disabledInstruments.some(instrument => !Object.hasOwn(INSTRUMENTS, instrument))
         || new Set(settings.disabledInstruments).size !== settings.disabledInstruments.length) return false;
@@ -90,8 +90,8 @@ export function loadPracticeSettings(storage) {
             }
         }
         if (settings?.version === 1 && typeof settings.lastBundledLessonId === "string"
-            && !BUNDLED_LESSONS.some(lesson => lesson.id === settings.lastBundledLessonId)) {
-            settings.lastBundledLessonId = BUNDLED_LESSONS[0].id;
+            && !bundledLesson(settings.lastBundledLessonId)) {
+            settings.lastBundledLessonId = defaultLessonId;
         }
         if (!validPracticeSettings(settings)) throw new SyntaxError("Invalid practice settings");
         return { settings, warning: "" };

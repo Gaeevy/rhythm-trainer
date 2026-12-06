@@ -1,0 +1,37 @@
+import { BUNDLED_LESSONS } from "../generated/lesson-catalog.js";
+import { parseLesson } from "./lesson.js";
+
+const entriesById = new Map();
+const entriesByGroup = new Map();
+
+for (const entry of BUNDLED_LESSONS) {
+    entriesById.set(entry.id, entry);
+    if (!entriesByGroup.has(entry.group)) entriesByGroup.set(entry.group, []);
+    entriesByGroup.get(entry.group).push(entry);
+}
+
+export const defaultLessonId = BUNDLED_LESSONS[0].id;
+
+export function bundledLesson(id) {
+    return entriesById.get(id);
+}
+
+export function* lessonGroups() {
+    yield* entriesByGroup;
+}
+
+export function neighboringLessons(entry) {
+    const group = entriesByGroup.get(entry.group);
+    const index = group.indexOf(entry);
+    return { previous: group[index - 1], next: group[index + 1] };
+}
+
+export async function loadBundledLesson(id) {
+    const entry = bundledLesson(id);
+    if (!entry) throw new Error("Unknown bundled lesson");
+    const path = entry.path.split("/").map(encodeURIComponent).join("/");
+    const url = new URL(`../lessons/${path}`, import.meta.url);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Could not load lesson (HTTP ${response.status})`);
+    return { lesson: parseLesson(await response.text()), url };
+}

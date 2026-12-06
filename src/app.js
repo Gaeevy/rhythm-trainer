@@ -1,7 +1,7 @@
 import { LessonPicker } from "./lesson-picker.js";
 import { VOLUME_MAX, volumeFromPosition, positionFromVolume } from "./volume.js";
 import { practiceBpm, bpmFromPosition, positionFromBpm, MIN_BPM, MAX_BPM } from "./tempo.js";
-import { parseLesson } from "./lesson.js";
+import { bundledLesson, lessonGroups, neighboringLessons, loadBundledLesson } from "./lesson-catalog.js";
 import { parseBackingMidi } from "./backing-midi.js";
 import { DrumAudio } from "./audio.js";
 import { Playback } from "./playback.js";
@@ -13,7 +13,6 @@ import { audioTimeForEvent } from "./clock.js";
 import { keyboardInstrument, keyboardTransport, instrumentKeyLabel, remapKey, DEFAULT_KEY_BINDINGS } from "./input.js";
 import { MidiInput } from "./midi.js";
 import { renderMidi, renderMidiActivity } from "./midi-view.js";
-import { BUNDLED_LESSONS } from "../generated/lesson-catalog.js";
 import { loadPracticeSettings, savePracticeSettings } from "./practice-settings.js";
 import { renderKeyboardBindings } from "./keyboard-view.js";
 import { INSTRUMENTS } from "./instruments.js";
@@ -80,7 +79,7 @@ let browserStorage;
 try { browserStorage = window.localStorage; } catch { /* Storage can be disabled; input still works. */ }
 const restoredPractice = loadPracticeSettings(browserStorage);
 const preferences = restoredPractice.settings;
-const lessonPicker = new LessonPicker(lessonSelect, element("lesson-menu"), BUNDLED_LESSONS, id => loadLesson(id));
+const lessonPicker = new LessonPicker(lessonSelect, element("lesson-menu"), lessonGroups(), id => loadLesson(id));
 for (const id of ["lesson-previous", "lesson-next"]) {
     element(id).addEventListener("click", () => loadLesson(element(id).value));
 }
@@ -114,11 +113,10 @@ function updateKeyHints() {
 }
 
 function updateLessonPicker() {
-    lessonPicker.select(activeLessonId ?? preferences.lastBundledLessonId);
-    const siblings = BUNDLED_LESSONS.filter(entry => entry.group === lessonSelect.dataset.group);
-    const index = siblings.findIndex(entry => entry.id === lessonSelect.value);
-    for (const [id, offset] of [["lesson-previous", -1], ["lesson-next", 1]]) {
-        const target = siblings[index + offset];
+    const entry = bundledLesson(activeLessonId ?? preferences.lastBundledLessonId);
+    lessonPicker.select(entry);
+    const { previous, next } = neighboringLessons(entry);
+    for (const [id, target] of [["lesson-previous", previous], ["lesson-next", next]]) {
         element(id).value = target?.id ?? "";
         element(id).disabled = loading || !target;
     }
@@ -258,18 +256,12 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
     startButton.setAttribute("aria-busy", "true");
     element("lesson-error").hidden = true;
     try {
-        const entry = BUNDLED_LESSONS.find(entry => entry.id === id);
-        if (!entry) throw new Error("Unknown bundled lesson");
-        const path = entry.path.split("/").map(encodeURIComponent).join("/");
-        const nextUrl = new URL(`../lessons/${path}`, import.meta.url);
-        const response = await fetch(nextUrl);
-        if (!response.ok) throw new Error(`Could not load lesson (HTTP ${response.status})`);
-        const nextLesson = parseLesson(await response.text());
+        const { lesson: nextLesson, url } = await loadBundledLesson(id);
         if (request !== lessonRequest) return;
         lesson = nextLesson;
-        lessonUrl = nextUrl;
+        lessonUrl = url;
         activeLessonId = id;
-        if (BUNDLED_LESSONS.some(entry => entry.id === id)) preferences.lastBundledLessonId = id;
+        preferences.lastBundledLessonId = id;
         assessment = null;
         sessionElapsedSeconds = 0;
         tracks = lesson.tracks.map(track => new Track(
