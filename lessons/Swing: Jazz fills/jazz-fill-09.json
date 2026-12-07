@@ -10,7 +10,7 @@
     {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]},
     {"instrument": "snare", "notes": [1056, 1088, 1344, 1376, 1440, 1472], "sticking": "LLLLLL"},
     {"instrument": "tom_1", "notes": [1120], "sticking": "R"},
-    {"instrument": "tom_4", "notes": [1408], "sticking": "R"},
+    {"instrument": "tom_3", "notes": [1408], "sticking": "R"},
     {"instrument": "crash_2", "notes": [1504], "sticking": "R"}
   ]
 }

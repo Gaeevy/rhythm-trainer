@@ -7,7 +7,7 @@
   "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 32}, {"instrument": "snare", "tick": 128}, {"instrument": "snare", "tick": 224}, {"instrument": "snare", "tick": 320}]},
   "tracks": [
     {"instrument": "hi_hat_pedal", "notes": [96, 288]},
-    {"instrument": "tom_4", "notes": [0, 96, 192, 288], "sticking": "RRRR"},
+    {"instrument": "tom_3", "notes": [0, 96, 192, 288], "sticking": "RRRR"},
     {"instrument": "snare", "notes": [32, 128, 160, 224, 320, 352], "sticking": "LLLLLL"},
     {"instrument": "tom_1", "notes": [64, 256], "sticking": "RR"}
   ]

@@ -53,15 +53,15 @@ its pad name. Play left-hand crashes on Crash 1 and right-hand crashes on Crash 
 | Lesson | What to practice in bars 3 and 4 |
 | --- | --- |
 | 01 | Keep swing going and replace the last ride note with a left-hand crash. |
-| 02 | In bar 4, play Tom 4 with the right hand on beat 4, then crash with the left. |
-| 03 | Add Tom 1 with the left hand on the upbeat of 3 before Tom 4 and the crash. |
+| 02 | In bar 4, play Tom 3 with the right hand on beat 4, then crash with the left. |
+| 03 | Add Tom 1 with the left hand on the upbeat of 3 before Tom 3 and the crash. |
 | 04 | Introduce that upbeat on the snare in bar 3. Answer with the tom fill in bar 4. |
 | 05 | On beat 4 of bar 4, play a single triplet, right-left-right on snare, snare, crash. |
 | 06 | Play right-left-right on the snare on beat 4 of bar 3. Repeat on beat 3 of bar 4, then leave space until the left-hand crash. |
 | 07 | Extend the bar 4 fill across beats 3 and 4. Alternate hands for all six hits, ending with a left-hand crash. |
 | 08 | Switch to left-left-right. Play two lefts on the snare and a right on Tom 1. Play the group once in bar 3 and twice in bar 4, ending on the crash. |
-| 09 | Keep left-left-right. End the bar 3 group on Tom 1. In bar 4, end the first group on Tom 4 and the second on the crash. |
-| 10 | Alternate hands for six hits in bar 3, starting with the right. Play the first three on the snare, then Tom 1, snare, Tom 4. Answer with two left-left-right groups in bar 4. |
+| 09 | Keep left-left-right. End the bar 3 group on Tom 1. In bar 4, end the first group on Tom 3 and the second on the crash. |
+| 10 | Alternate hands for six hits in bar 3, starting with the right. Play the first three on the snare, then Tom 1, snare, Tom 3. Answer with two left-left-right groups in bar 4. |
 
 In Notation, **L** means left hand and **R** means right hand on snare,
 tom and crash notes. The trainer scores the pad and timing. To try your own answer,
@@ -82,8 +82,8 @@ with the hi-hat pedal on beats 2 and 4.
 | --- | ---: | --- |
 | 01 · Swing the snare paradiddle | 1 | Play all eight strokes on the snare. |
 | 02 · Finish on the crash | 1 | Keep the same sticking. Move the final **L** to Crash 1 on the upbeat of 4. |
-| 03 · Lead on the toms | 1 | Play the first **R** on Tom 4 and the first **L** of the second group on Tom 1. Keep the left-hand crash. |
-| 04 · Change the leading hand | 2 | In bar 1, play **L R L L · R L R R**, starting the groups on Tom 1 and Tom 4. Answer with lesson 03 in bar 2. |
+| 03 · Lead on the toms | 1 | Play the first **R** on Tom 3 and the first **L** of the second group on Tom 1. Keep the left-hand crash. |
+| 04 · Change the leading hand | 2 | In bar 1, play **L R L L · R L R R**, starting the groups on Tom 1 and Tom 3. Answer with lesson 03 in bar 2. |
 | 05 · Fit eight strokes into triplets | 2 | Keep bar 1 from lesson 04. In bar 2, play ride on beats 1 and 2. Start the right-hand paradiddle on the middle syllable of **2-trip-let** and play eight evenly spaced strokes. The last **L** lands on Crash 1 on **4-let**. |
 
 ## Paradiddle-diddle
@@ -98,14 +98,14 @@ When the basic phrase starts on beat 1 or 3, the foot lands with the first
 | Lesson | What to play |
 | --- | --- |
 | 01 · Snare triplets | Play the six strokes twice on the snare with the hi-hat pedal. |
-| 02 · Accents on the toms | Keep the hi-hat pedal and move the first stroke of each phrase to Tom 1, then Tom 4. |
+| 02 · Accents on the toms | Keep the hi-hat pedal and move the first stroke of each phrase to Tom 1, then Tom 3. |
 | 03 · Kick and crash accents | Play each accent with the kick and Crash 2 together. |
 | 04 · Hi-hat pedal on 2 and 4 | Play the first accent on Tom 1 and the second with kick and Crash 2. |
-| 05 · Move around the kit | Put the first accent on Tom 1. In the second phrase, start on Tom 4 and move the last two left-hand strokes to Tom 1. |
+| 05 · Move around the kit | Put the first accent on Tom 1. In the second phrase, start on Tom 3 and move the last two left-hand strokes to Tom 1. |
 | 06 · Swing into the fill | Play one bar of swing ride, then the fill from lesson 05. |
-| 07 · Move the two unaccented rights | Start on Tom 4. Move the third and fourth strokes to Tom 1 and Tom 4. |
+| 07 · Move the two unaccented rights | Start on Tom 3. Move the third and fourth strokes to Tom 1 and Tom 3. |
 | 08 · Combine tom and crash accents | Use the sticking and hand moves from lesson 07. Start the second phrase with kick and Crash 2. |
-| 09 · Add RLL for a three-beat phrase | Play **R L L · R L R · R L L**. Accent Tom 1 on beat 1 and Tom 4 on beat 2. On beat 4, play only the hi-hat pedal. |
+| 09 · Add RLL for a three-beat phrase | Play **R L L · R L R · R L L**. Accent Tom 1 on beat 1 and Tom 3 on beat 2. On beat 4, play only the hi-hat pedal. |
 | 10 · Two-bar fill in 3 + 3 + 2 | Play the three-beat phrase twice, then the basic two-beat phrase with a kick and Crash 2 accent. The second phrase starts on beat 4 of bar 1. |
 | 11 · Two bars of swing into the two-bar fill | Play two bars of swing ride, then the fill from lesson 10. |
 
