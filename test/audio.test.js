@@ -14,7 +14,7 @@ function harness() {
     });
     const node = () => ({ connections: [], connect(target) { this.connections.push(target); }, disconnect() {}, gain: parameter() });
     const source = kind => {
-        const result = { ...node(), kind, frequency: parameter(), detune: parameter(), playbackRate: parameter(), starts: [], stops: [],
+        const result = { ...node(), kind, frequency: parameter(), detune: parameter(), starts: [], stops: [],
             start(time) { this.starts.push(time); }, stop(time) { this.stops.push(time); } };
         sources.push(result);
         return result;
@@ -180,19 +180,4 @@ test("the entire General MIDI bass family shares the boosted backing voice", () 
     for (let program = 32; program <= 39; program++) assert.equal(peak(program), 0.15 * Math.SQRT2);
     assert.equal(peak(31), peak(0));
     assert.equal(peak(40), peak(0));
-});
-
-test("a recorded backing loops on the backing bus and stops with transport", () => {
-    const h = harness();
-    const buffer = { duration: 6 };
-    h.audio.scheduleBacking({ buffer, playbackRate: 1.5 }, 3);
-    const [source] = h.sources;
-    assert.equal(source.buffer, buffer);
-    assert.equal(source.loop, true);
-    assert.equal(source.playbackRate.value, 1.5);
-    assert.deepEqual(source.connections, [h.audio.backing]);
-    assert.deepEqual(source.starts, [3]);
-    h.audio.stop();
-    assert.deepEqual(source.stops, [undefined]);
-    assert.equal(h.audio.sources.size, 0);
 });

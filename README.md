@@ -1,28 +1,18 @@
 # Rhythm Trainer
 
-Practice your timing. Read the groove. See your progress.
-
 [**Open the trainer →**](https://gaeevy.github.io/rhythm-trainer/) · [Documentation](docs/README.md)
 
 [![Checks and deployment](https://github.com/Gaeevy/rhythm-trainer/actions/workflows/pages.yml/badge.svg)](https://github.com/Gaeevy/rhythm-trainer/actions/workflows/pages.yml)
 
 A browser-based drum-practice app for the **Millenium MPS-850**, built for
 **Chrome on macOS**. Play with MIDI or a keyboard, loop custom JSON lessons,
-and follow your timing with recorded guide drums, a metronome or a backing track.
-Songs can use prepared MIDI or audio backing. Exercises generate backing in
-straight or swing feel.
+and read timing feedback on the score. Practice with recorded guide drums,
+a metronome or a [backing track](docs/backing.md).
 
 ![Notation practice with timing feedback and the score sidebar](docs/images/notation.png)
 
-**Read** standard drum notation with swing and triplets. **Practice** selected
-pads at your tempo. **Track** weighted scores, per-pad trends and how tightly
-simultaneous hits land together.
-
-The screenshot shows a demo session with simulated input.
-
-The app runs entirely in the browser. Plain JavaScript, HTML and CSS; no account,
-backend, frontend framework or runtime CDN. Python handles local serving and
-static packaging for GitHub Pages.
+The screenshot shows a demo with simulated input. The app runs in the browser.
+Python serves it locally and packages it for GitHub Pages.
 
 ## Run locally
 
@@ -35,13 +25,5 @@ Open [localhost:8000](http://localhost:8000) in Chrome. Choose a lesson and pres
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md).
-
-- [Practice guide](docs/practice.md) — controls, MIDI, timing and sound.
-- [Lesson format](docs/lessons.md) — add a JSON lesson with optional notation and backing.
-- [Development](docs/development.md) — setup, architecture, checks and deployment.
-- [Project history](docs/history/README.md) — dated summaries of completed work.
-- [AGENTS.md](AGENTS.md) — instructions for coding agents.
-
-Audio and notation credits/licenses stay beside their assets:
-[drum recordings](assets/drums/README.md), [VexFlow and fonts](assets/vendor/vexflow/README.md).
+See the [documentation index](docs/README.md) for the guides and asset credits.
+[AGENTS.md](AGENTS.md) points agents to the relevant sections.

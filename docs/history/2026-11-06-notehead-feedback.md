@@ -2,7 +2,7 @@
 
 Historical summary of [PR #10](https://github.com/Gaeevy/rhythm-trainer/pull/10).
 Current behavior is in [Practice](../practice.md#score-and-feedback) and
-[Development](../development.md#notehead-timing-feedback).
+[Notehead timing feedback](../notation.md#notehead-timing-feedback).
 
 - Matched heads moved left/right with signed error while stems, beams, engraving
   anchors, audio clocks and assessment remained fixed. Cached templates and loop

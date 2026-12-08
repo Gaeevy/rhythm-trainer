@@ -1,7 +1,7 @@
 # 2026-11-05 — Cleaner dense notation
 
 Historical summary. The current selection algorithm and fallbacks are documented
-in [Development: Notation layout](../development.md#notation-layout).
+in [Notation layout](../notation.md#notation-layout).
 
 - Separate voices protected quarter-note cymbals. Dense eighth-or-shorter cymbals
   could share a downward-stem voice only when conversion succeeded without adding

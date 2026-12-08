@@ -2,8 +2,7 @@ import { LessonPicker } from "./lesson-picker.js";
 import { VOLUME_MAX, volumeFromPosition, positionFromVolume } from "./volume.js";
 import { practiceBpm, bpmFromPosition, positionFromBpm, MIN_BPM, MAX_BPM } from "./tempo.js";
 import { bundledLesson, lessonGroups, neighboringLessons, loadBundledLesson } from "./lesson-catalog.js";
-import { backingFile } from "./backing.js";
-import { loadBackingFile } from "./backing-file.js";
+import { loadBackingMidi } from "./backing-file.js";
 import { DrumAudio } from "./audio.js";
 import { Playback } from "./playback.js";
 import { NotationView } from "./notation/view.js";
@@ -332,11 +331,10 @@ startButton.addEventListener("click", async () => {
             : "Could not load drum recordings. Check the connection, then press Start to retry.";
         if (!samplesReady) throw new Error("Drum recordings could not load. Press Start to retry.");
         const backing = preferences.accompaniment === "backing";
-        const file = backing ? backingFile(lesson.backing) : null;
         let preparedBacking;
-        if (file) {
+        if (backing && lesson.backing?.midi) {
             showStatus("Loading backing track…");
-            preparedBacking = await loadBackingFile(file, lessonUrl, audio.context);
+            preparedBacking = await loadBackingMidi(lesson.backing, lessonUrl);
             if (request !== startRequest) return;
             if (audio.context.state !== "running") throw new Error("Audio is unavailable. Try Start again.");
         }

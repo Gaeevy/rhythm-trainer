@@ -6,6 +6,8 @@ These guides describe the current app. Use the history summaries only for contex
 | --- | --- |
 | [Practice](practice.md) | Connect the kit, use controls, read feedback and troubleshoot |
 | [Lessons](lessons.md) | Generate or edit a lesson JSON file |
+| [Backing tracks](backing.md) | Prepare a MIDI clip or set a generated progression |
+| [Notation](notation.md) | Change layout, engraving or timing feedback |
 | [Development](development.md) | Set up checks, understand the code and release changes |
 | [History](history/README.md) | Understand completed work and past decisions |
 

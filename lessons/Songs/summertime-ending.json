@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "title": "Summertime · Ending",
+  "bpm": 80,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {"feel": "swing"},
+  "tracks": [
+    {"instrument": "ride", "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 1312]},
+    {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672, 864, 1056]},
+    {"instrument": "kick", "notes": [768]},
+    {"instrument": "snare", "notes": [832, 864, 960, 1024, 1120, 1152], "sticking": "LRLRLR"},
+    {"instrument": "crash_1", "notes": [1248], "sticking": "L"}
+  ]
+}
