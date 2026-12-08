@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "title": "05 · Play the triplets on snare",
+  "bpm": 72,
+  "time_signature": [4, 4],
+  "bars": 2,
+  "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 384}, {"instrument": "snare", "tick": 480}, {"instrument": "snare", "tick": 576}]},
+  "tracks": [
+    {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672]},
+    {"instrument": "tom_1", "notes": [0], "sticking": "L"},
+    {"instrument": "snare", "notes": [64, 96, 160, 256, 288, 352, 384, 416, 448, 480, 512, 544, 576, 608], "sticking": "RLLLRRRLRRLRLL"},
+    {"instrument": "tom_3", "notes": [192], "sticking": "R"}
+  ]
+}
