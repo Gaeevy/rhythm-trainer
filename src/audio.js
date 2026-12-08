@@ -126,21 +126,7 @@ export class DrumAudio {
         source.stop(time + 0.035 + 0.01);
     }
 
-    scheduleBacking({ buffer, playbackRate, pitches, duration, velocity, program, bends }, time) {
-        if (buffer) {
-            const source = this.context.createBufferSource();
-            source.buffer = buffer;
-            source.loop = true;
-            source.playbackRate.value = playbackRate;
-            source.connect(this.backing);
-            this.sources.add(source);
-            source.onended = () => {
-                this.sources.delete(source);
-                source.disconnect();
-            };
-            source.start(time);
-            return;
-        }
+    scheduleBacking({ pitches, duration, velocity, program, bends }, time) {
         const release = time + duration;
         const attack = Math.min(0.004, duration / 2);
         // General MIDI bass programs share the picked bass sound and gain.

@@ -14,7 +14,7 @@ notices are from `vexflow/vexflow-fonts` revision
 - [Academico license](https://github.com/vexflow/vexflow-fonts/blob/b2bc3a6070225e4d395966b36de76c36a9429b1c/academico/LICENSE.txt)
 
 Bundle size: **728,171 bytes (711.1 KiB)** uncompressed, including embedded fonts.
-The app loads it locally when Notation is first selected. Site packaging places
+The app loads it locally when the score first renders. Site packaging places
 it under the same versioned runtime path as the app; no runtime CDN is used.
 Source maps and the unused alternate bundles are not included.
 

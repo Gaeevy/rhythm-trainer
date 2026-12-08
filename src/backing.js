@@ -52,22 +52,17 @@ export function validateBacking(backing, requireCondition) {
     requireCondition(backing !== null && typeof backing === "object" && !Array.isArray(backing),
         path, "must be an object");
     for (const field of Object.keys(backing)) {
-        requireCondition(["bars", "key", "progression", "midi", "audio"].includes(field), `${path}.${field}`, "is not supported");
+        requireCondition(["bars", "key", "progression", "midi"].includes(field), `${path}.${field}`, "is not supported");
     }
     if (Object.hasOwn(backing, "bars")) {
         requireCondition(Number.isInteger(backing.bars) && backing.bars >= 1 && backing.bars <= 16,
             `${path}.bars`, "must be an integer from 1 to 16");
     }
-    const source = Object.hasOwn(backing, "audio") ? "audio" : "midi";
-    if (Object.hasOwn(backing, source)) {
-        const [extension, filename] = source === "audio"
-            ? [".wav", /^[a-z0-9]+(?:-[a-z0-9]+)*\.wav$/]
-            : [".mid", /^[a-z0-9]+(?:-[a-z0-9]+)*\.mid$/];
-        requireCondition(typeof backing[source] === "string" && filename.test(backing[source]),
-            `${path}.${source}`, `must be a lowercase ${extension} filename beside the lesson`);
+    if (Object.hasOwn(backing, "midi")) {
+        requireCondition(typeof backing.midi === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*\.mid$/.test(backing.midi),
+            `${path}.midi`, "must be a lowercase .mid filename beside the lesson");
         requireCondition(Object.hasOwn(backing, "bars"), `${path}.bars`, "is required for a backing file");
-        const incompatibleFields = source === "audio" ? ["midi", "key", "progression"] : ["key", "progression"];
-        for (const field of incompatibleFields) {
+        for (const field of ["key", "progression"]) {
             requireCondition(!Object.hasOwn(backing, field), `${path}.${field}`, "cannot be used with a backing file");
         }
         return;
@@ -138,13 +133,6 @@ function straightBacking(bars, tonic, mode) {
     }
     events.sort((left, right) => left.tick - right.tick);
     return { bars, events };
-}
-
-/** Get the file reference from validated backing settings. */
-export function backingFile(backing) {
-    if (backing?.audio) return { filename: backing.audio, format: "wav", bars: backing.bars };
-    if (backing?.midi) return { filename: backing.midi, format: "midi", bars: backing.bars };
-    return null;
 }
 
 /** Generate accompaniment from an already validated lesson. */

@@ -73,7 +73,7 @@ function convertLesson({ title, feel, barCount, tracks, noteCount }, strategy = 
 const restCount = model => model.bars.flatMap(bar => bar.voices)
     .reduce((count, voice) => count + voice.notes.filter(note => note.rest).length, 0);
 
-/** Select the voice strategy for the lesson. See docs/development.md#notation-layout. */
+/** Select the voice strategy for the lesson. See docs/notation.md#notation-layout. */
 export function lessonNotation(lesson) {
     validateLesson(lesson);
     const source = prepareNotation(lesson);

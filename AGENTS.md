@@ -1,86 +1,50 @@
 # Working instructions
 
-## Context and scope
+At session start, list Markdown under `${CODEX_HOME:-$HOME/.codex}/context/`
+recursively and read the files relevant to the task. Read `python.md` before
+writing Python. The user practices jazz on an MPS-850 in Chrome on macOS.
+Use the project's terms for lessons, tracks, bars, beats, notes, hits and ticks.
 
-- At session start, recursively list Markdown in
-  `${CODEX_HOME:-$HOME/.codex}/context/` and read task-relevant preferences.
-- Read [docs/development.md](docs/development.md) before architecture/check changes
-  and [docs/lessons.md](docs/lessons.md) before lesson/notation changes.
-  [docs/practice.md](docs/practice.md) describes current user behavior.
-- Keep current guides accurate in the same change. History under `docs/history/`
-  is context, not an active plan; do not append routine per-turn logs. For a new
-  multi-step feature, track the agreed plan and checks separately while active.
-- Document durable facts and non-obvious reasons, especially past failure modes.
-  Omit dated check notes, routine change narration and redundant contrasts such
-  as "now A, not B". Keep each explanation in one guide and link to it elsewhere;
-  record routine verification in the PR or handoff.
-- Use `docs/plans/` for active agreed work only. On completion, compact the plan
-  into a dated `docs/history/` summary, update its index and fix incoming links.
-  Keep current behavior in the guides; historical approval notes are not active
-  instructions. Git retains intermediate plans and detailed review logs.
-- The user knows Python and practices jazz on an MPS-850 in Chrome on macOS.
-  Favor simple code and consistent terms: lesson, track, bar, beat, note, hit,
-  tick, early, on time, late, missed, extra. One beat is a quarter note.
-- Keep the app static and deployable to GitHub Pages. Use small JavaScript ES
-  modules, HTML/CSS and JSON. No framework, backend, database, auth or external
-  runtime service unless an accepted requirement needs it. Python tools may use
-  the standard library; read
-  `${CODEX_HOME:-$HOME/.codex}/context/python.md` when writing Python.
+## Read for the task
 
-## Data and behavior
+| Task | Read |
+| --- | --- |
+| Add or edit a lesson | [Lesson format](docs/lessons.md#add-a-lesson), [swing rules](docs/lessons.md#writing-swing-lessons) for swing |
+| Add or change backing | [Backing tracks](docs/backing.md) |
+| Change engraving | [Notation layout](docs/notation.md#notation-layout) |
+| Change score feedback | [Notehead timing feedback](docs/notation.md#notehead-timing-feedback) |
+| Change practice controls or input | [Controls](docs/practice.md#controls), [Input and sound](docs/practice.md#input-and-sound) |
+| Change clock, matching or scoring | [Hit assessment](docs/development.md#hit-assessment), [Practice analytics](docs/development.md#practice-analytics) |
+| Set up, verify or release | [Setup](docs/development.md#setup), [Checks](docs/development.md#checks), [Packaging and release](docs/development.md#packaging-and-release) |
 
-- Add lessons as JSON files in `lessons/` only. Follow the documented schema and
-  integer ticks. Never edit/commit `generated/lesson-catalog.js` or `_site/`.
-  Do not add a lesson importer/editor without a new requirement.
-- Build the score and instrument controls from lesson tracks. Keep data, input,
-  audio, assessment and rendering separate. Prefer plain functions and small
-  modules over inheritance or speculative abstractions.
-- Preserve version 1 compatibility, saved controls/custom keys and
-  existing performance ticks. Storage migrations belong at the storage boundary.
-- Use `config/drumkits/mps-850.json` as the sole MIDI mapping source. Automatically
-  connect all available inputs as MPS-850 inputs; retain permission/error retry.
-  Do not restore MIDI Learn, selectors or browser mapping overrides without a
-  new requirement. Only explicit closed/open/pedal hi-hat tracks are supported.
-- Reserve Space for transport. Ignore repeats and playing shortcuts while typing
-  or activating controls. Apply disabled instruments consistently to guide sound
-  and assessment; keep their visual representation dimmed. Track changes reset
-  practice. Volume and mute changes preserve playback.
-- Schedule audio on the Web Audio clock. Convert original input timestamps to
-  that clock for assessment. Animation never schedules notes or decides hit
-  timing. Match simultaneous instruments independently and each note at most once.
-  Do not quantize hits or silently drop/round notes during notation conversion.
-- Guide drums use local recordings only; load/decode before scheduling and leave
-  Start stopped with a retryable error on failure. Preserve the metronome sound,
-  hi-hat choking, cancellation and asset licenses/source records.
-- Before changing notation layout, read [the layout policy](docs/development.md#notation-layout).
-  Keep layout selection in `lessonNotation()` in `src/notation/model.js`; the
-  renderer only engraves its result. Preserve quarter-ride protection and the
-  documented grid fallbacks. Do not add per-song exceptions or extra layout
-  settings without an agreed requirement.
-- Use `src/instruments.js` for shared labels and `src/music-time.js` for timing
-  constants. Keep MIDI, audio and staff-position configuration separate.
+## Project constraints
 
-## Verification and delivery
+- Keep the app static for GitHub Pages. Use small JavaScript ES modules, HTML/CSS
+  and JSON. Python tools may use the standard library. Adding a framework,
+  backend, database, auth or external runtime service requires an accepted need.
+- Build the score and controls from lesson tracks. Keep data, input, audio,
+  assessment and rendering separate. Favor plain functions and small modules.
+- Preserve version 1 lessons, saved settings and exact performance ticks. Migrate
+  saved settings at the storage boundary. Add an importer or editor only with an
+  accepted requirement.
+- Use [the MPS-850 config](config/drumkits/mps-850.json) as the sole MIDI mapping
+  source. Auto-connect all inputs and preserve permission/error retry. MIDI Learn,
+  selectors and browser mapping overrides require an accepted requirement.
+- Use [instruments.js](src/instruments.js) for labels and [music-time.js](src/music-time.js)
+  for timing. Keep MIDI, audio and staff-position configuration separate.
+- Keep audio scheduling and hit assessment on the Web Audio clock. Keep
+  animation independent of both. Preserve exact input timestamps and note ticks.
+- Preserve guide drum loading and retry, metronome sound, hi-hat choking,
+  cancellation and asset notices. See [Guide drum assets](assets/drums/README.md).
+- Preserve relative runtime asset URLs. Let the tooling generate the catalog and
+  Pages output and keep them out of commits. Review affected docs before
+  committing and report checks in the PR or handoff. Keep unrelated user files
+  intact. Commit and release only with the user's authorization.
 
-- After completing a task and before committing, review the affected docs against
-  the final implementation. Write back changes to behavior, setup, lesson format,
-  architecture and checks in the relevant current guides; fix stale claims and
-  links. Do not commit code with out-of-date documentation. If no doc update is
-  needed, confirm that review in the handoff. Keep history summaries compact.
-- Keep startup as `python3 scripts/site.py`, with no external service required.
-  Use the Node version in `.node-version` (`fnm install` / `fnm use`).
-- Run `npm test` for code changes and `npm run test:tools` for Python/catalog/
-  packaging changes. For browser checks, run `npm ci` then `npm run test:browser`
-  with Chrome installed. Use checks appropriate to the change; documentation-only
-  work needs link/example validation, not a full audio/browser rerun.
-- Test relevant boundaries: triplets/thirty-seconds, simultaneous and duplicate
-  hits, misses/extras, clocks/latency, loop edges, disabled tracks and restart.
-  Keep browser coverage for keyboard, simulated MIDI, rendering and recovery.
-- Use disposable browser profiles. Do not access the user's Chrome profile.
-  State hardware/listening limitations separately from automated checks.
-- Preserve relative asset URLs and verify root plus `/rhythm-trainer/`. Package
-  only runtime assets and their notices. Update setup/release instructions in
-  `docs/development.md` when needed. Local checks do not establish live acceptance.
-- Do not edit/remove unrelated user files, including IDE settings. Commit and
-  release only within the user's authorization; do not treat local acceptance
-  as permission to merge or deploy.
+## Plans and history
+
+Put agreed multi-step feature plans and their checks in `docs/plans/` while
+active. On completion, summarize decisions in a dated [history entry](docs/history/README.md),
+update the index and repair links. Keep current behavior in the relevant guide.
+Use history for past decisions and Git or PRs for intermediate plans, reviews
+and routine verification.

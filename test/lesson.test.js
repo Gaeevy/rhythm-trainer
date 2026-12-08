@@ -24,15 +24,13 @@ test("all bundled lessons parse and validate", async () => {
     for (const file of files) {
         const url = new URL(`./${file}`, directory);
         const lesson = parseLesson(await readFile(url, "utf8"));
-        const backingFile = lesson.backing?.midi ?? lesson.backing?.audio;
-        if (backingFile) backingFiles.add(join(dirname(file), backingFile));
-        if (lesson.backing?.midi) {
-            const bytes = await readFile(new URL(lesson.backing.midi, url));
-            parseBackingMidi(bytes, lesson.backing.bars);
-        }
+        const { midi, bars } = lesson.backing ?? {};
+        if (!midi) continue;
+        backingFiles.add(join(dirname(file), midi));
+        parseBackingMidi(await readFile(new URL(midi, url)), bars);
     }
     assert.deepEqual(entries.filter(file => /\.(mid|wav)$/.test(file)).sort(), [...backingFiles].sort(),
-        "Packaged backing files must match lesson references");
+        "Each backing file must be a MIDI clip referenced by a lesson");
 });
 
 test("validation preserves data, track order, subsets, and simultaneous notes", () => {

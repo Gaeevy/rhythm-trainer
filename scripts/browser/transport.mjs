@@ -98,23 +98,22 @@ export async function backingFlow(browser, url) {
         await waitForLesson(page, "chop-suey");
         await setBpm(page, 300);
         await page.evaluate(() => { window.smoke.chords.length = 0; });
-        await page.route("**/chop-suey.wav", route => route.fulfill({ body: "invalid WAV" }), { times: 1 });
-        await page.locator("#start-stop").click();
-        await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Could not load chop-suey.wav"));
-        await stopped(page);
         await page.locator("#start-stop").click();
         await playing(page);
-        await page.waitForFunction(() => window.smoke.audio.context.currentTime >= window.smoke.assessment.origin + 1.6);
-        const recording = await page.evaluate(() => {
-            const { audio, chords, assessment } = window.smoke;
+        await page.waitForFunction(() => window.smoke.chords.filter(note => note.tick === 0).length >= 4);
+        const chopSuey = await page.evaluate(() => {
+            const { chords, assessment } = window.smoke;
             return {
                 origin: assessment.origin,
-                starts: chords.map(({ buffer, playbackRate, time }) => [buffer.duration, playbackRate, time]),
-                looping: [...audio.sources].some(source => source.buffer === chords[0].buffer && source.loop),
+                programs: [...new Set(chords.map(note => note.program))],
+                starts: chords.filter(note => note.tick === 0).slice(0, 4).map(({ time, pitches }) => [time, pitches]),
             };
         });
-        assert.deepEqual(recording.starts, [[6, 3.75, recording.origin]]);
-        assert.ok(recording.looping);
+        assert.deepEqual(chopSuey.programs, [27, 34]);
+        assert.deepEqual(chopSuey.starts, [
+            [chopSuey.origin, [56, 63]], [chopSuey.origin, [32]],
+            [chopSuey.origin + 1.6, [56, 63]], [chopSuey.origin + 1.6, [32]],
+        ]);
         await page.locator("#start-stop").click();
         await stopped(page);
         assert.equal(await page.evaluate(() => window.smoke.audio.sources.size), 0);

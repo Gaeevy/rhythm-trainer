@@ -13,6 +13,7 @@ use close microphones. Ride and crashes use overhead microphones. Crash 2 is a
 sizzle crash. Four separate tom recordings are used; there are no pitched copies.
 The selection is an acoustic starting point, not an exact recording of the MPS-850
 or a recreation of its sound module. The metronome remains synthesized.
+Start loads and decodes the guide recordings before scheduling playback.
 
 Prepared WAVs are mono, 44.1 kHz, 16-bit PCM. Leading silence is trimmed with
 2 ms attack padding, peaks are normalized to 0.75, long tails are limited, and
