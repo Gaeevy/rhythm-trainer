@@ -9,6 +9,6 @@
     {"instrument": "hi_hat_pedal", "notes": [96, 288]},
     {"instrument": "tom_1", "notes": [0], "sticking": "R"},
     {"instrument": "snare", "notes": [32, 64, 96, 128, 160, 224, 256, 288, 320, 352], "sticking": "LRRLLLRRLL"},
-    {"instrument": "tom_4", "notes": [192], "sticking": "R"}
+    {"instrument": "tom_3", "notes": [192], "sticking": "R"}
   ]
 }

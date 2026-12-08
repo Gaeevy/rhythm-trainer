@@ -7,7 +7,7 @@
   "notation": {"feel": "swing"},
   "tracks": [
     {"instrument": "hi_hat_pedal", "notes": [96, 288]},
-    {"instrument": "tom_4", "notes": [0], "sticking": "R"},
+    {"instrument": "tom_3", "notes": [0], "sticking": "R"},
     {"instrument": "snare", "notes": [64, 96, 160, 256, 288], "sticking": "LRRRL"},
     {"instrument": "tom_1", "notes": [192], "sticking": "L"},
     {"instrument": "crash_1", "notes": [352], "sticking": "L"}
