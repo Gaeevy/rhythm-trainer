@@ -20,3 +20,4 @@ Git and merged PRs retain detailed plans, intermediate reviews and release check
 | 2026-12-06 | [Notation refactor](2026-12-06-notation-refactor.md) |
 | 2026-12-06 | [Lesson and song refactoring](2026-12-06-lesson-refactoring.md) |
 | 2026-12-06 | [Lanes retirement](2026-12-06-lanes-retirement.md) |
+| 2026-12-12 | [Song folders and lesson titles](2026-12-12-song-folders.md) |

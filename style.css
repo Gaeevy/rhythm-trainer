@@ -172,13 +172,16 @@ output { font-variant-numeric: tabular-nums; }
 .lesson-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 43px; padding: 11px 12px; background: #1b261e; color: #f2f0e7; font-size: 14px; text-align: left; }
 .lesson-trigger span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lesson-menu { position: fixed; inset: auto; margin: 0; width: 180px; padding: 6px; overflow: visible; border: 1px solid #526050; border-radius: 8px; background: #243027; color: #f2f0e7; box-shadow: 0 8px 24px #07150d60; }
-.lesson-menu button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 4px; background: transparent; color: inherit; font-size: 13px; text-align: left; white-space: nowrap; }
-.lesson-menu > button { padding-right: 24px; position: relative; }
-.lesson-menu > button::after { content: '›'; position: absolute; right: 10px; }
-.lesson-menu button:hover, .lesson-menu button:focus-visible, .lesson-menu > button[aria-expanded="true"] { background: #415137; outline: none; }
+.lesson-menu button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 4px; background: transparent; color: inherit; font-size: 13px; text-align: left; overflow-wrap: anywhere; }
+.lesson-menu [data-folder] { padding-right: 24px; position: relative; }
+.lesson-menu [data-folder]::after { content: '›'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+.lesson-menu button:hover, .lesson-menu button:focus-visible, .lesson-menu [aria-expanded="true"] { background: #415137; outline: none; }
 .lesson-menu [aria-checked="true"] { color: var(--accent); font-weight: 700; }
 .lesson-submenu { position: absolute; top: -1px; left: 100%; width: var(--submenu-width); max-height: min(70vh, 480px); overflow-y: auto; padding: 6px; border: 1px solid #526050; border-radius: 8px; background: #243027; box-shadow: 0 8px 24px #07150d60; }
-.lesson-submenu button { overflow: hidden; text-overflow: ellipsis; }
+.lesson-menu .lesson-back { color: var(--accent); }
+.lesson-menu-wide .lesson-folder-menu { width: var(--song-menu-width); }
+.lesson-menu-wide .lesson-child-menu { left: calc(100% + var(--song-menu-width) - 1px); top: var(--child-top, -1px); }
+.lesson-menu-wide .lesson-back { display: none; }
 @media (max-width: 600px) { .lesson-menu { width: 140px; } .lesson-menu button { font-size: 12px; padding-left: 8px; } }
 
 /* Keep noteheads/feedback and bar lines dark; soften only the combined voice's stems and beams. */

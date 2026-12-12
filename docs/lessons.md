@@ -3,15 +3,18 @@
 ## Add a lesson
 
 Add one JSON file under [lessons/](../lessons/), then refresh the local app.
-Use `Songs/` for song excerpts. The existing folders show how exercises group
+Keep each song's lessons and MIDI files in `Songs/<song title>/`. The existing folders show how exercises group
 by feel, source or technique. `Straight: Exercises/` follows “Single
 16th-Note Subdivisions on the Snare” in *The Breakbeat Bible*.
 
-Folders become menu groups; lessons follow filename order. Nested folders use
-their full relative path as a label; root files appear under Other. Use unique,
-lowercase hyphenated filenames across all folders. The filename without `.json`
-is the stable lesson ID; moving a file preserves saved selection/tempo, while
-renaming changes its ID. `title` supplies the displayed name.
+The lesson menu follows the folder hierarchy. Root files appear under Other.
+Exercises follow filename order. For song lessons, set `title` to
+`<section> <two-digit number> · <details>`, for example
+`Chorus 02 · Snare double`. Song sections appear in the order of their first
+lesson filename. Lessons within each section follow the number in the title.
+Use unique, lowercase hyphenated filenames across all folders. The filename
+without `.json` is the stable lesson ID. Moving a file preserves saved selection
+and tempo. Renaming changes its ID.
 
 Songs and exercises use the same schema. Save any [MIDI clip](#backing-track)
 beside its lesson JSON. Run the [checks](development.md#checks) and try the lesson.
@@ -106,7 +109,7 @@ fields/units and notes outside the group's slots are rejected.
 Unit 8 uses the containing quarter beat: slots 576/608/640. Another instrument
 can fill a silent slot when it shares the triplet's voice. Unit 16 uses the containing half-beat:
 `{"instrument":"ride","tick":144,"unit":16}` identifies slots 144/160/176.
-Adjacent half-beat groups are allowed. See [Come Undone (Placebo)](../lessons/Songs/placebo-come-undone.json)
+Adjacent half-beat groups are allowed. See [Come Undone (Placebo)](../lessons/Songs/Come%20Undone%20%28Placebo%29/placebo-come-undone.json)
 for sixteenth triplets with rests.
 
 ## Notation limits

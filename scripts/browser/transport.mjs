@@ -158,7 +158,7 @@ export async function practiceFlow(browser, url) {
         await page.goto(url);
         await ready(page);
 
-        const folders = new Set(BUNDLED_LESSONS.map(lesson => lesson.group));
+        const folders = new Set(BUNDLED_LESSONS.map(lesson => lesson.group.split("/")[0]));
         folders.add("Test fixtures");
         assert.equal(await page.locator("#lesson-menu > [data-folder]").count(), folders.size);
         for (const { id } of BUNDLED_LESSONS) {

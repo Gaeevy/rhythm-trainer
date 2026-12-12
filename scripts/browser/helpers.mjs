@@ -42,7 +42,11 @@ export async function mockFixtureLessons(context) {
 export async function selectLesson(page, id) {
     const group = BUNDLED_LESSONS.find(entry => entry.id === id)?.group ?? "Test fixtures";
     await page.locator("#lesson").click();
-    await page.getByRole("menuitem", { name: group || "Other", exact: true }).click();
+    const path = [];
+    for (const part of group.split("/")) {
+        path.push(part);
+        await page.locator(`#lesson-menu button[data-folder="${path.join("/")}"]`).click();
+    }
     await page.locator(`[data-lesson-id="${id}"]`).click();
 }
 

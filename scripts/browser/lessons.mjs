@@ -3,6 +3,10 @@ import { BUNDLED_LESSONS } from "../../generated/lesson-catalog.js";
 import { releasePath } from "./server.mjs";
 import { mockMidi, selectLesson, waitForLesson, setBpm, ready, playing, stopped, observePlayback } from "./helpers.mjs";
 
+const adeleGroup = "Songs/Set Fire to the Rain";
+const adeleLessons = ["set-fire-to-the-rain", "set-fire-to-the-rain-chorus"]
+    .flatMap(id => ["-01", "-02", "-03", "-04", ""].map(suffix => id + suffix));
+
 export async function catalogFlow(browser, url) {
     const context = await browser.newContext();
     await mockMidi(context);
@@ -14,14 +18,14 @@ export async function catalogFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         assert.deepEqual(await page.locator("#lesson-menu > [data-folder]").evaluateAll(options => options.map(option => option.textContent)),
-            ["Paradiddle-diddle", "Songs/Set Fire to the Rain", "Songs", "Straight: Exercises", "Swing", "Swing [YouTube]", "Swing: Jazz fills", "Swing: Jazz paradiddles"]);
+            ["Paradiddle-diddle", "Songs", "Straight: Exercises", "Swing", "Swing [YouTube]", "Swing: Jazz fills", "Swing: Jazz paradiddles"]);
         for (const { id, title, group } of BUNDLED_LESSONS) {
             await selectLesson(page, id);
             await waitForLesson(page, id);
             assert.equal(await page.locator(`[data-lesson-id="${id}"]`).textContent(), title);
             assert.equal(await page.locator("#lesson").getAttribute("data-group"), group);
             assert.deepEqual(await page.locator(`#lesson-menu [role="menu"][data-group="${group}"] [data-lesson-id]`).evaluateAll(options => options.map(option => option.dataset.lessonId)),
-                BUNDLED_LESSONS.filter(entry => entry.group === group).map(entry => entry.id));
+                group === adeleGroup ? adeleLessons : BUNDLED_LESSONS.filter(entry => entry.group === group).map(entry => entry.id));
         }
         assert.deepEqual(errors, []);
         await selectLesson(page, "swing-exercise-07");
@@ -51,7 +55,8 @@ export async function catalogFlow(browser, url) {
 }
 
 export async function lessonMenuFlow(browser, url) {
-    const songs = BUNDLED_LESSONS.filter(entry => entry.group === "Songs");
+    const songs = ["Autumn Leaves", "Californication", "Chop Suey!", "Come Undone (Placebo)",
+        "Fascination Street", "Set Fire to the Rain", "Summertime"];
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, hasTouch: true });
     await mockMidi(context);
     try {
@@ -66,7 +71,12 @@ export async function lessonMenuFlow(browser, url) {
         assert.equal(await page.getByRole("menuitemradio").count(), 14);
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-nested-desktop.png" });
         await page.getByRole("menuitem", { name: "Songs", exact: true }).hover();
-        assert.equal(await page.getByRole("menuitemradio").count(), songs.length);
+        assert.deepEqual(await page.locator('[data-group="Songs"] [data-folder]').allTextContents(), songs);
+        assert.equal(await page.getByRole("menuitemradio").count(), 0);
+        await page.getByRole("menuitem", { name: "Set Fire to the Rain", exact: true }).hover();
+        assert.equal(await page.getByRole("menuitemradio", { name: "Chorus 02 · Snare double", exact: true }).isVisible(), true);
+        await page.getByRole("menuitem", { name: "Californication", exact: true }).hover();
+        assert.deepEqual(await page.getByRole("menuitemradio").allTextContents(), ["Verse 01 · Main groove"]);
         await page.keyboard.press("Escape");
         await selectLesson(page, "swing-exercise-20");
         await waitForLesson(page, "swing-exercise-20");
@@ -84,19 +94,19 @@ export async function lessonMenuFlow(browser, url) {
         await page.keyboard.press("ArrowDown");
         assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Paradiddle-diddle");
         await page.keyboard.press("ArrowDown");
-        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Songs/Set Fire to the Rain");
-        await page.keyboard.press("ArrowRight");
-        assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), "set-fire-to-the-rain-01");
-        await page.keyboard.press("End");
-        assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), "set-fire-to-the-rain");
-        await page.keyboard.press("ArrowLeft");
-        await page.keyboard.press("ArrowDown");
         assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Songs");
         await page.keyboard.press("ArrowRight");
-        assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), songs[0].id);
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Songs/Autumn Leaves");
+        await page.keyboard.press("s");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), adeleGroup);
+        await page.keyboard.press("ArrowRight");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), adeleLessons[0]);
         await page.keyboard.press("End");
-        assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), songs.at(-1).id);
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), adeleLessons.at(-1));
         await page.keyboard.press("ArrowLeft");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), adeleGroup);
+        await page.keyboard.press("ArrowLeft");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Songs");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowRight");
         assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), "straight-exercise-01");
@@ -110,7 +120,6 @@ export async function lessonMenuFlow(browser, url) {
         assert.equal(await page.evaluate(() => window.smoke.assessment.origin), origin, "Browsing does not restart playback");
         assert.equal(await page.locator("#start-stop").getAttribute("data-running"), "true");
         await page.locator("#lesson").press("Enter");
-        await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
@@ -146,21 +155,30 @@ export async function lessonMenuFlow(browser, url) {
         await waitForLesson(page, "swing-exercise-07");
         await page.reload();
         await waitForLesson(page, "swing-exercise-07");
-        await selectLesson(page, songs[0].id);
+        await selectLesson(page, "autumn-leaves");
         assert.equal(await page.locator("#lesson-previous").isDisabled(), true);
+        assert.equal(await page.locator("#lesson-next").isDisabled(), true);
+        await selectLesson(page, "set-fire-to-the-rain");
         await page.locator("#lesson-next").click();
-        await waitForLesson(page, songs[1].id);
-        await selectLesson(page, songs.at(-1).id);
+        await waitForLesson(page, "set-fire-to-the-rain-chorus-01");
+        await selectLesson(page, adeleLessons.at(-1));
         assert.equal(await page.locator("#lesson-next").isDisabled(), true);
         await page.setViewportSize({ width: 390, height: 844 });
         await page.locator("#lesson").tap();
-        await page.getByRole("menuitem", { name: "Swing", exact: true }).tap();
+        await page.getByRole("menuitem", { name: "Songs", exact: true }).tap();
+        await page.getByRole("menuitem", { name: "Set Fire to the Rain", exact: true }).tap();
         const fit = await page.locator('#lesson-menu, .lesson-submenu:not([hidden])').evaluateAll(menus => menus.every(menu => {
             const rect = menu.getBoundingClientRect();
             return rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
         }));
         assert.equal(fit, true, "Folder and flyout fit a narrow screen");
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-nested-narrow.png" });
+        await page.getByRole("menuitem", { name: "← Songs", exact: true }).tap();
+        await page.getByRole("menuitem", { name: "Set Fire to the Rain", exact: true }).tap();
+        await page.getByRole("menuitemradio", { name: "Chorus 01 · Chorus beat", exact: true }).tap();
+        await waitForLesson(page, "set-fire-to-the-rain-chorus-01");
+        await page.locator("#lesson").tap();
+        await page.getByRole("menuitem", { name: "Swing", exact: true }).tap();
         await page.getByRole("menuitemradio", { name: "Swing exercise 20", exact: true }).tap();
         await waitForLesson(page, "swing-exercise-20");
         assert.equal(await page.locator("#lesson-next").isDisabled(), true);
