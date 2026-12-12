@@ -3,8 +3,8 @@
 ## Add a lesson
 
 Add one JSON file under [lessons/](../lessons/), then refresh the local app.
-Keep each song's lessons and MIDI files in `Songs/<song title>/`. The existing folders show how exercises group
-by feel, source or technique. `Straight: Exercises/` follows “Single
+See [Add or change a song](songs.md) for song excerpts. The existing exercise
+folders group by feel, source or technique. `Straight: Exercises/` follows “Single
 16th-Note Subdivisions on the Snare” in *The Breakbeat Bible*.
 
 The lesson menu follows the folder hierarchy. Root files appear under Other.

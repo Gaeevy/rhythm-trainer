@@ -93,6 +93,21 @@ test("migrated lessons preserve all scheduled events and note identities from be
     }
 });
 
+test("Californication isolates the pickup before adding the open hi-hat", async () => {
+    const [pickup, groove] = await Promise.all(["californication", "californication-verse-02"].map(async id => {
+        const { path } = BUNDLED_LESSONS.find(lesson => lesson.id === id);
+        return JSON.parse(await readFile(new URL(`../lessons/${path}`, import.meta.url)));
+    }));
+    assert.equal(pickup.bpm, 60);
+    const notes = (lesson, instrument) => lesson.tracks.find(track => track.instrument === instrument).notes;
+    assert.deepEqual(notes(pickup, "kick"), [0, 192]);
+    assert.deepEqual(notes(pickup, "snare"), [96, 168, 180, 288, 360, 372]);
+    assert.deepEqual(notes(groove, "hi_hat_open"), [288]);
+    assert.equal(notes(groove, "hi_hat_closed").includes(288), false);
+    assert.equal(notes(groove, "hi_hat_closed").includes(336), true);
+    assert.deepEqual(notes(groove, "snare").slice(-3), [288, 360, 372]);
+});
+
 test("quarter rests combine into aligned half/bar rests without moving later beams or tuplets", () => {
     const lesson = example([0]); lesson.bars = 2;
     const model = lessonNotation(lesson);
@@ -144,7 +159,7 @@ test("all twelve instruments and sixteen bars preserve independent references in
         assert.equal(voice.notes.reduce((sum, note) => sum + note.durationTicks, 0), 384);
     }
     const originals = JSON.parse(await readFile(new URL("./fixtures/notation-originals.json", import.meta.url)));
-    assert.equal(Object.keys(originals).length, 8, "Retained pre-migration lessons have comparison fixtures");
+    assert.equal(Object.keys(originals).length, 7, "Unchanged pre-migration lessons have comparison fixtures");
 });
 
 

@@ -1,14 +1,14 @@
 {
   "version": 2,
-  "title": "Verse 01 · Main groove",
-  "bpm": 96,
+  "title": "Verse 01 · Snare pickup from 4 to 1",
+  "bpm": 60,
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {"feel": "straight"},
   "backing": {"midi": "californication.mid", "bars": 4},
   "tracks": [
     {"instrument": "hi_hat_closed", "notes": [0, 48, 96, 144, 192, 240, 288, 336]},
-    {"instrument": "snare", "notes": [96, 120, 168, 216, 288, 360]},
-    {"instrument": "kick", "notes": [0, 240]}
+    {"instrument": "snare", "notes": [96, 168, 180, 288, 360, 372], "sticking": "LLLLLL"},
+    {"instrument": "kick", "notes": [0, 192]}
   ]
 }

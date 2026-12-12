@@ -240,7 +240,7 @@ export async function scoreFollowingFlow(browser, url) {
             const checks = [];
             try {
                 for (const [id, barIndex, instrument, ticks] of [
-                    ["californication", 0, "snare", [120, 168]],
+                    ["californication", 0, "snare", [168, 180]],
                     ["swing-01", 0, "ride", [160, 352]],
                     ["swing-03", 1, "snare", [608, 640]],
                 ]) {

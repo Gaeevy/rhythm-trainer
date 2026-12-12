@@ -10,6 +10,7 @@ Use the project's terms for lessons, tracks, bars, beats, notes, hits and ticks.
 | Task | Read |
 | --- | --- |
 | Add or edit a lesson | [Lesson format](docs/lessons.md#add-a-lesson), [swing rules](docs/lessons.md#writing-swing-lessons) for swing |
+| Add or change a song | [Song workflow](docs/songs.md#add-or-change-a-song) |
 | Add or change backing | [Backing tracks](docs/backing.md) |
 | Change engraving | [Notation layout](docs/notation.md#notation-layout) |
 | Change score feedback | [Notehead timing feedback](docs/notation.md#notehead-timing-feedback) |

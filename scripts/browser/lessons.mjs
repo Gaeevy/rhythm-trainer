@@ -76,7 +76,8 @@ export async function lessonMenuFlow(browser, url) {
         await page.getByRole("menuitem", { name: "Set Fire to the Rain", exact: true }).hover();
         assert.equal(await page.getByRole("menuitemradio", { name: "Chorus 02 · Snare double", exact: true }).isVisible(), true);
         await page.getByRole("menuitem", { name: "Californication", exact: true }).hover();
-        assert.deepEqual(await page.getByRole("menuitemradio").allTextContents(), ["Verse 01 · Main groove"]);
+        assert.deepEqual(await page.getByRole("menuitemradio").allTextContents(),
+            BUNDLED_LESSONS.filter(lesson => lesson.group === "Songs/Californication").map(lesson => lesson.title));
         await page.keyboard.press("Escape");
         await selectLesson(page, "swing-exercise-20");
         await waitForLesson(page, "swing-exercise-20");

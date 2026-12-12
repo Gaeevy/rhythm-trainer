@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "title": "Verse 03 · Alternate open and closed hi-hat",
+  "bpm": 96,
+  "time_signature": [4, 4],
+  "bars": 2,
+  "notation": {"feel": "straight"},
+  "backing": {"midi": "californication.mid", "bars": 4},
+  "tracks": [
+    {"instrument": "hi_hat_open", "notes": [0, 96, 192, 288, 384, 480, 576, 672]},
+    {"instrument": "hi_hat_closed", "notes": [48, 144, 240, 336, 432, 528, 624, 720]},
+    {"instrument": "snare", "notes": [96, 120, 168, 216, 288, 360, 372, 480, 504, 552, 600, 672, 744, 756], "sticking": "LLLLLLLLLLLLLL"},
+    {"instrument": "kick", "notes": [0, 240, 384, 624]}
+  ]
+}

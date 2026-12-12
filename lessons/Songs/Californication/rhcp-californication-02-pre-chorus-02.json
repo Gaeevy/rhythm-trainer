@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "title": "Pre-Chorus 01 · Snare rolls on 2a and 4a",
+  "bpm": 96,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "straight"},
+  "backing": {"key": "A minor", "progression": ["i", "VImaj7"]},
+  "tracks": [
+    {"instrument": "hi_hat_closed", "notes": [0, 48, 96, 144, 192, 240, 288, 336]},
+    {"instrument": "kick", "notes": [0, 240]},
+    {"instrument": "snare", "notes": [96, 168, 180, 288, 360, 372], "sticking": "LLLLLL"}
+  ]
+}
