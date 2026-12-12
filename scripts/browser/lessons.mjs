@@ -6,6 +6,19 @@ import { mockMidi, selectLesson, waitForLesson, setBpm, ready, playing, stopped,
 const adeleGroup = "Songs/Set Fire to the Rain";
 const adeleLessons = ["set-fire-to-the-rain", "set-fire-to-the-rain-chorus"]
     .flatMap(id => ["-01", "-02", "-03", "-04", ""].map(suffix => id + suffix));
+const californicationLessons = [
+    "californication",
+    "californication-verse-02",
+    "californication-verse-03",
+    "rhcp-californication-02-pre-chorus-02",
+    "rhcp-californication-02-pre-chorus-03",
+    "rhcp-californication-03-chorus-02",
+    "rhcp-californication-03-chorus-03",
+];
+const songLessonOrder = new Map([
+    [adeleGroup, adeleLessons],
+    ["Songs/Californication", californicationLessons],
+]);
 
 export async function catalogFlow(browser, url) {
     const context = await browser.newContext();
@@ -25,7 +38,7 @@ export async function catalogFlow(browser, url) {
             assert.equal(await page.locator(`[data-lesson-id="${id}"]`).textContent(), title);
             assert.equal(await page.locator("#lesson").getAttribute("data-group"), group);
             assert.deepEqual(await page.locator(`#lesson-menu [role="menu"][data-group="${group}"] [data-lesson-id]`).evaluateAll(options => options.map(option => option.dataset.lessonId)),
-                group === adeleGroup ? adeleLessons : BUNDLED_LESSONS.filter(entry => entry.group === group).map(entry => entry.id));
+                songLessonOrder.get(group) ?? BUNDLED_LESSONS.filter(entry => entry.group === group).map(entry => entry.id));
         }
         assert.deepEqual(errors, []);
         await selectLesson(page, "swing-exercise-07");
@@ -76,8 +89,8 @@ export async function lessonMenuFlow(browser, url) {
         await page.getByRole("menuitem", { name: "Set Fire to the Rain", exact: true }).hover();
         assert.equal(await page.getByRole("menuitemradio", { name: "Chorus 02 · Snare double", exact: true }).isVisible(), true);
         await page.getByRole("menuitem", { name: "Californication", exact: true }).hover();
-        assert.deepEqual(await page.getByRole("menuitemradio").allTextContents(),
-            BUNDLED_LESSONS.filter(lesson => lesson.group === "Songs/Californication").map(lesson => lesson.title));
+        assert.deepEqual(await page.getByRole("menuitemradio").evaluateAll(items => items.map(item => item.dataset.lessonId)),
+            californicationLessons);
         await page.keyboard.press("Escape");
         await selectLesson(page, "swing-exercise-20");
         await waitForLesson(page, "swing-exercise-20");
