@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "title": "1. Basic beat",
+  "bpm": 108,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "straight"},
+  "backing": {"midi": "set-fire-to-the-rain.mid", "bars": 4},
+  "tracks": [
+    {"instrument": "hi_hat_closed", "notes": [0, 48, 96, 144, 192, 240, 288, 336]},
+    {"instrument": "kick", "notes": [0, 96, 192, 288]},
+    {"instrument": "tom_4", "notes": [144, 288]}
+  ]
+}

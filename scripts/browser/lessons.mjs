@@ -14,7 +14,7 @@ export async function catalogFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         assert.deepEqual(await page.locator("#lesson-menu > [data-folder]").evaluateAll(options => options.map(option => option.textContent)),
-            ["Paradiddle-diddle", "Songs", "Straight: Exercises", "Swing", "Swing [YouTube]", "Swing: Jazz fills", "Swing: Jazz paradiddles"]);
+            ["Paradiddle-diddle", "Songs/Set Fire to the Rain", "Songs", "Straight: Exercises", "Swing", "Swing [YouTube]", "Swing: Jazz fills", "Swing: Jazz paradiddles"]);
         for (const { id, title, group } of BUNDLED_LESSONS) {
             await selectLesson(page, id);
             await waitForLesson(page, id);
@@ -84,6 +84,13 @@ export async function lessonMenuFlow(browser, url) {
         await page.keyboard.press("ArrowDown");
         assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Paradiddle-diddle");
         await page.keyboard.press("ArrowDown");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Songs/Set Fire to the Rain");
+        await page.keyboard.press("ArrowRight");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), "set-fire-to-the-rain-01");
+        await page.keyboard.press("End");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), "set-fire-to-the-rain");
+        await page.keyboard.press("ArrowLeft");
+        await page.keyboard.press("ArrowDown");
         assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Songs");
         await page.keyboard.press("ArrowRight");
         assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), songs[0].id);
@@ -103,6 +110,7 @@ export async function lessonMenuFlow(browser, url) {
         assert.equal(await page.evaluate(() => window.smoke.assessment.origin), origin, "Browsing does not restart playback");
         assert.equal(await page.locator("#start-stop").getAttribute("data-running"), "true");
         await page.locator("#lesson").press("Enter");
+        await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
