@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "title": "5. Full four-bar groove",
+  "bpm": 108,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "straight",
+    "triplets": [{"instrument": "snare", "tick": 1488, "unit": 16}]
+  },
+  "backing": {"midi": "set-fire-to-the-rain.mid", "bars": 4},
+  "tracks": [
+    {"instrument": "hi_hat_closed", "notes": [
+      0, 48, 96, 144, 192, 240, 288, 336,
+      384, 432, 480, 528, 576, 624, 672, 720,
+      768, 816, 864, 912, 960, 1008, 1056, 1104,
+      1152, 1200, 1248, 1296, 1344, 1392, 1440, 1488
+    ]},
+    {"instrument": "kick", "notes": [
+      0, 96, 192, 288,
+      384, 480, 576, 672,
+      768, 864, 960, 1056,
+      1152, 1248, 1344, 1440
+    ]},
+    {"instrument": "tom_3", "notes": [1296]},
+    {"instrument": "tom_4", "notes": [144, 288, 528, 672, 912, 1056, 1440]},
+    {"instrument": "snare", "notes": [744, 1152, 1488, 1504, 1520], "sticking": "LLLRL"}
+  ]
+}
