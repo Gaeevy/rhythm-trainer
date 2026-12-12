@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "title": "Chorus 01 · Crash with the kick",
+  "bpm": 96,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "straight"},
+  "backing": {
+    "key": "C major",
+    "progression": [
+      [{"tick": 0, "degree": "I"}, {"tick": 192, "degree": "V"}],
+      [{"tick": 0, "degree": "ii"}, {"tick": 192, "degree": "vi"}]
+    ]
+  },
+  "tracks": [
+    {"instrument": "hi_hat_closed", "notes": [48, 96, 144, 240, 288, 336]},
+    {"instrument": "crash_1", "notes": [0, 192]},
+    {"instrument": "kick", "notes": [0, 192]},
+    {"instrument": "snare", "notes": [96, 288]}
+  ]
+}

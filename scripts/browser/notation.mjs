@@ -98,7 +98,7 @@ export async function notationFlow(browser, url) {
         await page.waitForFunction(() => document.querySelector("#notation-page").textContent === "Bar 1 of 1");
         assert.equal(await page.locator("#notation-instruments button").count(), 4, "Empty tracks retain their controls");
         // Unsupported ticks are a test-only fixture; all production lessons now render.
-        await page.route("**/lessons/Songs/placebo-come-undone.json", route => route.fulfill({ json: {
+        await page.route("**/placebo-come-undone.json", route => route.fulfill({ json: {
             version: 1, title: "Unsupported test rhythm", bpm: 80, bars: 1, time_signature: [4, 4],
             tracks: [{ instrument: "snare", notes: [0, 383] }],
         } }));
@@ -240,7 +240,7 @@ export async function scoreFollowingFlow(browser, url) {
             const checks = [];
             try {
                 for (const [id, barIndex, instrument, ticks] of [
-                    ["californication", 0, "snare", [120, 168]],
+                    ["californication", 0, "snare", [168, 180]],
                     ["swing-01", 0, "ride", [160, 352]],
                     ["swing-03", 1, "snare", [608, 640]],
                 ]) {

@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "title": "Chorus 04 · Open hi-hat and crash",
+  "bpm": 108,
+  "time_signature": [4, 4],
+  "bars": 2,
+  "notation": {"feel": "straight"},
+  "backing": {"midi": "set-fire-to-the-rain-chorus.mid", "bars": 8},
+  "tracks": [
+    {"instrument": "hi_hat_closed", "notes": [0, 48, 96, 144, 192, 288, 336, 432, 480, 528, 576, 624, 672, 720]},
+    {"instrument": "hi_hat_open", "notes": [240]},
+    {"instrument": "crash_1", "notes": [384], "sticking": "R"},
+    {"instrument": "kick", "notes": [0, 96, 192, 288, 384, 480, 576, 672]}
+  ]
+}

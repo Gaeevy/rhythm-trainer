@@ -5,9 +5,12 @@
 
 ## Controls
 
-Choose **Lesson → folder → lesson**. The previous and next buttons stay within
-the current folder. Browsing preserves playback. Selecting a lesson resets
-practice. A failed load leaves the previous lesson available.
+Choose an exercise from its folder or open **Lesson → Songs → song** for a song
+lesson. On wide screens, hover over a song to open its lessons. On narrow
+screens, choose a song and use **← Songs** to go back. The previous and next
+buttons stay within the current folder. Browsing
+preserves playback. Selecting a lesson resets practice. A failed load leaves
+the previous lesson available.
 Reloading restores the last selected lesson.
 
 Set **BPM** and use **Start loop** or **Space**. Start resets the session. Stop
@@ -25,6 +28,8 @@ file and retry, or switch to Metronome.
 
 Connect the kit's **USB MIDI** port and allow Chrome's MIDI permission on
 localhost or HTTPS. All inputs use the [MPS-850 mapping](../config/drumkits/mps-850.json).
+On MIDI channel 10, closed hi-hat uses note 42, open hi-hat uses note 46,
+and the hi-hat pedal uses note 44.
 Use **Enable / retry MIDI** after a connection or permission error. Keyboard
 input stays available. **Keyboard setup** shows and remaps keys.
 Tab hiding, interrupted audio or MIDI input loss stops playback. Start again

@@ -10,6 +10,13 @@ for (const entry of BUNDLED_LESSONS) {
     entriesByGroup.get(entry.group).push(entry);
 }
 
+for (const [group, entries] of entriesByGroup) {
+    if (!group.startsWith("Songs/")) continue;
+    const sections = Map.groupBy(entries, entry => entry.title.replace(/ \d{2} · .*$/, ""));
+    entriesByGroup.set(group, [...sections.values()].flatMap(section =>
+        section.sort((left, right) => left.title.localeCompare(right.title))));
+}
+
 export const defaultLessonId = BUNDLED_LESSONS[0].id;
 
 export function bundledLesson(id) {

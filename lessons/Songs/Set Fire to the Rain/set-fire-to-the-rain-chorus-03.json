@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "title": "Chorus 03 · Snare triplet",
+  "bpm": 108,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {
+    "feel": "straight",
+    "triplets": [{"instrument": "snare", "tick": 336, "unit": 16}]
+  },
+  "backing": {"midi": "set-fire-to-the-rain-chorus.mid", "bars": 8},
+  "tracks": [
+    {"instrument": "hi_hat_closed", "notes": [0, 48, 96, 144, 192, 240, 288, 336]},
+    {"instrument": "kick", "notes": [0, 96, 192, 288]},
+    {"instrument": "snare", "notes": [144, 288, 336, 352, 368], "sticking": "LLLRL"}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "title": "Verse 02 · Open hi-hat on beat 4",
+  "bpm": 96,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "straight"},
+  "backing": {"midi": "californication.mid", "bars": 4},
+  "tracks": [
+    {"instrument": "hi_hat_closed", "notes": [0, 48, 96, 144, 192, 240, 336]},
+    {"instrument": "hi_hat_open", "notes": [288]},
+    {"instrument": "snare", "notes": [96, 120, 168, 216, 288, 360, 372], "sticking": "LLLLLLL"},
+    {"instrument": "kick", "notes": [0, 240]}
+  ]
+}
