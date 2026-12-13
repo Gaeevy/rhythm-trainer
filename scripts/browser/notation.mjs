@@ -451,6 +451,14 @@ export async function notationCoverageFlow(browser, url) {
                     assert.equal(await page.locator("#notation-score .vf-tuplet").count(), 4);
                     assert.equal(await page.locator('#notation-score [data-instrument="ride"]').count(), 0);
                 }
+                if (id === "jazz-paradiddles-06-02-two-beat-triplet-fill" && bar === 3) {
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), 2);
+                    assert.equal(await page.locator('#notation-score [data-instrument="ride"]').count(), 3);
+                    assert.equal(await page.locator('#notation-score [data-instrument="snare"]').count(), 6);
+                }
+                if (id === "jazz-paradiddles-06-15-thirty-two-bar-aaba-study") {
+                    assert.ok(await page.locator(".notation-bar").count() <= 18, "The 32-bar score keeps a bounded DOM window");
+                }
                 if (hands.length) {
                     const rows = await page.locator("#notation-score svg").evaluate(svg => {
                         const groups = [...svg.querySelectorAll(".vf-tuplet")];

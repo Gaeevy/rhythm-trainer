@@ -39,7 +39,8 @@ Use version 2 for new lessons:
 ```
 
 All shown top-level fields are required. Title is nonempty; BPM is finite and
-positive (practice rounds/clamps to 20–300). Meter is `[4, 4]`; length is 1–16 bars.
+positive (practice rounds/clamps to 20–300). Meter is `[4, 4]`. Version 2
+lessons can span 1–32 bars.
 Each track has a unique `instrument` and sorted, unique integer `notes` from 0
 through `bars * 384 - 1`. At least one note is required across all tracks; empty
 tracks and simultaneous notes on different instruments are allowed. Unknown
@@ -49,7 +50,8 @@ Supported instruments: `kick`, `snare`, `hi_hat_closed`, `hi_hat_open`,
 `hi_hat_pedal`, `tom_1`–`tom_4`, `crash_1`, `crash_2`, `ride`. Labels live in
 [instruments.js](../src/instruments.js); staff positions in
 [drum-key.js](../src/notation/drum-key.js). MIDI mapping is independent of lesson data.
-Version 1 uses the same base fields without `notation` and displays literal rhythms.
+Version 1 uses the same base fields without `notation`, spans 1–16 bars and
+displays literal rhythms.
 
 Version 2 snare, tom and crash tracks can include a `sticking` string. Write one
 `L` or `R` per note in track order, for example

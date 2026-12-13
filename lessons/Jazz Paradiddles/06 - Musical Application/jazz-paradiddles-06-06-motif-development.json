@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "title": "06.06 · Motif Development",
+  "bpm": 80,
+  "time_signature": [4, 4],
+  "bars": 8,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 128},
+      {"instrument": "snare", "tick": 512},
+      {"instrument": "snare", "tick": 1664},
+      {"instrument": "snare", "tick": 2048},
+      {"instrument": "snare", "tick": 2240}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1344, 1440, 1504, 1536, 1632, 1696, 1728, 1824, 1888, 1920, 2016, 2080, 2112, 2208, 2272, 2304, 2400, 2464, 2496, 2592, 2656, 2688, 2784, 2848, 2880, 2976, 3040]
+    },
+    {
+      "instrument": "snare",
+      "notes": [64, 128, 256, 448, 512, 640, 864, 928, 1056, 1600, 1664, 1792, 1984, 2048, 2176, 2240, 2368, 2560, 3040],
+      "sticking": "LLLLLLLLLLLLLLLLLLL"
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440, 1632, 1824, 2016, 2208, 2400, 2592, 2784, 2976]
+    }
+  ]
+}

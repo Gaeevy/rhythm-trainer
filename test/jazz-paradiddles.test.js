@@ -438,3 +438,129 @@ test("displaced rests, tom dynamics and the Trading Fours return use exact asses
         assert.equal(result.dynamicsStatus, dynamic);
     }
 });
+
+const applicationEntries = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles/06 - Musical Application");
+
+test("all 16 Stage 06 lessons preserve their fills, dynamics, orchestration and form", async () => {
+    const triplet = [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352];
+    const offbeats = [64, 256], motif = [64, 128, 256], full = [32, 64, 128, 224, 256, 320];
+    const bpm = [85, 75, 70, 70, 80, 80, 75, 85, 80, 75, 75, 75, 85, 90, 100, 90];
+    const lengths = [4, 4, 4, 4, 4, 8, 4, 8, 4, 8, 8, 8, 8, 12, 32, 16];
+    const specifications = {
+        f1: [swing.slice(0, 4), "RLRR", [0]],
+        f2: [triplet.slice(0, 6), "RLRRLL", [0]],
+        f3: [triplet, "RLRLRRLRLRLL", [0, 192]],
+        f4: [triplet, "RLRRLRLLRLRR", [0, 128, 256]],
+        f5: [triplet, "RLRRLLRLRRLL", [0, 96, 192, 288]],
+        f6: [swing, "RLRRLRLL", [0, 192]],
+    };
+    const pad = (instrument, ticks, dynamic) => ticks.map(tick => ({ instrument, tick, hand: undefined, dynamic }));
+    const snare = (ticks, hands = "L".repeat(ticks.length), dynamic) => ticks.map((tick, index) =>
+        ({ instrument: "snare", tick, hand: hands[index], dynamic }));
+    const fill = (name, start = 0, toms = false) => {
+        const [ticks, hands, accents] = specifications[name];
+        return ticks.map((tick, index) => {
+            const hand = hands[index];
+            const accent = accents.includes(tick);
+            const instrument = accent && toms ? (hand === "R" ? "tom_3" : "tom_1") : "snare";
+            return { instrument, tick: start + tick, hand, dynamic: accent ? "accent" : "ghost" };
+        });
+    };
+    const g = (snareTicks = [], kicks = [], feather = false) => [
+        ...pad("ride", ride), ...snare(snareTicks), ...pad("kick", kicks, feather ? "ghost" : undefined),
+    ];
+    const half = name => [...pad("ride", ride.slice(0, 3)), ...fill(name, 192)];
+    const tradingTime = [g(), g(offbeats), g([64, 128, 320]), g([352])];
+    const solo = ["f6", "f5", "f3", "f4"];
+    const a = [g(), g(offbeats), g(motif), half("f1"), g(), g(offbeats), g([128, 320]), half("f2")];
+    const b = [g([], quarterNotes, true), g(offbeats, quarterNotes, true), g([128, 320], [160, 352]), half("f2"),
+        g([0, 128, 256]), g([32, 160, 288]), g(), fill("f4", 0, true)];
+    const forms = [
+        [g(), g(), g(), half("f1")],
+        [g(), g(), g(), half("f2")],
+        [g(), g(offbeats), g([64, 128]), [...fill("f1", 0, true), ...fill("f2", 192, true)]],
+        [g(), g(), g(), fill("f4", 0, true)],
+        [g(motif), g(), g([64, 128, 320]), g([352])],
+        [g(motif), g(motif), g([96, 160, 288]), g(), g(motif), g([64, 128, 256, 320]), g(offbeats), g([352])],
+        [g([0, 128, 256]), g([0, 128, 256]), fill("f4"), fill("f4", 0, true)],
+        [g(), g([256]), g(offbeats), g([64, 128, 256, 320]),
+            [...pad("ride", ride), ...full.flatMap(tick => snare([tick], "L", offbeats.includes(tick) ? "accent" : "ghost"))],
+            g([64, 128, 256, 320]), g([256]), g()],
+        [g(offbeats), g([128]), fill("f6"), fill("f3", 0, true)],
+        [...tradingTime, ...solo.map(name => fill(name))],
+        [...tradingTime, ...solo.map(name => fill(name, 0, true))],
+        [g(), g([64]), g(offbeats), g(), snare([0, 64, 192, 256], "RLRL", "ghost"),
+            fill("f3", 0, true), fill("f4", 0, true), [...fill("f2", 0, true), ...fill("f1", 192)]],
+        [g(), g(offbeats), g(motif), half("f1"), g(offbeats, [192]), g([128, 320], [160]), half("f2"), fill("f4", 0, true)],
+        [g(), g(offbeats), g(motif), half("f1"), g(offbeats, [0, 192]), g([128, 320]), g(offbeats), half("f2"),
+            g([160, 352]), g([64, 128, 256, 320]), g(), fill("f4", 0, true)],
+        [...a, ...a, ...b, ...a.slice(0, 7), fill("f3", 0, true)],
+        [g(offbeats), g(offbeats), g(motif), g(), g(offbeats, [192]), g([128, 320], [160]), g(motif, [320]), g(),
+            fill("f6"), fill("f3", 0, true), fill("f4", 0, true), fill("f2"), g(), g([64]), g(offbeats), g()],
+    ];
+    function sortNotes(notes) {
+        return notes.sort((a, b) => a.tick - b.tick || a.instrument.localeCompare(b.instrument));
+    }
+    assert.equal(applicationEntries.length, 16);
+    assert.equal(new Set(BUNDLED_LESSONS.map(lesson => lesson.id)).size, BUNDLED_LESSONS.length);
+    for (const [index, entry] of applicationEntries.entries()) {
+        const id = "06." + String(index + 1).padStart(2, "0");
+        assert.ok(entry.title.startsWith(id + " · "));
+        assert.deepEqual(neighboringLessons(entry), { previous: applicationEntries[index - 1], next: applicationEntries[index + 1] });
+        const lesson = await readLesson(entry);
+        assert.equal(lesson.bpm, bpm[index], id);
+        assert.equal(lesson.bars, lengths[index], id);
+        assert.equal(lesson.notation.feel, "swing", id);
+        assert.equal(forms[index].length, lengths[index], id);
+        const actual = lesson.tracks.flatMap(track => track.notes.map((tick, index) => ({
+            instrument: track.instrument, tick, hand: track.sticking?.[index], dynamic: noteDynamic(track.dynamics, tick),
+        })));
+        const expected = forms[index].flatMap((bar, index) => [...bar, ...pad("hi_hat_pedal", pedal)]
+            .map(note => ({ ...note, tick: index * TICKS_PER_BAR + note.tick })));
+        assert.deepEqual(sortNotes(actual), sortNotes(expected), id);
+        const written = lessonNotation(lesson);
+        for (const bar of written.bars) {
+            const start = bar.index * TICKS_PER_BAR, end = start + TICKS_PER_BAR;
+            const scoreNotes = bar.voices.flatMap(voice => voice.notes);
+            const byTick = new Map();
+            for (const note of scoreNotes) {
+                for (const ref of note.refs) {
+                    const position = byTick.get(ref.performanceTick);
+                    if (position !== undefined) assert.equal(note.writtenTick, position, id + " simultaneous " + ref.instrument);
+                    if (ref.performanceTick % TICKS_PER_BEAT === 32) assert.ok(note.triplet, id);
+                    byTick.set(ref.performanceTick, note.writtenTick);
+                }
+            }
+            const refs = scoreNotes.flatMap(note => note.refs.map(ref => [ref.instrument, ref.performanceTick]));
+            assert.deepEqual(refs.sort(), expected.filter(note => note.tick >= start && note.tick < end)
+                .map(note => [note.instrument, note.tick]).sort(), id);
+        }
+        const events = lessonEvents(lesson, lesson.bpm, [], false);
+        assert.deepEqual(events.map(event => [event.offset, event.instrument, event.dynamic]).sort(), expected.map(note =>
+            [ticksToSeconds(note.tick, lesson.bpm), note.instrument, note.dynamic]).sort(), id);
+    }
+    assert.match(applicationEntries[15].title, /Guided Improvisation — Reference Study$/);
+});
+
+test("the 32-bar AABA chorus scores and loops twice at its 100 BPM default", async () => {
+    const lesson = await readLesson(applicationEntries[14]);
+    const assessment = new Assessment(lesson, { origin: 1 });
+    const events = lessonEvents(lesson, lesson.bpm, [], false);
+    assert.equal(assessment.loopSeconds, 76.8);
+    for (let iteration = 0; iteration < 2; iteration++) {
+        for (const event of events) {
+            const audioTime = assessment.origin + iteration * assessment.loopSeconds + event.offset;
+            const result = assessment.recordHit({
+                instrument: event.instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi",
+                velocity: event.dynamic === "ghost" ? 30 : 85,
+            });
+            assert.equal(result.status, "on_time");
+            assert.equal(result.expected.iteration, iteration);
+            if (event.dynamic) assert.equal(result.dynamicsStatus, "on_target");
+        }
+    }
+    assert.equal(scorePractice(assessment, 64).overall.score, 100);
+    const boundary = assessment.hits[events.length];
+    assert.equal(boundary.instrument, "ride");
+    assert.equal(boundary.expected.tick, 0);
+});

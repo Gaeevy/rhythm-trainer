@@ -1,0 +1,52 @@
+{
+  "version": 2,
+  "title": "06.09 · Trading Twos",
+  "bpm": 80,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 512},
+      {"instrument": "snare", "tick": 1184},
+      {"instrument": "snare", "tick": 1280},
+      {"instrument": "snare", "tick": 1376},
+      {"instrument": "snare", "tick": 1472}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736]
+    },
+    {
+      "instrument": "snare",
+      "notes": [64, 256, 512, 768, 832, 864, 928, 960, 1024, 1056, 1120, 1184, 1216, 1248, 1280, 1312, 1376, 1408, 1440, 1472, 1504],
+      "sticking": "LLLRLRRLRLLLRLRRRLRLL",
+      "dynamics": {
+        "accents": [768, 960],
+        "ghosts": [832, 864, 928, 1024, 1056, 1120, 1184, 1216, 1248, 1280, 1312, 1376, 1408, 1440, 1472, 1504]
+      }
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    },
+    {
+      "instrument": "tom_3",
+      "notes": [1152],
+      "sticking": "R",
+      "dynamics": {
+        "accents": [1152]
+      }
+    },
+    {
+      "instrument": "tom_1",
+      "notes": [1344],
+      "sticking": "L",
+      "dynamics": {
+        "accents": [1344]
+      }
+    }
+  ]
+}

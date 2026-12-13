@@ -48,9 +48,10 @@ export function validateLesson(lesson) {
             && lesson.time_signature[0] === BEATS_PER_BAR && lesson.time_signature[1] === BEAT_NOTE_VALUE,
         "lesson.time_signature", `must be [${BEATS_PER_BAR}, ${BEAT_NOTE_VALUE}]`,
     );
+    const maxBars = lesson.version === 2 ? 32 : 16;
     requireCondition(
-        Number.isInteger(lesson.bars) && lesson.bars >= 1 && lesson.bars <= 16,
-        "lesson.bars", "must be an integer from 1 to 16",
+        Number.isInteger(lesson.bars) && lesson.bars >= 1 && lesson.bars <= maxBars,
+        "lesson.bars", `must be an integer from 1 to ${maxBars}`,
     );
     requireCondition(
         Array.isArray(lesson.tracks) && lesson.tracks.length > 0,
