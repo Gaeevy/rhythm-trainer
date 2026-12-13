@@ -68,6 +68,7 @@ one updated head does not guarantee that a later hit has rendered.
 | Backing files and generated notes | [backing-file.js](../src/backing-file.js), [backing-midi.js](../src/backing-midi.js), [backing.js](../src/backing.js) |
 | Input timestamps / assessment | [clock.js](../src/clock.js), [assessment.js](../src/assessment.js) |
 | Scores / panel | [analytics.js](../src/analytics.js), [analytics-view.js](../src/analytics-view.js) |
+| Saved session summaries | [practice-session.js](../src/practice-session.js) |
 | Keyboard / MIDI | [input.js](../src/input.js), [midi.js](../src/midi.js), [kit profile](../config/drumkits/mps-850.json) |
 | Saved controls | [practice-settings.js](../src/practice-settings.js) |
 | Lesson validation / notation conversion | [lesson.js](../src/lesson.js), [model.js](../src/notation/model.js), [rhythm.js](../src/notation/rhythm.js) |

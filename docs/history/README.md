@@ -22,9 +22,4 @@ Git and merged PRs retain detailed plans, intermediate reviews and release check
 | 2026-12-06 | [Lanes retirement](2026-12-06-lanes-retirement.md) |
 | 2026-12-08 | [Jazz paradiddle progression](2026-12-08-jazz-paradiddle-progression.md) |
 | 2026-12-12 | [Song folders and lesson titles](2026-12-12-song-folders.md) |
-| 2026-12-13 | [Paradiddle triplets and dynamics](2026-12-13-paradiddle-dynamics.md) |
-| 2026-12-13 | [Jazz Paradiddles curriculum](2026-12-13-jazz-paradiddles-curriculum.md) |
-| 2026-12-13 | [Jazz Paradiddles Stage 03](2026-12-13-jazz-paradiddles-stage-03.md) |
-| 2026-12-13 | [Jazz Paradiddles Stage 04](2026-12-13-jazz-paradiddles-stage-04.md) |
-| 2026-12-13 | [Jazz Paradiddles Stage 05](2026-12-13-jazz-paradiddles-stage-05.md) |
-| 2026-12-13 | [Jazz Paradiddles Stage 06](2026-12-13-jazz-paradiddles-stage-06.md) |
+| 2026-12-13 | [Jazz Paradiddles, MIDI dynamics and session summaries](2026-12-13-jazz-paradiddles-curriculum.md) |

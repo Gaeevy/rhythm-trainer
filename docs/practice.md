@@ -13,8 +13,9 @@ preserves playback. Selecting a lesson resets practice. A failed load leaves
 the previous lesson available.
 Reloading restores the last selected lesson.
 
-Set **BPM** and use **Start loop** or **Space**. Start resets the session. Stop
-freezes results. Changes to lessons, BPM, accompaniment, count-in, timing,
+Set **BPM** and use **Start loop** or **Space**. A successful Start resets the
+session. Stop freezes results and saves the latest scored session for the lesson.
+Changes to lessons, BPM, accompaniment, count-in, timing,
 keys or enabled tracks stop playback. Volume and mute changes preserve it.
 Disabled tracks stay visible and dimmed and are removed from guide sound and
 scoring. When all tracks are disabled, the selected accompaniment still plays.
@@ -64,6 +65,13 @@ the bar closes. **—** means results are still insufficient. Arrows show the
 trend, and hovering gives the change. [Scoring rules](development.md#practice-analytics)
 describe the calculation.
 
+The **Score** card also shows elapsed practice time. The timer starts at
+**0:00** at the start of each session and excludes the count-in. When you
+reopen a lesson, **Last session** shows its saved duration, BPM and scores.
+A failed audio start leaves that result visible. A new session replaces the
+saved result once it ends with a matched hit in a completed, scored bar.
+The browser saves it when playback stops, including when you leave the page.
+
 ### Dynamics
 
 In Jazz paradiddles 01, accent the first stroke of each four-note group and
@@ -87,7 +95,7 @@ and practice targets.
 
 In **Practice settings**, set count-in, on-time tolerance and latency offset.
 A positive offset subtracts time from a hit. Localhost and the live site save
-settings separately. Session results stay in memory until reset.
+settings and last-session summaries separately.
 
 For a real-kit check, compare marker and audio alignment, play simultaneous
 hits over several loops, test reconnecting the kit and adjust latency. Check

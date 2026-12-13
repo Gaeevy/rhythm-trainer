@@ -13,6 +13,8 @@ import { keyboardInstrument, keyboardTransport, instrumentKeyLabel, remapKey, DE
 import { MidiInput } from "./midi.js";
 import { renderMidi, renderMidiActivity } from "./midi-view.js";
 import { loadPracticeSettings, savePracticeSettings } from "./practice-settings.js";
+import { loadLastSession, saveLastSession } from "./practice-session.js";
+import { resultBar } from "./analytics.js";
 import { renderKeyboardBindings } from "./keyboard-view.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { bindSliderKeys } from "./slider-keys.js";
@@ -48,6 +50,7 @@ let loading = true;
 let assessment = null;
 let activeLessonId = null;
 let sessionElapsedSeconds = 0;
+let lastSession = null;
 let summaryValues = [];
 const timingStates = Object.values(TimingStatus);
 const analyticsView = new AnalyticsView(element("analytics"));
@@ -151,23 +154,21 @@ function updateTempoReset() {
 }
 
 function updateSummary() {
-    analyticsView.update(assessment, sessionElapsedSeconds);
-    const seconds = Math.floor(sessionElapsedSeconds);
+    analyticsView.update(assessment, sessionElapsedSeconds, lastSession);
     const loops = assessment ? Math.floor(sessionElapsedSeconds / assessment.loopSeconds) : 0;
     const meanError = assessment?.meanAbsoluteErrorMs;
     const counts = timingStates.map(state => assessment?.counts[state] ?? 0);
-    const values = [...counts, seconds, loops, meanError];
+    const values = [...counts, loops, meanError];
     if (values.every((value, index) => Object.is(value, summaryValues[index]))) return;
     summaryValues = values;
     timingStates.forEach((state, index) => setText(`score-${state}`, counts[index]));
     setText("mean-error", meanError == null ? "—" : `${meanError.toFixed(1)} ms`);
-    setText("session-duration", `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
     setText("session-loops", loops);
     setText("session-loop-label", loops === 1 ? "loop completed" : "loops completed");
 }
 
 function updateAssessment() {
-    if (assessment && playback?.running) {
+    if (assessment && playback?.running && assessment.origin === playback.origin) {
         const now = audioTimeForEvent(audio.context, performance.now());
         sessionElapsedSeconds = Math.max(0, now - assessment.origin);
         for (const result of assessment.advance(now)) showFeedback(result);
@@ -258,8 +259,21 @@ function draw() {
 function stop(message = "Stopped") {
     startRequest++;
     starting = false;
+    const finished = playback?.running && assessment?.origin === playback.origin;
     updateAssessment();
     playback?.stop();
+    const report = analyticsView.report;
+    if (finished && report?.overall.score != null && assessment.hits.some(hit =>
+        hit.expected && resultBar(assessment, hit) < analyticsView.completedBars)) {
+        lastSession = {
+            score: Math.round(report.overall.score),
+            consistency: report.consistency?.score == null ? null : Math.round(report.consistency.score),
+            dynamics: report.dynamics?.score == null ? null : Math.round(report.dynamics.score),
+            durationSeconds: Math.floor(sessionElapsedSeconds),
+            bpm: assessment.bpm,
+        };
+        saveLastSession(browserStorage, activeLessonId, lastSession);
+    }
     if (animation !== null) cancelAnimationFrame(animation);
     animation = null;
     startButton.textContent = "Start loop ▶";
@@ -282,6 +296,7 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
         lesson = nextLesson;
         lessonUrl = url;
         activeLessonId = id;
+        lastSession = loadLastSession(browserStorage, id);
         preferences.lastBundledLessonId = id;
         assessment = null;
         sessionElapsedSeconds = 0;

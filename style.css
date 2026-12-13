@@ -58,6 +58,8 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .analytics-total output { font-size: 56px; font-weight: 600; letter-spacing: -2px; line-height: 1.15; }
 .analytics-consistency output { font-size: 42px; font-weight: 500; letter-spacing: -1.5px; line-height: 1.2; }
 .analytics-consistency[hidden] { display: none; }
+.analytics-session { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.analytics-session time { color: #d2dbbd; font-variant-numeric: tabular-nums; }
 .analytics-trend { min-width: 18px; font-size: 21px; color: #c6d0b6; }
 .analytics-pads { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border); }
 .analytics-pads:empty { display: none; }

@@ -83,6 +83,7 @@
           <div class="analytics-total"><span>Score</span><output aria-label="Overall score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
           <div class="analytics-consistency" hidden><span title="How tightly simultaneous hits land together. Incomplete groups receive zero points.">Consistency</span><output aria-label="Consistency score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
         </div>
+        <p class="analytics-session"><span id="session-duration-label">Session</span> <time id="session-duration" datetime="PT0S">0:00</time></p>
         <div class="analytics-pad analytics-dynamics" hidden><span title="Share of matched MIDI hits within the requested velocity range.">Dynamics</span><output aria-label="Dynamics score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
         <div class="analytics-pads" aria-label="Scores by pad"></div>
       </section>
@@ -95,7 +96,7 @@
         <div><span>Extra</span><output id="score-extra">0</output></div>
         <div><span>Mean absolute error</span><output id="mean-error">—</output></div>
       </div>
-      <p class="session-meta"><output id="session-duration">0:00</output> played · <output id="session-loops">0</output> <span id="session-loop-label">loops completed</span></p>
+      <p class="session-meta"><output id="session-loops">0</output> <span id="session-loop-label">loops completed</span></p>
       </details>
       </aside>
       </div>
