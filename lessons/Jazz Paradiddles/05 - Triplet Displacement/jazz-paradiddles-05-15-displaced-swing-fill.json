@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "title": "05.15 · Displaced Swing Fill",
+  "bpm": 65,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "tom_3", "tick": 1152},
+      {"instrument": "snare", "tick": 1248},
+      {"instrument": "snare", "tick": 1344},
+      {"instrument": "snare", "tick": 1440}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120]
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    },
+    {
+      "instrument": "tom_3",
+      "notes": [1152, 1408],
+      "sticking": "RR",
+      "dynamics": {
+        "accents": [1152, 1408]
+      }
+    },
+    {
+      "instrument": "snare",
+      "notes": [1184, 1216, 1248, 1312, 1344, 1376, 1440, 1472, 1504],
+      "sticking": "LRRRLLLRR",
+      "dynamics": {
+        "unmarked": "ghost"
+      }
+    },
+    {
+      "instrument": "tom_1",
+      "notes": [1280],
+      "sticking": "L",
+      "dynamics": {
+        "accents": [1280]
+      }
+    }
+  ]
+}

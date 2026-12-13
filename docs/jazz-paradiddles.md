@@ -6,7 +6,7 @@ and basic snare comping. Start at Stage 02 if you can already play
 **R L R R · L R L L** as even eighth notes.
 
 In Rhythm Trainer, open **Lesson → Jazz Paradiddles** for the playable
-Stages 02–04. Stages 01, 05 and 06 describe future practice. You can also use the existing
+Stages 02–05. Stages 01 and 06 describe future practice. You can also use the existing
 **Swing: Jazz paradiddles** and **Paradiddle-diddle** series.
 
 ## Practice and assessment
@@ -167,16 +167,56 @@ notes, play simultaneous strokes and vary the snare and bass drum.
 
 ## Stage 05 — Triplet Displacement
 
-Repeat **RLRR LRLL** as eighth-note triplets. Practice continuous strokes
-first, then accent every fourth note. This gives three evenly spaced
-accents over four beats. Add the hi-hat pedal on 2 and 4 and then bass drum
-quarters. Move accents between the snare and toms, change the starting
-triplet slot and carry the pattern across barlines. Use two bars or more
-when needed to loop the whole sticking pattern. The existing
-**Swing: Jazz paradiddles → 02** is an available starting drill.
+Play **RLRR LRLL** as eighth-note triplets over four steady quarter-note
+beats. Accent every fourth triplet slot to hear three evenly spaced
+accents against those four beats. A continuous two-bar loop has 24 strokes,
+which fits three complete repetitions of the eight-note sticking. Keep
+the hands moving through the barline.
 
-Move on when you can feel the quarter notes through the displaced accents
-and return to a regular swing groove on cue.
+| Phase | Accent within each paradiddle | Position in the bar |
+| --- | --- | --- |
+| A | First stroke | Beat 1, middle of 2, last slot of 3 |
+| B | Second stroke | Middle of 1, last slot of 2, beat 4 |
+| C | Third stroke | Last slot of 1, beat 3, middle of 4 |
+| D | Fourth stroke | Beat 2, middle of 3, last slot of 4 |
+
+| Lesson | BPM | Bars | Practice goal |
+| --- | ---: | ---: | --- |
+| 05.01 · Continuous Triplet Paradiddle | 60 | 2 | Keep all 24 strokes even and carry the sticking into bar 2. |
+| 05.02 · Four-note Grouping | 55 | 2 | Play phase A against the steady quarter-note pulse. |
+| 05.03 · Accent Displacement I | 55 | 2 | Play phase B one triplet slot later. |
+| 05.04 · Accent Displacement II | 55 | 2 | Play phase C, the first strokes of the same-hand doubles. |
+| 05.05 · Accent Displacement III | 50 | 2 | Play phase D, the second strokes of the doubles. |
+| 05.06 · Moving Accent Phase | 50 | 4 | Play A, B, C and D in order without resetting the sticking. |
+| 05.07 · Grouping with Hi-hat | 55 | 2 | Play phase A over pedal closures on 2 and 4. |
+| 05.08 · Moving Accents with Hi-hat | 50 | 4 | Keep the pedal steady through the changes from 05.06. |
+| 05.09 · Four-limb Polyrhythm | 50 | 4 | Play A, A, C and D with pedal on 2 and 4 and feathered bass drum quarters. |
+| 05.10 · Paradiddle Inversions | 55 | 8 | Play each sticking for two bars with phase A. Use **RLRR LRLL**, **RLLR LRRL**, **RRLR LLRL**, then **RLRL LRLR**. |
+| 05.11 · Displaced Phrase Entry | 55 | 4 | Start two 16-stroke phrases on the second and third slots of beat 1. Keep the pedal going through the rests. |
+| 05.12 · Melodic Tom Accents | 55 | 4 | Play A, A, C and D. Move right-hand accents to Tom 3, left-hand accents to Tom 1 and keep the snare soft. |
+| 05.13 · Polyrhythmic Comping | 65 | 4 | Play just the A–D accent rhythms on the snare with the left hand over the ride and pedal. |
+| 05.14 · From Rudiment to Comping | 60 | 4 | Play two bars of phase A on the snare, then two bars of the same rhythm as comping over the ride. |
+| 05.15 · Displaced Swing Fill | 65 | 4 | Play three bars of ride and one 12-stroke fill with tom accents. Return to the ride on 1. |
+| 05.16 · Trading Fours | 65 | 8 | Play four bars of swing and four bars of a prescribed solo. Start the solo on the snare, then move the accents to the toms. |
+
+In 05.06 and the other moving-phase lessons, the space between accents
+can change at the barline. Keep the triplets even. In 05.11 and 05.15,
+start the sticking again at the written phrase entry. For 05.13 and the
+swing parts of 05.14 and 05.16, play the unmarked comping strokes at a
+moderate level. Calibrate tom accents and quiet snare notes independently.
+
+Use the five-minute blocks, 5 BPM steps and scoring targets above. Suggested
+tempo ranges are **80–110 BPM** for continuous triplets, **70–90 BPM** for
+displaced accents and orchestration, **65–85 BPM** for moving phases,
+**60–80 BPM** for four-limb coordination, **85–120 BPM** for sparse comping
+and **80–110 BPM** for fills and trading fours. Keep counting or feeling
+the quarter notes as you raise the tempo.
+
+The core path is **05.01 → 05.02 → 05.06 → 05.07 → 05.12 → 05.13 → 05.15**.
+Start Stage 06 once you can keep the pulse through the sticking, accent
+changes, pedal, orchestration and return to swing. Use 05.11 for displaced
+entries and 05.16 for a scored four-bar solo. Inversions and four-limb work
+can continue alongside Stage 06.
 
 ## Stage 06 — Musical Application
 
@@ -197,4 +237,6 @@ you can do that without needing to think about each sticking.
 - [Todd Bishop, Paradiddle-diddle variations, for jazz](https://csd.pdxdrummer.com/2013/07/12/paradiddle-diddle-variations-for-jazz/) for adapting six-note patterns to the kit.
 - [Todd Bishop, Paradiddle-diddle method for uptempo jazz](https://cruiseshipdrummer.com/2012/01/17/paradiddle-diddle-method-for-uptempo-jazz/) for ride and snare coordination and bass drum options.
 - [Brad Schlueter, Jazz Chops for Rock Drummers](https://drummagazine.com/jazz-chops-for-rock-drummers/) for swing coordination and dynamics.
+- [Tim Lake, Triplet Paradiddle Inversions](https://www.onjazzdrumming.com/jazz-drumming/triplet-paradiddle-inversions.html) for four-note stickings over triplets.
+- [Tim Lake, Triplet Groupings](https://www.onjazzdrumming.com/jazz-drumming/jazz-drumming-idea-3.html) for phrasing groups of four across the kit.
 - [Ted Reed, Progressive Steps to Syncopation for the Modern Drummer](https://www.alfred.com/products/progressive-steps-to-syncopation-for-the-modern-drummer-00-17308) for syncopated rhythmic reading.

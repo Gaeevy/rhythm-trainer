@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "title": "05.06 · Moving Accent Phase",
+  "bpm": 50,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "straight",
+    "triplets": [
+      {"instrument": "snare", "tick": 0},
+      {"instrument": "snare", "tick": 96},
+      {"instrument": "snare", "tick": 192},
+      {"instrument": "snare", "tick": 288},
+      {"instrument": "snare", "tick": 384},
+      {"instrument": "snare", "tick": 480},
+      {"instrument": "snare", "tick": 576},
+      {"instrument": "snare", "tick": 672},
+      {"instrument": "snare", "tick": 768},
+      {"instrument": "snare", "tick": 864},
+      {"instrument": "snare", "tick": 960},
+      {"instrument": "snare", "tick": 1056},
+      {"instrument": "snare", "tick": 1152},
+      {"instrument": "snare", "tick": 1248},
+      {"instrument": "snare", "tick": 1344},
+      {"instrument": "snare", "tick": 1440}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608, 640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960, 992, 1024, 1056, 1088, 1120, 1152, 1184, 1216, 1248, 1280, 1312, 1344, 1376, 1408, 1440, 1472, 1504],
+      "sticking": "RLRRLRLLRLRRLRLLRLRRLRLLRLRRLRLLRLRRLRLLRLRRLRLL",
+      "dynamics": {
+        "accents": [0, 128, 256, 416, 544, 672, 832, 960, 1088, 1248, 1376, 1504],
+        "unmarked": "ghost"
+      }
+    }
+  ]
+}

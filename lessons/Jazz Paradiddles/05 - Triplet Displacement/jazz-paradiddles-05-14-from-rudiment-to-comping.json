@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "title": "05.14 · From Rudiment to Comping",
+  "bpm": 60,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 0},
+      {"instrument": "snare", "tick": 96},
+      {"instrument": "snare", "tick": 192},
+      {"instrument": "snare", "tick": 288},
+      {"instrument": "snare", "tick": 384},
+      {"instrument": "snare", "tick": 480},
+      {"instrument": "snare", "tick": 576},
+      {"instrument": "snare", "tick": 672},
+      {"instrument": "snare", "tick": 896},
+      {"instrument": "snare", "tick": 1280}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    },
+    {
+      "instrument": "snare",
+      "notes": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608, 640, 672, 704, 736, 768, 896, 1024, 1152, 1280, 1408],
+      "sticking": "RLRRLRLLRLRRLRLLRLRRLRLLLLLLLL",
+      "dynamics": {
+        "accents": [0, 128, 256, 384, 512, 640],
+        "ghosts": [32, 64, 96, 160, 192, 224, 288, 320, 352, 416, 448, 480, 544, 576, 608, 672, 704, 736]
+      }
+    },
+    {
+      "instrument": "ride",
+      "notes": [768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1344, 1440, 1504]
+    }
+  ]
+}

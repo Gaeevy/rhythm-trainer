@@ -441,6 +441,16 @@ export async function notationCoverageFlow(browser, url) {
                     assert.equal(await page.locator("#notation-score .vf-tuplet").count(), 4, id);
                     assert.equal(await page.locator("#notation-score .vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").count(), 0, id);
                 }
+                if (id === "jazz-paradiddles-05-11-displaced-phrase-entry") {
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), [4, 2, 4, 2][bar]);
+                    const firstNote = [32, 384, 832, 1152][bar];
+                    assert.equal(await page.locator('#notation-score [data-instrument="snare"]').first().getAttribute("data-note-id"),
+                        "snare:" + firstNote);
+                }
+                if (id === "jazz-paradiddles-05-16-trading-fours" && bar >= 4) {
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), 4);
+                    assert.equal(await page.locator('#notation-score [data-instrument="ride"]').count(), 0);
+                }
                 if (hands.length) {
                     const rows = await page.locator("#notation-score svg").evaluate(svg => {
                         const groups = [...svg.querySelectorAll(".vf-tuplet")];

@@ -26,3 +26,4 @@ Git and merged PRs retain detailed plans, intermediate reviews and release check
 | 2026-12-13 | [Jazz Paradiddles curriculum](2026-12-13-jazz-paradiddles-curriculum.md) |
 | 2026-12-13 | [Jazz Paradiddles Stage 03](2026-12-13-jazz-paradiddles-stage-03.md) |
 | 2026-12-13 | [Jazz Paradiddles Stage 04](2026-12-13-jazz-paradiddles-stage-04.md) |
+| 2026-12-13 | [Jazz Paradiddles Stage 05](2026-12-13-jazz-paradiddles-stage-05.md) |

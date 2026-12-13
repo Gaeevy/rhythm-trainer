@@ -319,3 +319,122 @@ test("quiet comping, simultaneous pads and the eight-bar return score independen
     }
     assert.equal(hit(eightBars, "snare", 8 * TICKS_PER_BAR + 64, 70).status, "extra");
 });
+
+const displacementEntries = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles/05 - Triplet Displacement");
+
+test("all 16 Stage 05 lessons preserve global sticking, phases, phrase starts and orchestration", async () => {
+    const regular = "RLRRLRLL";
+    const inverted = [regular, "RLLRLRRL", "RRLRLLRL", "RLRLLRLR"];
+    const phaseTicks = [[0, 128, 256], [32, 160, 288], [64, 192, 320], [96, 224, 352]];
+    const bpms = [60, 55, 55, 55, 50, 50, 55, 50, 50, 55, 55, 55, 65, 60, 65, 65];
+    const lengths = [2, 2, 2, 2, 2, 4, 2, 4, 4, 8, 4, 4, 4, 4, 4, 8];
+    const phases = [[], [0, 0], [1, 1], [2, 2], [3, 3], [0, 1, 2, 3], [0, 0], [0, 1, 2, 3],
+        [0, 0, 2, 3], Array(8).fill(0), [], [0, 0, 2, 3], [], [0, 0], [0], [0, 0, 2, 3]];
+    const tripletTicks = [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352];
+    const swingComping = { 13: phaseTicks, 14: [phaseTicks[0], phaseTicks[0]], 15: [[], [], []],
+        16: [[], [64, 256], [128, 352], [64, 192]] };
+    assert.equal(displacementEntries.length, 16);
+    assert.equal(new Set(BUNDLED_LESSONS.map(lesson => lesson.id)).size, BUNDLED_LESSONS.length);
+    for (const [index, entry] of displacementEntries.entries()) {
+        const number = index + 1;
+        const id = "05." + String(number).padStart(2, "0");
+        assert.ok(entry.title.startsWith(id + " · "));
+        assert.deepEqual(neighboringLessons(entry), { previous: displacementEntries[index - 1], next: displacementEntries[index + 1] });
+        const lesson = await readLesson(entry);
+        assert.equal(lesson.bpm, bpms[index], id);
+        assert.equal(lesson.bars, lengths[index], id);
+        assert.equal(lesson.notation.feel, number >= 13 ? "swing" : "straight", id);
+        const notation = lessonNotation(lesson);
+        const tracks = new Map(lesson.tracks.map(track => [track.instrument, track]));
+        const hands = lesson.tracks.filter(track => track.sticking).flatMap(track => track.notes.map((tick, noteIndex) =>
+            ({ tick, hand: track.sticking[noteIndex], instrument: track.instrument, dynamic: noteDynamic(track.dynamics, tick) })));
+        hands.sort((a, b) => a.tick - b.tick);
+        assert.equal(new Set(hands.map(note => note.tick)).size, hands.length, id);
+        const allAccents = hands.filter(note => note.dynamic === "accent").map(note => note.tick);
+        if ([2, 3, 4, 5, 7].includes(number)) {
+            const wrapped = [...allAccents, allAccents[0] + lesson.bars * TICKS_PER_BAR];
+            assert.ok(wrapped.slice(1).every((tick, i) => tick - wrapped[i] === 128), id);
+        }
+        if ([6, 8].includes(number)) {
+            assert.deepEqual(allAccents, [0, 128, 256, 416, 544, 672, 832, 960, 1088, 1248, 1376, 1504], id);
+        }
+        if (number === 11) {
+            assert.equal(hands.length, 32);
+            assert.deepEqual([hands[0].tick, hands[15].tick, hands[16].tick, hands[31].tick], [32, 512, 832, 1312]);
+            assert.deepEqual(allAccents, [32, 160, 288, 416, 832, 960, 1088, 1216]);
+        }
+        for (const bar of notation.bars) {
+            const start = bar.index * TICKS_PER_BAR;
+            const end = start + TICKS_PER_BAR;
+            const relative = instrument => (tracks.get(instrument)?.notes ?? [])
+                .filter(tick => tick >= start && tick < end).map(tick => tick - start);
+            const played = hands.filter(note => note.tick >= start && note.tick < end);
+            const swingBar = number === 14 ? swingComping[number][bar.index - 2] : swingComping[number]?.[bar.index];
+            const phraseStarts = [32, 832];
+            const entryTicks = tripletTicks.filter(tick => phraseStarts.some(entryTick =>
+                start + tick >= entryTick && start + tick < entryTick + 512));
+            const expected = swingBar ?? (number === 11 ? entryTicks : tripletTicks);
+            assert.deepEqual(played.map(note => note.tick - start), expected, id);
+            assert.deepEqual(relative("ride"), swingBar ? ride : [], id);
+            const withPedal = number >= 7 && number !== 10;
+            assert.deepEqual(relative("hi_hat_pedal"), withPedal ? pedal : [], id);
+            assert.deepEqual(relative("kick"), number === 9 ? quarterNotes : [], id);
+            assert.ok((tracks.get("kick")?.notes ?? []).every(tick => noteDynamic(tracks.get("kick").dynamics, tick) === "ghost"), id);
+            assert.ok(!tracks.has("hi_hat_closed") && !tracks.has("hi_hat_open"), id);
+            for (const note of played) {
+                const relativeTick = note.tick - start;
+                const origin = number === 11 ? (note.tick < 768 ? 32 : 832)
+                    : number === 15 ? 1152 : number === 16 ? 1536 : 0;
+                const pattern = number === 10 ? inverted[Math.floor(bar.index / 2)] : regular;
+                const handIndex = (note.tick - origin) / 32;
+                const accentedBar = !swingBar && number !== 1;
+                const phase = number === 11 ? 0 : phases[index][number === 15 ? 0 : number === 16 ? bar.index - 4 : bar.index];
+                const accent = accentedBar && handIndex % 4 === phase;
+                const expectedHand = swingBar ? "L" : pattern[handIndex % 8];
+                const tom = accent && (number === 12 || number === 15 || (number === 16 && bar.index >= 5));
+                assert.equal(note.hand, expectedHand, id);
+                assert.equal(note.instrument, tom ? (expectedHand === "R" ? "tom_3" : "tom_1") : "snare", id);
+                assert.equal(note.dynamic, accent ? "accent" : accentedBar ? "ghost" : undefined, id + " " + relativeTick);
+            }
+            const written = bar.voices.flatMap(voice => voice.notes);
+            for (const note of written) {
+                const handNote = note.refs.find(ref => ref.sticking);
+                if (handNote && (!swingBar || handNote.performanceTick % TICKS_PER_BEAT === 32)) assert.ok(note.triplet, id);
+            }
+            if (number === 11) {
+                const rests = written.filter(note => note.triplet && note.rest && !note.hidden);
+                assert.deepEqual(rests.map(note => note.writtenTick - start), [[0], [160], [0, 32], []][bar.index], id);
+            }
+        }
+        const events = lessonEvents(lesson, lesson.bpm, [], false);
+        assert.deepEqual(events.map(event => [event.offset, event.instrument, event.dynamic]).sort(), lesson.tracks.flatMap(track =>
+            track.notes.map(tick => [ticksToSeconds(tick, lesson.bpm), track.instrument, noteDynamic(track.dynamics, tick)])).sort(), id);
+    }
+});
+
+test("displaced rests, tom dynamics and the Trading Fours return use exact assessment ticks", async () => {
+    const entry = new Assessment(await readLesson(displacementEntries[10]), { origin: 1 });
+    const trading = new Assessment(await readLesson(displacementEntries[15]), { origin: 1 });
+    const hit = (assessment, instrument, tick, velocity) => {
+        const audioTime = assessment.origin + ticksToSeconds(tick, assessment.bpm);
+        return assessment.recordHit({ instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi", velocity });
+    };
+    for (const [tick, status, dynamic] of [
+        [0, "extra", undefined], [32, "on_time", "on_target"], [64, "on_time", "too_loud"],
+        [512, "on_time", "too_loud"], [544, "extra", undefined], [800, "extra", undefined], [832, "on_time", "on_target"],
+    ]) {
+        const result = hit(entry, "snare", tick, 90);
+        assert.equal(result.status, status);
+        assert.equal(result.dynamicsStatus, dynamic);
+    }
+    for (const [instrument, tick, iteration, dynamic] of [
+        ["ride", 1504, 0, undefined], ["snare", 1536, 0, "on_target"], ["tom_1", 1920, 0, "on_target"],
+        ["tom_1", 3040, 0, "on_target"], ["ride", 3072, 1, undefined],
+    ]) {
+        const result = hit(trading, instrument, tick, 90);
+        assert.equal(result.status, "on_time");
+        assert.equal(result.expected.iteration, iteration);
+        assert.equal(result.expected.tick, tick % (8 * TICKS_PER_BAR));
+        assert.equal(result.dynamicsStatus, dynamic);
+    }
+});
