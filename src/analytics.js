@@ -9,6 +9,7 @@ export const HALF_LIFE_BARS = 8;
 export const TREND_BARS = 8;
 export const TREND_POINTS = 3;
 const CONSISTENCY_WEIGHT = 0.3;
+const DYNAMICS_WEIGHT = 0.2;
 
 /** Conservative lesson-wide delay for notes whose late windows cross a bar end. */
 export function barClosingDelay(assessment) {
@@ -78,9 +79,12 @@ function summarize(bars, instruments, hasConsistency) {
         opportunities: sum.opportunities + sample.opportunities,
     }), emptySample()));
     const consistency = hasConsistency ? weightedScore(bars, bar => bar.consistency) : null;
-    const overall = padScore === null || (hasConsistency && consistency === null) ? null
+    const dynamics = weightedScore(bars, bar => bar.dynamics);
+    const timingScore = padScore === null || (hasConsistency && consistency === null) ? null
         : hasConsistency ? (1 - CONSISTENCY_WEIGHT) * padScore + CONSISTENCY_WEIGHT * consistency : padScore;
-    return { pads, consistency, overall };
+    const overall = timingScore === null || dynamics === null ? timingScore
+        : (1 - DYNAMICS_WEIGHT) * timingScore + DYNAMICS_WEIGHT * dynamics;
+    return { pads, consistency, dynamics, overall };
 }
 
 /** Read one finalized assessment snapshot. Never match, advance or mutate it.
@@ -104,7 +108,7 @@ export function scorePractice(assessment, completedBars) {
     const hasConsistency = [...groups.values()].some(members => members.length > 1);
     const bars = Array.from({ length: completedBars }, (_, absoluteBar) => ({
         absoluteBar, pads: Object.fromEntries(instruments.map(instrument => [instrument, emptySample()])),
-        consistency: emptySample(),
+        consistency: emptySample(), dynamics: emptySample(),
     }));
     for (const bar of bars) {
         const iteration = Math.floor(bar.absoluteBar / barsPerLoop);
@@ -119,6 +123,10 @@ export function scorePractice(assessment, completedBars) {
                 const sample = bar.pads[instrument];
                 sample.opportunities++;
                 if (error !== null) sample.quality += gaussianQuality(error, TIMING_WIDTH_MS);
+                if (result.dynamicsStatus) {
+                    bar.dynamics.opportunities++;
+                    if (result.dynamicsStatus === "on_target") bar.dynamics.quality++;
+                }
                 errors.push(error);
             }
             if (members.length > 1) {
@@ -141,9 +149,11 @@ export function scorePractice(assessment, completedBars) {
     const current = summarize(bars, instruments, hasConsistency);
     const reference = summarize(bars.slice(0, Math.max(0, completedBars - TREND_BARS)), instruments, hasConsistency);
     return {
-        overall: scoreTrend(current.overall, reference.overall, completedBars),
+        overall: scoreTrend(current.overall, current.dynamics !== null && reference.dynamics === null
+            ? null : reference.overall, completedBars),
         pads: instruments.map(instrument => ({ instrument,
             ...scoreTrend(current.pads[instrument], reference.pads[instrument], completedBars) })),
         consistency: hasConsistency ? scoreTrend(current.consistency, reference.consistency, completedBars) : null,
+        dynamics: current.dynamics === null ? null : scoreTrend(current.dynamics, reference.dynamics, completedBars),
     };
 }

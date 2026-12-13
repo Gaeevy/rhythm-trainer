@@ -18,7 +18,6 @@ and tempo. Renaming changes its ID.
 
 Songs and exercises use the same schema. Save any [MIDI clip](#backing-track)
 beside its lesson JSON. Run the [checks](development.md#checks) and try the lesson.
-Accents and ghost notes use ordinary hit sound and scoring.
 
 ## JSON schema
 
@@ -56,6 +55,23 @@ Version 2 snare, tom and crash tracks can include a `sticking` string. Write one
 `L` or `R` per note in track order, for example
 `{"instrument": "snare", "notes": [0, 32, 64], "sticking": "LLR"}`.
 Omit the field for a track without hand labels.
+
+### Dynamics
+
+Version 2 tracks can opt into dynamics with a `dynamics` object.
+`accents` and `ghosts` list performance ticks of notes on that track. A tick
+can appear in only one list. An unmarked note accepts any velocity by default.
+
+```json
+{"instrument": "snare", "notes": [0, 64, 96, 160], "sticking": "RLRR",
+ "dynamics": {"accents": [0], "unmarked": "ghost"}}
+```
+
+Use `"unmarked": "ghost"` when all other notes on the track should be quiet,
+as in Jazz paradiddles 01. The score prints accent marks and gives one
+instruction for the unmarked notes. Use an explicit `ghosts` list for isolated
+ghost notes. The score prints parentheses around those noteheads. Both options
+work in straight and swing lessons. See [Dynamics in practice](practice.md#dynamics).
 
 ## Backing track
 
@@ -117,6 +133,6 @@ for sixteenth triplets with rests.
 The [layout rules](notation.md#notation-layout) define voices, durations and grid
 fallbacks. If a valid rhythm cannot render, playback and scoring remain available.
 
-General ties/dotted durations, arbitrary tuplets/meters, custom voices, dynamics,
+General ties/dotted durations, arbitrary tuplets/meters, custom voices,
 separately scored rims/bells/edges, variable swing, editing and printing are
 outside the supported format.

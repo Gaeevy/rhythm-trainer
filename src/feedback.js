@@ -14,5 +14,7 @@ export function feedbackText(result) {
     const error = Number(result.errorMs.toFixed(1));
     const magnitude = Math.abs(error).toFixed(1);
     const signedError = error === 0 ? magnitude : error > 0 ? `+${magnitude}` : `−${magnitude}`;
-    return `${symbol} ${label} ${signedError} ms`;
+    const dynamicsLabel = { on_target: "Dynamics on target", too_loud: "Too loud", too_soft: "Too soft" }[result.dynamicsStatus];
+    const dynamics = dynamicsLabel ? ` · ${dynamicsLabel} (velocity ${result.velocity})` : "";
+    return `${symbol} ${label} ${signedError} ms${dynamics}`;
 }

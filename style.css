@@ -65,6 +65,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .analytics-pad > span:first-child { color: var(--muted); }
 .analytics-pad output { font-size: 27px; font-weight: 500; letter-spacing: -.7px; }
 .analytics-pad .analytics-trend { font-size: 17px; }
+.analytics-dynamics { margin-top: 10px; }
+.analytics-dynamics[hidden] { display: none; }
+.notation-dynamics-hint { margin: 0 16px 6px; font-size: 12px; }
 .session-summary span { color: var(--muted); font-size: 10px; }
 .session-summary output { font-size: 22px; font-weight: 500; }
 .session-meta { margin: 0; padding: 0 26px 17px; background: #202c23; font-size: 10px; color: var(--muted); }
@@ -72,6 +75,7 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .timing-controls { display: flex; align-items: center; gap: 22px; padding: 12px 0; }
 .timing-controls label { display: flex; flex-direction: column; gap: 8px; font-size: 10px; color: var(--muted); }
 .timing-controls input { width: 100%; max-width: 130px; }
+.dynamics-settings summary { cursor: pointer; font-size: 12px; }
 
 #status { color: #d3dcae; }
 #status[data-error="true"] { color: #ffc0b0; }

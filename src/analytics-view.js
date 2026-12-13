@@ -27,7 +27,7 @@ export class AnalyticsView {
         this.dirty = false;
     }
 
-    setInstruments(instruments) {
+    setInstruments(instruments, { hasDynamics = false } = {}) {
         this.rows.clear();
         for (const instrument of instruments) {
             const row = document.createElement("div");
@@ -44,6 +44,7 @@ export class AnalyticsView {
             showScore(row, null);
         }
         this.host.querySelector(".analytics-pads").replaceChildren(...this.rows.values());
+        this.host.querySelector(".analytics-dynamics").hidden = !hasDynamics;
         this.completedBars = null;
     }
 
@@ -71,6 +72,7 @@ export class AnalyticsView {
         const consistency = this.host.querySelector(".analytics-consistency");
         consistency.hidden = !report?.consistency;
         showScore(consistency, report?.consistency);
+        showScore(this.host.querySelector(".analytics-dynamics"), report?.dynamics);
         for (const [instrument, row] of this.rows) showScore(row, report?.pads.find(pad => pad.instrument === instrument));
         this.host.dataset.completedBars = String(completedBars);
     }

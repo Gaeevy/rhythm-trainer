@@ -1,5 +1,6 @@
 import { TICKS_PER_BEAT, BEATS_PER_BAR, TICKS_PER_EIGHTH } from "../music-time.js";
 import { validateLesson } from "../lesson.js";
+import { noteDynamic } from "../dynamics.js";
 import { DRUM_KEY, VOICE } from "./drum-key.js";
 import { applyEngravingRules, joinComplementaryTriplets } from "./engraving-rules.js";
 import { compactRests, NotationError, writeBeat } from "./rhythm.js";
@@ -9,10 +10,12 @@ export { NotationError };
 function prepareNotation(lesson) {
     let noteCount = 0;
     const tracks = new Map();
-    for (const { instrument, notes, sticking } of lesson.tracks) {
+    for (const { instrument, notes, sticking, dynamics } of lesson.tracks) {
         const staff = DRUM_KEY[instrument];
         const refs = notes.map((performanceTick, noteIndex) => ({
             instrument, performanceTick, noteIndex, sticking: sticking?.[noteIndex],
+            dynamicMark: noteDynamic(dynamics, performanceTick) === "accent" ? "accent"
+                : dynamics?.ghosts?.includes(performanceTick) ? "ghost" : undefined,
             id: `${instrument}:${performanceTick}`, key: staff.key,
         }));
         tracks.set(instrument, { staff, refs, hints: [] });

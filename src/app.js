@@ -17,6 +17,7 @@ import { renderKeyboardBindings } from "./keyboard-view.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { bindSliderKeys } from "./slider-keys.js";
 import { AnalyticsView } from "./analytics-view.js";
+import { validDynamicsThresholds } from "./dynamics.js";
 
 const element = id => document.getElementById(id);
 const lessonSelect = element("lesson");
@@ -27,6 +28,10 @@ const countInInput = element("count-in");
 const accompanimentInput = element("accompaniment");
 const toleranceInput = element("tolerance");
 const latencyInput = element("latency-offset");
+const dynamicsInputs = {
+    ghostMaxVelocity: element("ghost-max-velocity"),
+    accentMinVelocity: element("accent-min-velocity"),
+};
 const status = element("status");
 const position = element("position");
 let lesson;
@@ -180,8 +185,15 @@ function updateAccompaniment() {
 }
 
 function updateAnalyticsInstruments() {
-    analyticsView.setInstruments(lesson.tracks.map(track => track.instrument)
-        .filter(instrument => !preferences.disabledInstruments.includes(instrument)));
+    const tracks = lesson.tracks.filter(track => !preferences.disabledInstruments.includes(track.instrument));
+    const hasDynamics = tracks.some(({ notes, dynamics }) => notes.length
+        && (dynamics?.unmarked || dynamics?.accents?.length || dynamics?.ghosts?.length));
+    analyticsView.setInstruments(tracks.map(track => track.instrument), { hasDynamics });
+    const quietTracks = tracks.filter(track => track.notes.length && track.dynamics?.unmarked === "ghost")
+        .map(track => INSTRUMENTS[track.instrument].label);
+    const hint = element("notation-dynamics-hint");
+    hint.hidden = quietTracks.length === 0;
+    hint.textContent = quietTracks.length ? `Play unmarked notes softly (${quietTracks.join(", ")}).` : "";
 }
 
 function toggleTrack(instrument) {
@@ -294,9 +306,12 @@ startButton.addEventListener("click", async () => {
         return;
     }
     if (loading || !lesson) return;
-    const invalidSetting = [toleranceInput, latencyInput].find(input => !input.validity.valid);
+    const invalidSetting = [toleranceInput, latencyInput, ...Object.values(dynamicsInputs)]
+        .find(input => !input.validity.valid);
     if (invalidSetting) {
         element("practice-panel").open = true;
+        const group = invalidSetting.closest(".dynamics-settings");
+        if (group) group.open = true;
         invalidSetting.reportValidity();
         showStatus("Check the highlighted practice setting before starting", true);
         return;
@@ -312,7 +327,7 @@ startButton.addEventListener("click", async () => {
             audio = new DrumAudio(context);
             playback = new Playback({
                 clock: () => context.currentTime,
-                schedule: (instrument, time, accent) => audio.schedule(instrument, time, accent),
+                schedule: (instrument, time, accent, dynamic) => audio.schedule(instrument, time, accent, dynamic),
                 scheduleBacking: (event, time) => audio.scheduleBacking(event, time),
                 cancel: () => audio.stop(),
             });
@@ -349,6 +364,9 @@ startButton.addEventListener("click", async () => {
             toleranceMs: Number(toleranceInput.value),
             latencyOffsetMs: Number(latencyInput.value),
             disabledInstruments: preferences.disabledInstruments,
+            dynamicsThresholds: {
+                ghostMaxVelocity: preferences.ghostMaxVelocity, accentMinVelocity: preferences.accentMinVelocity,
+            },
         });
         sessionElapsedSeconds = 0;
         element("notation-panel").focus({ preventScroll: true });
@@ -407,6 +425,21 @@ for (const [input, setting] of [[toleranceInput, "toleranceMs"], [latencyInput, 
         }
     });
 }
+for (const input of Object.values(dynamicsInputs)) {
+    input.addEventListener("input", () => {
+        stop("Dynamics thresholds changed · Press Start to restart");
+        for (const field of Object.values(dynamicsInputs)) field.setCustomValidity("");
+        if (Object.values(dynamicsInputs).some(field => !field.validity.valid)) return;
+        const thresholds = Object.fromEntries(Object.entries(dynamicsInputs)
+            .map(([setting, field]) => [setting, Number(field.value)]));
+        if (!validDynamicsThresholds(thresholds)) {
+            input.setCustomValidity("Ghost note maximum must be below accent minimum.");
+            return;
+        }
+        Object.assign(preferences, thresholds);
+        persistPractice();
+    });
+}
 document.addEventListener("keydown", event => {
     if (keyboardTransport(event)) {
         event.preventDefault();
@@ -444,6 +477,7 @@ countInInput.checked = preferences.countIn;
 updateAccompaniment();
 toleranceInput.value = preferences.toleranceMs;
 latencyInput.value = preferences.latencyOffsetMs;
+for (const [setting, input] of Object.entries(dynamicsInputs)) input.value = preferences[setting];
 for (const bus of Object.keys(VOLUME_MAX)) {
     element(`${bus}-volume`).value = positionFromVolume(preferences[`${bus}Volume`], VOLUME_MAX[bus]);
     updateMuteButton(bus, preferences[`${bus}Muted`]);

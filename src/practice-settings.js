@@ -3,6 +3,7 @@ import { MIN_BPM, MAX_BPM } from "./tempo.js";
 import { DEFAULT_KEY_BINDINGS, KEY_CODES } from "./input.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { bundledLesson, defaultLessonId } from "./lesson-catalog.js";
+import { DEFAULT_DYNAMICS, validDynamicsThresholds } from "./dynamics.js";
 
 export const PRACTICE_SETTINGS_KEY = "rhythm-trainer.practice.v1";
 const BACKING_DEFAULTS = { accompaniment: "metronome", backingVolume: 55, backingMuted: false };
@@ -12,6 +13,7 @@ export function defaultPracticeSettings() {
         version: 1, countIn: true, toleranceMs: 30, latencyOffsetMs: 0,
         guideVolume: 55, guideMuted: false, metronomeVolume: 35, metronomeMuted: false,
         ...BACKING_DEFAULTS,
+        ...DEFAULT_DYNAMICS,
         keyBindings: { ...DEFAULT_KEY_BINDINGS }, tempos: {}, disabledInstruments: [],
         lastBundledLessonId: defaultLessonId,
     };
@@ -28,7 +30,7 @@ export function validPracticeSettings(settings) {
         || !inRange(settings.toleranceMs, 0, 150) || !inRange(settings.latencyOffsetMs, -500, 500)
         || !inRange(settings.guideVolume, 0, VOLUME_MAX.guide) || !inRange(settings.metronomeVolume, 0, VOLUME_MAX.metronome)
         || !inRange(settings.backingVolume, 0, VOLUME_MAX.backing)
-        || !bundledLesson(settings.lastBundledLessonId)) return false;
+        || !bundledLesson(settings.lastBundledLessonId) || !validDynamicsThresholds(settings)) return false;
     if (!Array.isArray(settings.disabledInstruments)
         || settings.disabledInstruments.some(instrument => !Object.hasOwn(INSTRUMENTS, instrument))
         || new Set(settings.disabledInstruments).size !== settings.disabledInstruments.length) return false;
@@ -51,6 +53,7 @@ export function loadPracticeSettings(storage) {
         if (settings?.version === 1) {
             delete settings.view;
             for (const [key, value] of Object.entries(BACKING_DEFAULTS)) settings[key] ??= value;
+            for (const [key, value] of Object.entries(DEFAULT_DYNAMICS)) settings[key] ??= value;
             delete settings.masterVolume;
             delete settings.masterMuted;
             if (settings.tempos && typeof settings.tempos === "object" && !Array.isArray(settings.tempos)) {

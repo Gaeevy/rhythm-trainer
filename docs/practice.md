@@ -64,6 +64,20 @@ the bar closes. **—** means results are still insufficient. Arrows show the
 trend, and hovering gives the change. [Scoring rules](development.md#practice-analytics)
 describe the calculation.
 
+### Dynamics
+
+In Jazz paradiddles 01, accent the first stroke of each four-note group and
+play the other snare strokes softly. The guide drums demonstrate the contrast.
+Jazz paradiddles 02 practices the same sticking in continuous triplets.
+
+The **Dynamics** score shows how often matched MIDI hits meet the requested
+velocity. Hover a played note for its timing and dynamics feedback.
+Keyboard hits contribute timing only.
+Under **Practice settings → Dynamics thresholds**, start with ghost notes up
+to **45** and accents from **75**. Try quiet strokes and comfortable accents
+while watching velocity in **MIDI setup**, then adjust the thresholds for your
+kit. Both limits are inclusive. Changes stop the loop and apply on the next Start.
+
 ## Timing and saved settings
 
 In **Practice settings**, set count-in, on-time tolerance and latency offset.

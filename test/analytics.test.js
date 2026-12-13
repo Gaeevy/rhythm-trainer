@@ -21,6 +21,29 @@ function finish(assessment, bars) {
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} ≈ ${expected}`);
 const pad = (report, instrument = "snare") => report.pads.find(entry => entry.instrument === instrument);
 
+test("dynamics scores matched MIDI targets independently of timing and consistency", () => {
+    const assessment = new Assessment({
+        version: 2, title: "Dynamics", bpm: 60, bars: 1, time_signature: [4, 4], notation: { feel: "straight" },
+        tracks: [
+            { instrument: "snare", notes: [0, 96, 192, 288], dynamics: { accents: [0], ghosts: [96, 192] } },
+            { instrument: "kick", notes: [0] },
+        ],
+    }, { origin: 10, dynamicsThresholds: { ghostMaxVelocity: 40, accentMinVelocity: 80 } });
+    const midi = (audioTime, velocity) => assessment.recordHit({
+        instrument: "snare", source: "midi", velocity, audioTime, originalTimeStamp: audioTime * 1000,
+    });
+    assert.equal(midi(10, 79).dynamicsStatus, "too_soft");
+    assert.equal(midi(10, 100).dynamicsStatus, undefined);
+    assert.equal(midi(11, 40).dynamicsStatus, "on_target");
+    assert.equal(hit(assessment, "snare", 192).dynamicsStatus, undefined);
+    assert.equal(midi(13, 127).dynamicsStatus, undefined);
+    hit(assessment, "kick", 0);
+    const report = finish(assessment, 1);
+    assert.equal(report.consistency.score, 100);
+    assert.equal(report.dynamics.score, 50);
+    close(report.overall.score, 0.8 * (0.7 * (500 / 6) + 0.3 * 100) + 0.2 * 50);
+});
+
 test("Gaussian quality is symmetric, smooth inside the on-time band, and matches reviewed examples", () => {
     assert.equal(gaussianQuality(0, TIMING_WIDTH_MS), 1);
     for (const [error, points] of [[20, 92], [30, 84], [60, 49], [100, 14], [150, 1]]) {

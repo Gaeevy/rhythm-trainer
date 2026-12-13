@@ -66,17 +66,18 @@ export class DrumAudio {
         for (const voice of this.openHiHats) this.chokeVoice(voice, time);
     }
 
-    sampleVoice(instrument, time) {
+    sampleVoice(instrument, time, dynamic) {
         const sample = DRUM_SAMPLES[instrument];
         const buffer = sample && this.samples.get(sample.file);
         if (!buffer) throw new Error(`Recording unavailable for ${instrument}. Press Start to retry loading drum sounds.`);
         const source = this.context.createBufferSource();
         source.buffer = buffer;
         const gain = this.context.createGain();
-        gain.gain.setValueAtTime(sample.gain, time);
+        const volume = sample.gain * (dynamic === "ghost" ? 0.32 : dynamic === "accent" ? 1.15 : 1);
+        gain.gain.setValueAtTime(volume, time);
         source.connect(gain);
         gain.connect(this.guide);
-        const voice = { source, gain, start: time, end: time + buffer.duration, volume: sample.gain };
+        const voice = { source, gain, start: time, end: time + buffer.duration, volume };
         this.sources.add(source);
         source.onended = () => {
             this.sources.delete(source);
@@ -98,10 +99,10 @@ export class DrumAudio {
         gain.setTargetAtTime(muted ? 0 : volume, this.context.currentTime, 0.008);
     }
 
-    schedule(instrument, time, accent = false) {
+    schedule(instrument, time, accent = false, dynamic) {
         if (instrument !== "metronome") {
             if (["hi_hat_closed", "hi_hat_pedal"].includes(instrument)) this.chokeHiHat(time);
-            this.sampleVoice(instrument, time);
+            this.sampleVoice(instrument, time, dynamic);
             return;
         }
         // Preserve the original click's oscillator, frequency, envelope and timing.

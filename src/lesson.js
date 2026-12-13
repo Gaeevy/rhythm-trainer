@@ -61,7 +61,7 @@ export function validateLesson(lesson) {
     let noteCount = 0;
     for (const [index, track] of lesson.tracks.entries()) {
         const path = `lesson.tracks[${index}]`;
-        validateFields(track, ["instrument", "notes"], path, lesson.version === 2 ? ["sticking"] : []);
+        validateFields(track, ["instrument", "notes"], path, lesson.version === 2 ? ["sticking", "dynamics"] : []);
         requireCondition(
             SUPPORTED_INSTRUMENTS.includes(track.instrument),
             `${path}.instrument`, `must be one of ${SUPPORTED_INSTRUMENTS.join(", ")}`,
@@ -88,6 +88,25 @@ export function validateLesson(lesson) {
             requireCondition(tick > previousTick, notePath, "must be sorted and unique");
             previousTick = tick;
             noteCount++;
+        }
+        if (Object.hasOwn(track, "dynamics")) {
+            const dynamics = track.dynamics;
+            const dynamicsPath = `${path}.dynamics`;
+            validateFields(dynamics, [], dynamicsPath, ["accents", "ghosts", "unmarked"]);
+            if (Object.hasOwn(dynamics, "unmarked")) {
+                requireCondition(dynamics.unmarked === "ghost", `${dynamicsPath}.unmarked`, 'must be "ghost"');
+            }
+            const marked = new Set();
+            for (const kind of ["accents", "ghosts"]) {
+                if (!Object.hasOwn(dynamics, kind)) continue;
+                const ticks = dynamics[kind];
+                requireCondition(Array.isArray(ticks), `${dynamicsPath}.${kind}`, "must be an array of note ticks");
+                for (const [index, tick] of ticks.entries()) {
+                    requireCondition(track.notes.includes(tick) && !marked.has(tick),
+                        `${dynamicsPath}.${kind}[${index}]`, "must reference an unmarked note on this track");
+                    marked.add(tick);
+                }
+            }
         }
     }
     requireCondition(noteCount > 0, "lesson.tracks", "must contain at least one note across all tracks");

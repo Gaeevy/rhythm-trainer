@@ -167,3 +167,77 @@ export async function analyticsFlow(browser, url) {
         console.log(`PASS 70/30 overall, pad/consistency trends, group coverage/correction, no-group fallback, native bars, frame gating and reset: ${new URL(url).pathname}`);
     } finally { await context.close(); }
 }
+
+export async function dynamicsFlow(browser, url) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    await mockMidi(context, { ports: ["kit"] });
+    await mockFixtureLessons(context);
+    await context.route("**/lessons/basic-straight.json", route => route.fulfill({ json: {
+        version: 2, title: "Explicit ghost note", bpm: 72, bars: 1, time_signature: [4, 4], notation: { feel: "straight" },
+        tracks: [{ instrument: "snare", notes: [0, 48, 96], dynamics: { ghosts: [48], accents: [96] } }],
+    } }));
+    try {
+        const page = await context.newPage();
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await page.goto(url);
+        await ready(page);
+        await selectLesson(page, "jazz-paradiddle-01");
+        await waitForLesson(page, "jazz-paradiddle-01");
+        const bar = page.locator('[data-absolute-bar="0"] svg');
+        await bar.waitFor();
+        const glyphCount = glyph => bar.locator("text").evaluateAll((nodes, char) =>
+            nodes.filter(node => node.textContent === char).length, glyph);
+        assert.equal(await glyphCount("\uE4A0"), 2);
+        assert.equal(await glyphCount("\uE0F5"), 0);
+        assert.match(await page.locator("#notation-dynamics-hint").textContent(), /unmarked notes softly/);
+        assert.equal(await page.locator(".analytics-dynamics output").textContent(), "—");
+        await page.locator("#practice-panel > summary").click();
+        await page.locator(".dynamics-settings > summary").click();
+        await page.locator("#ghost-max-velocity").fill("90");
+        assert.match(await page.locator("#ghost-max-velocity").evaluate(node => node.validationMessage), /below accent/);
+        await page.locator("#ghost-max-velocity").fill("40");
+        await page.locator("#accent-min-velocity").fill("80");
+        await page.locator("#count-in").uncheck();
+        await page.reload();
+        await waitForLesson(page, "jazz-paradiddle-01");
+        assert.equal(await page.locator("#ghost-max-velocity").inputValue(), "40");
+        assert.equal(await page.locator("#accent-min-velocity").inputValue(), "80");
+        await setBpm(page, 300);
+        await observePlayback(page);
+        await page.locator("#start-stop").click();
+        await playing(page);
+        await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
+        const results = await page.evaluate(() => {
+            for (const [tick, velocity] of [[0, 80], [64, 41], [96, 40], [160, 40], [192, 79], [256, 40], [288, 40], [352, 40]]) {
+                window.midiTest.sendData("kit", [0x99, 38, velocity], window.smoke.stamp(tick / 96));
+            }
+            for (const beat of [1, 3]) window.midiTest.sendData("kit", [0x99, 44, 100], window.smoke.stamp(beat));
+            return window.smoke.assessment.hits.map(hit => [hit.status, hit.dynamicsStatus ?? null]);
+        });
+        assert.deepEqual(results.map(([timing]) => timing), Array(10).fill("on_time"));
+        assert.deepEqual(results.map(([, dynamics]) => dynamics), [
+            "on_target", "too_loud", "on_target", "on_target", "too_soft", "on_target", "on_target", "on_target", null, null,
+        ]);
+        await page.waitForFunction(() => document.querySelector(".analytics-dynamics output").textContent === "75");
+        assert.equal(await page.locator(".analytics-total output").textContent(), "95");
+        assert.match(await bar.locator('[data-note-id="snare:64"] title').textContent(), /Too loud/);
+        await page.locator("#start-stop").click();
+        if (new URL(url).pathname === "/") await page.locator(".practice-body").screenshot({ path: "/tmp/rhythm-dynamics-swing.png" });
+        await selectLesson(page, "jazz-paradiddle-01a");
+        await waitForLesson(page, "jazz-paradiddle-01a");
+        await bar.waitFor();
+        assert.equal(await bar.locator(".vf-tuplet").count(), 4);
+        assert.equal(await page.locator(".analytics-dynamics").isVisible(), false);
+        await selectLesson(page, "basic-straight");
+        await waitForLesson(page, "basic-straight");
+        await bar.waitFor();
+        assert.equal(await glyphCount("\uE0F5"), 1);
+        assert.equal(await glyphCount("\uE0F6"), 1);
+        assert.equal(await glyphCount("\uE4A0"), 1);
+        assert.equal(await page.locator("#notation-dynamics-hint").isVisible(), false);
+        if (new URL(url).pathname === "/") await page.locator("#notation-paper").screenshot({ path: "/tmp/rhythm-dynamics-straight.png" });
+        assert.deepEqual(errors, []);
+        console.log("PASS dynamics notation, thresholds, MIDI assessment and score: " + new URL(url).pathname);
+    } finally { await context.close(); }
+}

@@ -7,6 +7,7 @@
   "notation": {"feel": "swing"},
   "tracks": [
     {"instrument": "hi_hat_pedal", "notes": [96, 288]},
-    {"instrument": "snare", "notes": [0, 64, 96, 160, 192, 256, 288, 352], "sticking": "RLRRLRLL"}
+    {"instrument": "snare", "notes": [0, 64, 96, 160, 192, 256, 288, 352], "sticking": "RLRRLRLL",
+      "dynamics": {"accents": [0, 192], "unmarked": "ghost"}}
   ]
 }
