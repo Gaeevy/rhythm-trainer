@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "title": "04.01 · Linear Jazz Ride",
+  "bpm": 70,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 32},
+      {"instrument": "ride", "tick": 0},
+      {"instrument": "snare", "tick": 128},
+      {"instrument": "ride", "tick": 96},
+      {"instrument": "snare", "tick": 224},
+      {"instrument": "ride", "tick": 192},
+      {"instrument": "snare", "tick": 320},
+      {"instrument": "ride", "tick": 288}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352]
+    },
+    {
+      "instrument": "snare",
+      "notes": [32, 64, 128, 224, 256, 320],
+      "sticking": "LLLLLL"
+    }
+  ]
+}

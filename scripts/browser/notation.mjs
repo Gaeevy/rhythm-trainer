@@ -436,6 +436,11 @@ export async function notationCoverageFlow(browser, url) {
                     assert.equal(await page.locator("#notation-score .vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").count(),
                         id === "jazz-paradiddles-03-03-switching-lead" ? 1 : 0, id);
                 }
+                if (/^jazz-paradiddles-04-(0[1-7]|14)-/.test(id)) {
+                    assert.equal(await page.locator("#notation-score svg").getAttribute("data-layout"), "combined", id);
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), 4, id);
+                    assert.equal(await page.locator("#notation-score .vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").count(), 0, id);
+                }
                 if (hands.length) {
                     const rows = await page.locator("#notation-score svg").evaluate(svg => {
                         const groups = [...svg.querySelectorAll(".vf-tuplet")];

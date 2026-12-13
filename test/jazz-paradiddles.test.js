@@ -210,3 +210,112 @@ test("Switching Lead rests stay empty across loops and Four-limb dynamics do not
         assert.equal(result.dynamicsStatus, expectedDynamics);
     }
 });
+
+const compingEntries = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles/04 - Jazz Ride and Comping");
+
+test("all 16 Stage 04 lessons preserve ride time, the comping phrases and the substitution grid", async () => {
+    const full = [32, 64, 128, 224, 256, 320], offbeats = [64, 256], mixed = [64, 128, 256, 320];
+    const expected = [
+        [70, [full]], [65, [full]], [65, [full]], [60, [full, full]], [65, [full]],
+        [60, [full, full]], [60, [full, full, full, full]], [65, [full, offbeats, full, mixed]],
+        [80, [[64], [256], offbeats, []]], [70, [[32, 224], [128, 320], [32, 320], []]],
+        [70, [[64, 128], [224, 256], [64, 256, 320], [32, 64, 320]]],
+        [65, [[0, 192], [160, 352], [64, 160, 256], [128, 192, 352]]],
+        [70, [[], offbeats, full, mixed], [quarterNotes, quarterNotes, quarterNotes, quarterNotes]],
+        [60, [[32, 128, 224, 320], [64, 128, 256, 320], [32, 64, 224, 256], [32, 256, 320]],
+            [offbeats, [32, 224], [128, 320], [64, 128, 224]]],
+        [65, [offbeats, [128, 320], [64, 160, 256], [32, 288]], [[0, 192], [160, 352], [96, 256], [64, 224, 352]]],
+        [75, [[], offbeats, mixed, [160, 352], [], offbeats, [64, 128, 256], [128, 352]],
+            [[], [], [], [], [], [192], [320], [160]]],
+    ];
+    const accentBars = {
+        5: [offbeats], 6: [[32, 224], [128, 320]], 7: [offbeats, [32, 224], [128, 320], mixed],
+        8: [offbeats, [], mixed, []], 11: [[], [256], [], [64]],
+    };
+    assert.equal(compingEntries.length, expected.length);
+    assert.equal(new Set(BUNDLED_LESSONS.map(lesson => lesson.id)).size, BUNDLED_LESSONS.length);
+    for (const [index, [bpm, snareBars, kickBars = []]] of expected.entries()) {
+        const number = index + 1, entry = compingEntries[index];
+        const id = "04." + String(number).padStart(2, "0");
+        assert.ok(entry.title.startsWith(id + " · "));
+        assert.deepEqual(neighboringLessons(entry), { previous: compingEntries[index - 1], next: compingEntries[index + 1] });
+        const lesson = await readLesson(entry);
+        assert.equal(lesson.bpm, bpm, id);
+        assert.equal(lesson.bars, snareBars.length, id);
+        assert.equal(lesson.notation.feel, "swing", id);
+        const tracks = new Map(lesson.tracks.map(track => [track.instrument, track]));
+        const expectedPads = ["ride", "snare", ...(number > 1 ? ["hi_hat_pedal"] : []), ...(kickBars.length ? ["kick"] : [])].sort();
+        assert.deepEqual([...tracks.keys()].sort(), expectedPads, id);
+        assert.equal(tracks.get("snare").sticking, "L".repeat(snareBars.flat().length), id);
+        const notation = lessonNotation(lesson);
+        const expectedEvents = [];
+        for (const [bar, snare] of snareBars.entries()) {
+            const start = bar * TICKS_PER_BAR, end = start + TICKS_PER_BAR;
+            const relative = instrument => (tracks.get(instrument)?.notes ?? [])
+                .filter(tick => tick >= start && tick < end).map(tick => tick - start);
+            assert.deepEqual(relative("ride"), ride, id);
+            assert.deepEqual(relative("snare"), snare, id);
+            assert.deepEqual(relative("hi_hat_pedal"), number > 1 ? pedal : [], id);
+            const kick = kickBars[bar] ?? [];
+            assert.deepEqual(relative("kick"), kick, id);
+            if (number === 14) {
+                assert.ok(snare.every(tick => !kick.includes(tick)), id);
+                assert.deepEqual([...snare, ...kick].sort((a, b) => a - b), full, id);
+            }
+            const quietSnare = (number >= 3 && number <= 7) || (number === 8 && bar % 2 === 0)
+                || (number === 13 && bar === 2) || number === 14;
+            const writtenPositions = new Map();
+            for (const note of notation.bars[bar].voices.flatMap(voice => voice.notes)) {
+                for (const { instrument, performanceTick } of note.refs) {
+                    const written = writtenPositions.get(performanceTick);
+                    if (written !== undefined) assert.equal(note.writtenTick, written, id + " simultaneous " + instrument);
+                    writtenPositions.set(performanceTick, note.writtenTick);
+                    if (performanceTick % TICKS_PER_BEAT === 32) assert.ok(note.triplet, id);
+                }
+            }
+            for (const instrument of expectedPads) {
+                const marked = instrument === "ride" && number === 4 && bar === 1 ? pedal
+                    : instrument === "snare" ? accentBars[number]?.[bar] ?? [] : [];
+                const quiet = (instrument === "snare" && quietSnare) || (instrument === "kick" && number === 13);
+                for (const tick of relative(instrument)) {
+                    const dynamic = marked.includes(tick) ? "accent" : quiet ? "ghost" : undefined;
+                    assert.equal(noteDynamic(tracks.get(instrument).dynamics, start + tick), dynamic, id);
+                    expectedEvents.push([ticksToSeconds(start + tick, bpm), instrument, dynamic]);
+                }
+            }
+        }
+        assert.deepEqual(lessonEvents(lesson, bpm, [], false).map(event =>
+            [event.offset, event.instrument, event.dynamic]).sort(), expectedEvents.sort(), id);
+    }
+});
+
+test("quiet comping, simultaneous pads and the eight-bar return score independently", async () => {
+    const soft = new Assessment(await readLesson(compingEntries[2]), { origin: 1 });
+    const layered = new Assessment(await readLesson(compingEntries[14]), { origin: 1 });
+    const phrase = await readLesson(compingEntries[15]);
+    const eightBars = new Assessment(phrase, { origin: 1 });
+    const hit = (assessment, instrument, tick, velocity) => {
+        const audioTime = assessment.origin + ticksToSeconds(tick, assessment.bpm);
+        return assessment.recordHit({ instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi", velocity });
+    };
+    for (const [tick, velocity, dynamic] of [[32, 1, "on_target"], [64, 46, "too_loud"]]) {
+        const result = hit(soft, "snare", tick, velocity);
+        assert.equal(result.status, "on_time");
+        assert.equal(result.dynamicsStatus, dynamic);
+    }
+    const simultaneous = 2 * TICKS_PER_BAR + 256;
+    for (const instrument of ["snare", "kick"]) {
+        const result = hit(layered, instrument, simultaneous, 70);
+        assert.equal(result.status, "on_time");
+        assert.equal(result.expected.tick, simultaneous);
+        assert.equal(result.dynamicsStatus, undefined);
+    }
+    for (const [instrument, tick, iteration] of [["snare", 7 * TICKS_PER_BAR + 352, 0],
+        ["ride", 8 * TICKS_PER_BAR, 1], ["ride", 8 * TICKS_PER_BAR + 96, 1],
+        ["hi_hat_pedal", 8 * TICKS_PER_BAR + 96, 1]]) {
+        const result = hit(eightBars, instrument, tick, 70);
+        assert.equal(result.status, "on_time");
+        assert.equal(result.expected.iteration, iteration);
+    }
+    assert.equal(hit(eightBars, "snare", 8 * TICKS_PER_BAR + 64, 70).status, "extra");
+});

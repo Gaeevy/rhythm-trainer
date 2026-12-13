@@ -6,8 +6,7 @@ and basic snare comping. Start at Stage 02 if you can already play
 **R L R R · L R L L** as even eighth notes.
 
 In Rhythm Trainer, open **Lesson → Jazz Paradiddles** for the playable
-**02 - Swing Paradiddles** and **03 - Six-note Rudiments** folders. Stages 01
-and 04–06 describe future practice. You can also use the existing
+Stages 02–04. Stages 01, 05 and 06 describe future practice. You can also use the existing
 **Swing: Jazz paradiddles** and **Paradiddle-diddle** series.
 
 ## Practice and assessment
@@ -122,15 +121,49 @@ transfer to ride and snare. In jazz playing, choose accents to suit the phrase.
 ## Stage 04 — Jazz Ride and Comping
 
 Play **RLL · RLR** as triplets with the right hand on the ride and the left
-hand on the snare. In each two-beat group the ride plays on both beats and
-the last triplet slot of the second beat. Keep this ride pattern steady
-while you add the hi-hat pedal on 2 and 4 and play the snare softly.
-Accent selected snare notes, then leave some unaccented slots empty to make
-sparse comping phrases. Add feathered quarters, selected bass drum comping
-notes and alternation between plain swing and the derived comping.
+hand on the snare. In each two-beat group, the ride plays on both beats and
+the last triplet slot of the second beat. Keep this ride pattern going as the
+snare moves from continuous triplets to sparse comping. Use the hi-hat
+pedal on 2 and 4 where shown.
 
-Move on when the ride keeps its feel and level while snare and bass drum
-phrasing vary independently.
+| Lesson | BPM | Bars | Practice goal |
+| --- | ---: | ---: | --- |
+| 04.01 · Linear Jazz Ride | 70 | 1 | Split the shifted paradiddle-diddle between ride and snare. |
+| 04.02 · Linear Jazz Ride + Hi-hat | 65 | 1 | Add pedal closures on 2 and 4 while keeping the hand triplets even. |
+| 04.03 · Ride and Ghost Notes | 65 | 1 | Keep every snare stroke soft underneath a clear ride pulse. |
+| 04.04 · Ride Dynamics | 60 | 2 | Keep the snare soft. Accent the ride on 2 and 4 in bar 2. |
+| 04.05 · Swing Offbeat Accents | 65 | 1 | Accent the snare offbeats after 1 and 3. |
+| 04.06 · Middle Triplet Accents | 60 | 2 | Accent the middle slot on the odd beats, then on the even beats. |
+| 04.07 · Moving Comping Accents | 60 | 4 | Change the snare accents each bar while keeping the continuous hand pattern. |
+| 04.08 · Accents into Comping | 65 | 4 | Play the accented phrase with quiet filler notes, then repeat it using only moderate comping strokes. |
+| 04.09 · Sparse Offbeat Comping | 80 | 4 | Use one and then two snare offbeats, then leave a bar of space. |
+| 04.10 · Middle Triplet Comping | 70 | 4 | Place isolated snare notes on middle triplet slots. |
+| 04.11 · Mixed Triplet Comping | 70 | 4 | Combine single strokes and short doubles. Accent the second stroke of the doubles in bars 2 and 4. |
+| 04.12 · Comping Over the Ride | 65 | 4 | Play the snare in the gaps and together with the ride. |
+| 04.13 · Feathering the Bass Drum | 70 | 4 | Keep quiet bass drum quarters through changes in snare density. |
+| 04.14 · Snare to Bass Drum Substitution | 60 | 4 | Transfer selected snare strokes to the bass drum while preserving the continuous triplets. |
+| 04.15 · Independent Bass Drum Comping | 65 | 4 | Play sparse snare and bass drum phrases, including a simultaneous hit in bar 3. |
+| 04.16 · Musical Four-bar Phrases | 75 | 8 | Play a four-bar snare phrase and a related four-bar response with bass drum. |
+
+Use the right hand on the ride and the left hand on the snare. The score
+labels the snare sticking. Marked accents, ghost notes and quiet bass drum
+quarters have velocity targets. Judge the unmarked ride level and the
+moderate comping strokes by ear. Calibrate quiet strokes and comfortable
+accents separately for each pad. The trainer's 2:1 grid gives you a fixed
+practice reference at these tempos. Listen to the swing feel in recordings
+and in the players around you.
+
+Use the five-minute blocks, 5 BPM steps and scoring targets above.
+Long-term targets are **90–120 BPM** for the linear pattern, **80–110 BPM**
+for continuous triplets with dynamics, **100–140 BPM** for sparse comping,
+**80–110 BPM** for independent bass drum comping and **90–130 BPM** for
+musical phrases.
+
+Lessons **04.01–04.12** are the core progression. Start Stage 05 when
+**04.03, 04.07, 04.08, 04.11 and 04.12** feel comfortable. Use 04.13–04.16
+to consolidate foot independence and sustain four-bar and eight-bar
+phrases. Check that the ride stays steady as you add and remove quiet
+notes, play simultaneous strokes and vary the snare and bass drum.
 
 ## Stage 05 — Triplet Displacement
 
@@ -162,4 +195,6 @@ you can do that without needing to think about each sticking.
 - [Percussive Arts Society, International Drum Rudiments](https://pas.org/wp-content/uploads/2024/04/pas-rudiments.pdf) for standard sticking patterns.
 - [John Riley, The Art of Bop Drumming](https://www.alfred.com/products/the-art-of-bop-drumming-00-mmbk0056cd) for ride time, comping and phrasing.
 - [Todd Bishop, Paradiddle-diddle variations, for jazz](https://csd.pdxdrummer.com/2013/07/12/paradiddle-diddle-variations-for-jazz/) for adapting six-note patterns to the kit.
+- [Todd Bishop, Paradiddle-diddle method for uptempo jazz](https://cruiseshipdrummer.com/2012/01/17/paradiddle-diddle-method-for-uptempo-jazz/) for ride and snare coordination and bass drum options.
+- [Brad Schlueter, Jazz Chops for Rock Drummers](https://drummagazine.com/jazz-chops-for-rock-drummers/) for swing coordination and dynamics.
 - [Ted Reed, Progressive Steps to Syncopation for the Modern Drummer](https://www.alfred.com/products/progressive-steps-to-syncopation-for-the-modern-drummer-00-17308) for syncopated rhythmic reading.
