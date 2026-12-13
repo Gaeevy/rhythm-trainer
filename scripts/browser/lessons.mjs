@@ -31,7 +31,7 @@ export async function catalogFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         assert.deepEqual(await page.locator("#lesson-menu > [data-folder]").evaluateAll(options => options.map(option => option.textContent)),
-            ["Paradiddle-diddle", "Songs", "Straight: Exercises", "Swing", "Swing [YouTube]", "Swing: Jazz fills", "Swing: Jazz paradiddles"]);
+            ["Jazz Paradiddles", "Paradiddle-diddle", "Songs", "Straight: Exercises", "Swing", "Swing [YouTube]", "Swing: Jazz fills", "Swing: Jazz paradiddles"]);
         for (const { id, title, group } of BUNDLED_LESSONS) {
             await selectLesson(page, id);
             await waitForLesson(page, id);
@@ -106,6 +106,8 @@ export async function lessonMenuFlow(browser, url) {
         const origin = await page.evaluate(() => window.smoke.assessment.origin);
         await page.locator("#lesson").focus();
         await page.keyboard.press("ArrowDown");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Jazz Paradiddles");
+        await page.keyboard.press("ArrowDown");
         assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Paradiddle-diddle");
         await page.keyboard.press("ArrowDown");
         assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Songs");
@@ -134,6 +136,7 @@ export async function lessonMenuFlow(browser, url) {
         assert.equal(await page.evaluate(() => window.smoke.assessment.origin), origin, "Browsing does not restart playback");
         assert.equal(await page.locator("#start-stop").getAttribute("data-running"), "true");
         await page.locator("#lesson").press("Enter");
+        await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");

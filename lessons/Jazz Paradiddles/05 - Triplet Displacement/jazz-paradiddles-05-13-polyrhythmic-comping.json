@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "title": "05.13 · Polyrhythmic Comping",
+  "bpm": 65,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 128},
+      {"instrument": "snare", "tick": 416},
+      {"instrument": "snare", "tick": 1088},
+      {"instrument": "snare", "tick": 1376}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1344, 1440, 1504]
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    },
+    {
+      "instrument": "snare",
+      "notes": [0, 128, 256, 416, 544, 672, 832, 960, 1088, 1248, 1376, 1504],
+      "sticking": "LLLLLLLLLLLL"
+    }
+  ]
+}

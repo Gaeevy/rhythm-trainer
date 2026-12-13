@@ -70,7 +70,12 @@ export async function analyticsFlow(browser, url) {
             const assessment = window.smoke.assessment, original = assessment.resultFor;
             let reads = 0, writes = 0;
             assessment.resultFor = function (...args) { reads++; return original.apply(this, args); };
-            const observer = new MutationObserver(records => { writes += records.length; });
+            const observer = new MutationObserver(records => {
+                for (const { target } of records) {
+                    const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+                    if (!element?.closest(".analytics-session")) writes++;
+                }
+            });
             observer.observe(document.querySelector("#analytics"), { attributes: true, childList: true, subtree: true, characterData: true });
             try {
                 for (let i = 0; i < 5; i++) await new Promise(resolve => requestAnimationFrame(resolve));
@@ -92,6 +97,7 @@ export async function analyticsFlow(browser, url) {
         await page.locator("#start-stop").click();
         await stopped(page);
         const frozen = await page.locator("#analytics").textContent();
+        const frozenScore = await total.textContent();
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         assert.equal(await page.locator("#analytics").textContent(), frozen);
         await page.setViewportSize({ width: 2000, height: 1100 });
@@ -128,7 +134,8 @@ export async function analyticsFlow(browser, url) {
         await page.locator("#start-stop").click();
         await page.getByRole("button", { name: "Disable Kick in notation", exact: true }).click();
         assert.equal(await page.locator('.analytics-pad[data-instrument="kick"]').count(), 0);
-        assert.equal(await total.textContent(), "—");
+        assert.equal(await total.textContent(), frozenScore);
+        assert.match(await page.locator("#session-duration-label").textContent(), /^Last session/);
         await page.locator("#start-stop").click();
         await playing(page);
         await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
@@ -165,5 +172,211 @@ export async function analyticsFlow(browser, url) {
         await page.locator("#start-stop").click();
         assert.deepEqual(errors, []);
         console.log(`PASS 70/30 overall, pad/consistency trends, group coverage/correction, no-group fallback, native bars, frame gating and reset: ${new URL(url).pathname}`);
+    } finally { await context.close(); }
+}
+
+export async function dynamicsFlow(browser, url) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    await mockMidi(context, { ports: ["kit"] });
+    await mockFixtureLessons(context);
+    await context.route("**/lessons/basic-straight.json", route => route.fulfill({ json: {
+        version: 2, title: "Explicit ghost note", bpm: 72, bars: 1, time_signature: [4, 4], notation: { feel: "straight" },
+        tracks: [{ instrument: "snare", notes: [0, 48, 96], dynamics: { ghosts: [48], accents: [96] } }],
+    } }));
+    try {
+        const page = await context.newPage();
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await page.goto(url);
+        await ready(page);
+        await selectLesson(page, "jazz-paradiddle-01");
+        await waitForLesson(page, "jazz-paradiddle-01");
+        const bar = page.locator('[data-absolute-bar="0"] svg');
+        await bar.waitFor();
+        const glyphCount = glyph => bar.locator("text").evaluateAll((nodes, char) =>
+            nodes.filter(node => node.textContent === char).length, glyph);
+        assert.equal(await glyphCount("\uE4A0"), 2);
+        assert.equal(await glyphCount("\uE0F5"), 0);
+        assert.match(await page.locator("#notation-dynamics-hint").textContent(), /unmarked notes softly/);
+        assert.equal(await page.locator(".analytics-dynamics output").textContent(), "—");
+        await page.locator("#practice-panel > summary").click();
+        await page.locator(".dynamics-settings > summary").click();
+        await page.locator("#ghost-max-velocity").fill("90");
+        assert.match(await page.locator("#ghost-max-velocity").evaluate(node => node.validationMessage), /below accent/);
+        await page.locator("#ghost-max-velocity").fill("40");
+        await page.locator("#accent-min-velocity").fill("80");
+        await page.locator("#count-in").uncheck();
+        await page.reload();
+        await waitForLesson(page, "jazz-paradiddle-01");
+        assert.equal(await page.locator("#ghost-max-velocity").inputValue(), "40");
+        assert.equal(await page.locator("#accent-min-velocity").inputValue(), "80");
+        await setBpm(page, 300);
+        await observePlayback(page);
+        await page.locator("#start-stop").click();
+        await playing(page);
+        await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
+        const results = await page.evaluate(() => {
+            for (const [tick, velocity] of [[0, 80], [64, 41], [96, 40], [160, 40], [192, 79], [256, 40], [288, 40], [352, 40]]) {
+                window.midiTest.sendData("kit", [0x99, 38, velocity], window.smoke.stamp(tick / 96));
+            }
+            for (const beat of [1, 3]) window.midiTest.sendData("kit", [0x99, 44, 100], window.smoke.stamp(beat));
+            return window.smoke.assessment.hits.map(hit => [hit.status, hit.dynamicsStatus ?? null]);
+        });
+        assert.deepEqual(results.map(([timing]) => timing), Array(10).fill("on_time"));
+        assert.deepEqual(results.map(([, dynamics]) => dynamics), [
+            "on_target", "too_loud", "on_target", "on_target", "too_soft", "on_target", "on_target", "on_target", null, null,
+        ]);
+        await page.waitForFunction(() => document.querySelector(".analytics-dynamics output").textContent === "75");
+        assert.equal(await page.locator(".analytics-total output").textContent(), "95");
+        assert.match(await bar.locator('[data-note-id="snare:64"] title').textContent(), /Too loud/);
+        await page.locator("#start-stop").click();
+        if (new URL(url).pathname === "/") await page.locator(".practice-body").screenshot({ path: "/tmp/rhythm-dynamics-swing.png" });
+        await selectLesson(page, "jazz-paradiddle-01a");
+        await waitForLesson(page, "jazz-paradiddle-01a");
+        await bar.waitFor();
+        assert.equal(await bar.locator(".vf-tuplet").count(), 4);
+        assert.equal(await page.locator(".analytics-dynamics").isVisible(), false);
+        await selectLesson(page, "basic-straight");
+        await waitForLesson(page, "basic-straight");
+        await bar.waitFor();
+        assert.equal(await glyphCount("\uE0F5"), 1);
+        assert.equal(await glyphCount("\uE0F6"), 1);
+        assert.equal(await glyphCount("\uE4A0"), 1);
+        assert.equal(await page.locator("#notation-dynamics-hint").isVisible(), false);
+        if (new URL(url).pathname === "/") await page.locator("#notation-paper").screenshot({ path: "/tmp/rhythm-dynamics-straight.png" });
+
+        const orchestration = "jazz-paradiddles-02-15-tom-orchestration";
+        await selectLesson(page, orchestration);
+        await waitForLesson(page, orchestration);
+        await page.locator("#practice-panel > summary").click();
+        await page.locator(".dynamics-settings > summary").click();
+        await page.locator("#dynamics-instrument").selectOption("tom_3");
+        await page.locator("#accent-min-velocity").fill("60");
+        await page.reload();
+        await waitForLesson(page, orchestration);
+        assert.equal(await page.locator("#accent-min-velocity").inputValue(), "80");
+        await page.locator("#practice-panel > summary").click();
+        await page.locator(".dynamics-settings > summary").click();
+        await page.locator("#dynamics-instrument").selectOption("tom_3");
+        assert.equal(await page.locator("#accent-min-velocity").inputValue(), "60");
+        await setBpm(page, 300);
+        await observePlayback(page);
+        await page.locator("#start-stop").click();
+        await playing(page);
+        await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
+        const toms = await page.evaluate(() => {
+            window.midiTest.sendData("kit", [0x99, 43, 65], window.smoke.stamp(0));
+            window.midiTest.sendData("kit", [0x99, 48, 65], window.smoke.stamp(2));
+            return window.smoke.assessment.hits.map(hit => [hit.instrument, hit.status, hit.dynamicsStatus]);
+        });
+        assert.deepEqual(toms, [["tom_3", "on_time", "on_target"], ["tom_1", "on_time", "too_soft"]]);
+        await page.locator("#dynamics-use-default").click();
+        await stopped(page);
+        assert.equal(await page.locator("#accent-min-velocity").inputValue(), "80");
+        assert.deepEqual(errors, []);
+        console.log("PASS dynamics notation, thresholds, MIDI assessment and score: " + new URL(url).pathname);
+    } finally { await context.close(); }
+}
+
+export async function lastSessionFlow(browser, url) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    await mockMidi(context, { ports: ["kit"] });
+    await mockFixtureLessons(context);
+    const first = "basic-straight", second = "mixed-subdivisions";
+    for (const id of [first, second]) {
+        await context.route("**/lessons/" + id + ".json", route => route.fulfill({ json: {
+            version: 1, title: id, bpm: 120, bars: 1, time_signature: [4, 4],
+            tracks: [{ instrument: "snare", notes: [0] }],
+        } }));
+    }
+    try {
+        const page = await context.newPage();
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await page.goto(url);
+        await ready(page);
+        const choose = async id => { await selectLesson(page, id); await waitForLesson(page, id); };
+        const total = page.locator(".analytics-total output");
+        const timer = page.locator("#session-duration");
+        const label = page.locator("#session-duration-label");
+        const start = () => page.locator("#start-stop").click();
+        const scored = () => page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) === 1);
+        const observeClock = async () => {
+            await playing(page);
+            await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
+        };
+        const expectCard = async (score, duration, name) => {
+            assert.equal(await total.textContent(), score);
+            assert.equal(await timer.textContent(), duration);
+            assert.equal(await label.textContent(), name);
+        };
+        await choose(first);
+        await expectCard("—", "0:00", "Session");
+        await page.locator("#practice-panel > summary").click();
+        await page.locator("#count-in").uncheck();
+        await observePlayback(page);
+        await start();
+        await observeClock();
+        await timedKey(page, "KeyF", 0);
+        await scored();
+        await start();
+        await stopped(page);
+        await expectCard("100", "0:02", "Session");
+        await page.reload();
+        await waitForLesson(page, first);
+        await expectCard("100", "0:02", "Last session · 120 BPM");
+        if (new URL(url).pathname === "/") {
+            await page.setViewportSize({ width: 390, height: 844 });
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+            await page.locator("#analytics").screenshot({ path: "/tmp/rhythm-last-session-card.png" });
+            await page.setViewportSize({ width: 1440, height: 1000 });
+        }
+
+        await choose(second);
+        await expectCard("—", "0:00", "Session");
+        await observePlayback(page);
+        await start();
+        await observeClock();
+        await timedKey(page, "KeyF", 0, 50);
+        await scored();
+        await page.reload();
+        await waitForLesson(page, second);
+        await expectCard("61", "0:02", "Last session · 120 BPM");
+        await choose(first);
+        await expectCard("100", "0:02", "Last session · 120 BPM");
+
+        await page.route("**/assets/drums/kick.wav", route => route.fulfill({ status: 404, body: "Missing sample" }));
+        await start();
+        await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Could not start"));
+        await expectCard("100", "0:02", "Last session · 120 BPM");
+        await page.unroute("**/assets/drums/kick.wav");
+
+        await page.locator("#practice-panel > summary").click();
+        await page.locator("#count-in").check();
+        await start();
+        await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Count-in"));
+        await expectCard("—", "0:00", "Session");
+        await start();
+        await stopped(page);
+        await page.reload();
+        await waitForLesson(page, first);
+        await expectCard("100", "0:02", "Last session · 120 BPM");
+
+        await page.locator("#practice-panel > summary").click();
+        await page.locator("#count-in").uncheck();
+        await setBpm(page, 80);
+        await observePlayback(page);
+        await start();
+        await observeClock();
+        await timedKey(page, "KeyF", 0, 40);
+        await scored();
+        await start();
+        await page.reload();
+        await waitForLesson(page, first);
+        await expectCard("73", "0:03", "Last session · 80 BPM");
+        await choose(second);
+        await expectCard("61", "0:02", "Last session · 120 BPM");
+        assert.deepEqual(errors, []);
+        console.log("PASS last session per lesson, live timer, reload, failed Start, empty restart and replacement: " + new URL(url).pathname);
     } finally { await context.close(); }
 }

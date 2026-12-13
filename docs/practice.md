@@ -13,8 +13,9 @@ preserves playback. Selecting a lesson resets practice. A failed load leaves
 the previous lesson available.
 Reloading restores the last selected lesson.
 
-Set **BPM** and use **Start loop** or **Space**. Start resets the session. Stop
-freezes results. Changes to lessons, BPM, accompaniment, count-in, timing,
+Set **BPM** and use **Start loop** or **Space**. A successful Start resets the
+session. Stop freezes results and saves the latest scored session for the lesson.
+Changes to lessons, BPM, accompaniment, count-in, timing,
 keys or enabled tracks stop playback. Volume and mute changes preserve it.
 Disabled tracks stay visible and dimmed and are removed from guide sound and
 scoring. When all tracks are disabled, the selected accompaniment still plays.
@@ -59,16 +60,44 @@ see the [lesson 03 demonstration at 10:51](https://www.youtube.com/watch?v=PFtjy
 ## Scores and trends
 
 **Score** combines pad timing and **Consistency**, which measures the spread
-of simultaneous hits. Misses and extras lower the score. Scores update after
-the bar closes. **—** means results are still insufficient. Arrows show the
-trend, and hovering gives the change. [Scoring rules](development.md#practice-analytics)
-describe the calculation.
+of simultaneous hits. When the app evaluates the velocity of matched MIDI
+hits with a dynamics target, **Dynamics** contributes **20%** of the overall
+score. Misses and extras lower the score. Scores update after the bar closes.
+**—** means results are still insufficient. Arrows show the trend, and hovering
+gives the change. [Scoring rules](development.md#practice-analytics) describe
+the calculation.
+
+The **Score** card also shows elapsed practice time. The timer starts at
+**0:00** at the start of each session and excludes the count-in. When you
+reopen a lesson, **Last session** shows its saved duration, BPM and scores.
+A failed audio start leaves that result visible. A new session replaces the
+saved result once it ends with a matched hit in a completed, scored bar.
+The browser saves it when playback stops, including when you leave the page.
+
+### Dynamics
+
+In Jazz paradiddles 01, accent the first stroke of each four-note group and
+play the other snare strokes softly. The guide drums demonstrate the contrast.
+Jazz paradiddles 02 practices the same sticking in continuous triplets.
+
+The **Dynamics** score shows how often matched MIDI hits meet the requested
+velocity. Hover a played note for its timing and dynamics feedback.
+Keyboard hits contribute timing only.
+Under **Practice settings → Dynamics thresholds**, start with ghost notes up
+to **45** and accents from **75**. Try quiet strokes and comfortable accents
+while watching velocity in **MIDI setup**. Choose a **Pad** to save its own
+thresholds, for example a quieter maximum for bass drum feathering. Other
+pads use **All pads (default)**. **Use default thresholds** clears a pad's
+override. Both limits are inclusive. Changes stop the loop and apply on the next Start.
+
+The [Jazz Paradiddles curriculum](jazz-paradiddles.md) gives the lesson order
+and practice targets.
 
 ## Timing and saved settings
 
 In **Practice settings**, set count-in, on-time tolerance and latency offset.
 A positive offset subtracts time from a hit. Localhost and the live site save
-settings separately. Session results stay in memory until reset.
+settings and last-session summaries separately.
 
 For a real-kit check, compare marker and audio alignment, play simultaneous
 hits over several loops, test reconnecting the kit and adjust latency. Check

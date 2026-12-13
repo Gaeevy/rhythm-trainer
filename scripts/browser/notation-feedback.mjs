@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { mockMidi, mockFixtureLessons, selectLesson, setBpm, oneScoreColumn, ready, playing, stopped, observePlayback, timedKey, prepareNotationPractice, startPlayback } from "./helpers.mjs";
+import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, oneScoreColumn, ready, playing, stopped, observePlayback, timedKey, prepareNotationPractice, startPlayback } from "./helpers.mjs";
 
 export async function notationFeedbackFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
@@ -370,12 +370,13 @@ export async function renderUpdatesFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         await selectLesson(page, "swing-01");
-
+        await waitForLesson(page, "swing-01");
         await page.locator("#notation-score svg").waitFor();
         await setBpm(page, 60);
         await observePlayback(page);
         await page.locator("#start-stop").click();
         await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Count-in"));
+        assert.equal(await page.evaluate(() => window.smoke.assessment.bpm), 60);
         // Settle initial layout, then observe real frames with unchanged results.
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         const work = await page.evaluate(async () => {

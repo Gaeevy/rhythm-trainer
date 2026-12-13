@@ -426,6 +426,39 @@ export async function notationCoverageFlow(browser, url) {
                     hands.sort(), `${id}, bar ${bar + 1}: sticking labels`);
                 assert.equal(await page.locator("#notation-score .vf-tuplet").count(),
                     model.bars[bar].voices.reduce((sum, voice) => sum + voice.tuplets.length, 0), `${id}: triplet numbers are present`);
+                if (id === "jazz-paradiddles-02-03-straight-to-swing") {
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), bar < 2 ? 0 : 4);
+                    assert.equal(await page.locator("#notation-score .vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").count(),
+                        bar < 2 ? 0 : 4, "Each written swing triplet keeps its middle rest visible");
+                }
+                if (id.startsWith("jazz-paradiddles-03-")) {
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), 4, id);
+                    assert.equal(await page.locator("#notation-score .vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").count(),
+                        id === "jazz-paradiddles-03-03-switching-lead" ? 1 : 0, id);
+                }
+                if (/^jazz-paradiddles-04-(0[1-7]|14)-/.test(id)) {
+                    assert.equal(await page.locator("#notation-score svg").getAttribute("data-layout"), "combined", id);
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), 4, id);
+                    assert.equal(await page.locator("#notation-score .vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").count(), 0, id);
+                }
+                if (id === "jazz-paradiddles-05-11-displaced-phrase-entry") {
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), [4, 2, 4, 2][bar]);
+                    const firstNote = [32, 384, 832, 1152][bar];
+                    assert.equal(await page.locator('#notation-score [data-instrument="snare"]').first().getAttribute("data-note-id"),
+                        "snare:" + firstNote);
+                }
+                if (id === "jazz-paradiddles-05-16-trading-fours" && bar >= 4) {
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), 4);
+                    assert.equal(await page.locator('#notation-score [data-instrument="ride"]').count(), 0);
+                }
+                if (id === "jazz-paradiddles-06-02-two-beat-triplet-fill" && bar === 3) {
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), 2);
+                    assert.equal(await page.locator('#notation-score [data-instrument="ride"]').count(), 3);
+                    assert.equal(await page.locator('#notation-score [data-instrument="snare"]').count(), 6);
+                }
+                if (id === "jazz-paradiddles-06-15-thirty-two-bar-aaba-study") {
+                    assert.ok(await page.locator(".notation-bar").count() <= 18, "The 32-bar score keeps a bounded DOM window");
+                }
                 if (hands.length) {
                     const rows = await page.locator("#notation-score svg").evaluate(svg => {
                         const groups = [...svg.querySelectorAll(".vf-tuplet")];

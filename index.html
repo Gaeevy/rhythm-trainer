@@ -67,6 +67,7 @@
             <span id="notation-page" aria-live="polite"></span><span id="notation-loop"></span>
             <button id="notation-next" type="button" aria-label="Next score bar">→</button></div>
           </div>
+          <p id="notation-dynamics-hint" class="notation-dynamics-hint" hidden></p>
           <div id="notation-scroll" class="notation-scroll" tabindex="0" aria-label="Repeating score; scroll to read more bars">
             <div id="notation-sheet" class="notation-sheet"></div>
           </div>
@@ -82,6 +83,8 @@
           <div class="analytics-total"><span>Score</span><output aria-label="Overall score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
           <div class="analytics-consistency" hidden><span title="How tightly simultaneous hits land together. Incomplete groups receive zero points.">Consistency</span><output aria-label="Consistency score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
         </div>
+        <p class="analytics-session"><span id="session-duration-label">Session</span> <time id="session-duration" datetime="PT0S">0:00</time></p>
+        <div class="analytics-pad analytics-dynamics" hidden><span title="Share of matched MIDI hits within the requested velocity range.">Dynamics</span><output aria-label="Dynamics score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
         <div class="analytics-pads" aria-label="Scores by pad"></div>
       </section>
       <details class="session-details"><summary>Session totals</summary>
@@ -93,7 +96,7 @@
         <div><span>Extra</span><output id="score-extra">0</output></div>
         <div><span>Mean absolute error</span><output id="mean-error">—</output></div>
       </div>
-      <p class="session-meta"><output id="session-duration">0:00</output> played · <output id="session-loops">0</output> <span id="session-loop-label">loops completed</span></p>
+      <p class="session-meta"><output id="session-loops">0</output> <span id="session-loop-label">loops completed</span></p>
       </details>
       </aside>
       </div>
@@ -107,6 +110,16 @@
             <label>Latency offset (ms)<input id="latency-offset" type="number" min="-500" max="500" step="any" value="0" required></label>
           </div>
           <p class="settings-help">Positive latency offset subtracts delay from hit times. Changing these settings stops the loop.</p>
+          <details class="dynamics-settings"><summary>Dynamics thresholds</summary>
+            <label for="dynamics-instrument">Pad</label>
+            <select id="dynamics-instrument"><option value="">All pads (default)</option></select>
+            <button type="button" id="dynamics-use-default" hidden>Use default thresholds</button>
+            <div class="timing-controls">
+              <label>Ghost note maximum velocity<input id="ghost-max-velocity" type="number" min="1" max="126" step="1" value="45" required></label>
+              <label>Accent minimum velocity<input id="accent-min-velocity" type="number" min="2" max="127" step="1" value="75" required></label>
+            </div>
+            <p class="settings-help">Check your quiet hits and accents in MIDI setup. Dynamics applies to marked lessons and MIDI input.</p>
+          </details>
           <p id="guide-sound-status" class="settings-help" role="status">Guide drums: acoustic recordings load on first Start.</p>
           <p id="practice-settings-status" class="settings-status" role="status">Practice settings are saved automatically in this browser.</p>
         </div>

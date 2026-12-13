@@ -5,6 +5,7 @@ These guides describe the current app. Use the history summaries only for contex
 | Guide | Use it to |
 | --- | --- |
 | [Practice](practice.md) | Connect the kit, use controls, read feedback and troubleshoot |
+| [Jazz Paradiddles](jazz-paradiddles.md) | Follow the curriculum and check practice targets |
 | [Lessons](lessons.md) | Generate or edit a lesson JSON file |
 | [Songs](songs.md) | Choose sources, plan practice steps and arrange song excerpts |
 | [Backing tracks](backing.md) | Prepare a MIDI clip or set a generated progression |

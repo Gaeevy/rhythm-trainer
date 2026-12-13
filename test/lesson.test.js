@@ -65,6 +65,15 @@ test("one and sixteen bars accept first and last ticks", () => {
     }
 });
 
+test("version 2 lessons support a complete 32-bar form", () => {
+    const lesson = { ...example(), version: 2, bars: 32, notation: { feel: "swing" } };
+    lesson.tracks[0].notes = [0, 32 * 384 - 1];
+    assert.equal(validateLesson(lesson), lesson);
+    assert.throws(() => validateLesson({ ...lesson, bars: 33 }), /lesson\.bars/);
+    lesson.tracks[0].notes.push(32 * 384);
+    assert.throws(() => validateLesson(lesson), /lesson\.tracks\[0\]\.notes\[2\]/);
+});
+
 const invalidCases = [
     ["version", 3, /lesson\.version/],
     ["title", "  ", /lesson\.title/],

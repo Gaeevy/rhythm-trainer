@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "title": "04.08 · Accents into Comping",
+  "bpm": 65,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 32},
+      {"instrument": "snare", "tick": 128},
+      {"instrument": "snare", "tick": 224},
+      {"instrument": "snare", "tick": 320},
+      {"instrument": "snare", "tick": 800},
+      {"instrument": "snare", "tick": 896},
+      {"instrument": "snare", "tick": 992},
+      {"instrument": "snare", "tick": 1088},
+      {"instrument": "snare", "tick": 1280},
+      {"instrument": "snare", "tick": 1472}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1344, 1440, 1504]
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    },
+    {
+      "instrument": "snare",
+      "notes": [32, 64, 128, 224, 256, 320, 448, 640, 800, 832, 896, 992, 1024, 1088, 1216, 1280, 1408, 1472],
+      "sticking": "LLLLLLLLLLLLLLLLLL",
+      "dynamics": {
+        "accents": [64, 256, 832, 896, 1024, 1088],
+        "ghosts": [32, 128, 224, 320, 800, 992]
+      }
+    }
+  ]
+}

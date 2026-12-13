@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "title": "04.13 · Feathering the Bass Drum",
+  "bpm": 70,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 800},
+      {"instrument": "snare", "tick": 896},
+      {"instrument": "snare", "tick": 992},
+      {"instrument": "snare", "tick": 1088},
+      {"instrument": "snare", "tick": 1280},
+      {"instrument": "snare", "tick": 1472}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1344, 1440, 1504]
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    },
+    {
+      "instrument": "snare",
+      "notes": [448, 640, 800, 832, 896, 992, 1024, 1088, 1216, 1280, 1408, 1472],
+      "sticking": "LLLLLLLLLLLL",
+      "dynamics": {
+        "ghosts": [800, 832, 896, 992, 1024, 1088]
+      }
+    },
+    {
+      "instrument": "kick",
+      "notes": [0, 96, 192, 288, 384, 480, 576, 672, 768, 864, 960, 1056, 1152, 1248, 1344, 1440],
+      "dynamics": {
+        "unmarked": "ghost"
+      }
+    }
+  ]
+}

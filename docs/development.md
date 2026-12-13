@@ -68,6 +68,7 @@ one updated head does not guarantee that a later hit has rendered.
 | Backing files and generated notes | [backing-file.js](../src/backing-file.js), [backing-midi.js](../src/backing-midi.js), [backing.js](../src/backing.js) |
 | Input timestamps / assessment | [clock.js](../src/clock.js), [assessment.js](../src/assessment.js) |
 | Scores / panel | [analytics.js](../src/analytics.js), [analytics-view.js](../src/analytics-view.js) |
+| Saved session summaries | [practice-session.js](../src/practice-session.js) |
 | Keyboard / MIDI | [input.js](../src/input.js), [midi.js](../src/midi.js), [kit profile](../config/drumkits/mps-850.json) |
 | Saved controls | [practice-settings.js](../src/practice-settings.js) |
 | Lesson validation / notation conversion | [lesson.js](../src/lesson.js), [model.js](../src/notation/model.js), [rhythm.js](../src/notation/rhythm.js) |
@@ -91,6 +92,9 @@ Keyboard input reserves Space for transport and ignores held keys, browser
 shortcuts and input while typing or activating controls. MIDI uses distinct
 closed, open and pedal hi-hat actions.
 
+Matching uses pad and time. After a match, a note with a dynamics target can
+receive a separate result from MIDI velocity. See [Dynamics](practice.md#dynamics).
+
 ## Practice analytics
 
 [Scoring](../src/analytics.js) projects canonical assessment results using full
@@ -108,6 +112,10 @@ Misses/extras contribute zero quality; an incomplete group contributes zero
 consistency. Pads pool by weighted opportunities. Without simultaneous groups,
 overall uses pads only. Missing samples are `null`; overall waits for the first
 eligible group to finalize. The visual on-time band is independent of quality.
+Dynamics reuses the bar-age weights. Each matched MIDI hit with a target
+contributes one opportunity, worth one point when it meets the target. Timing
+already accounts for misses and extras. When dynamics has samples, the overall
+score is 80% of the existing timing/consistency blend plus 20% dynamics.
 Trends compare against the history excluding the last eight bars, require 16
 completed bars and use a ±3-point threshold.
 

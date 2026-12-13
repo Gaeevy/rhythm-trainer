@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "title": "02.01 · Straight Eighths",
+  "bpm": 80,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {
+    "feel": "straight"
+  },
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 48, 96, 144, 192, 240, 288, 336],
+      "sticking": "RLRRLRLL"
+    }
+  ]
+}

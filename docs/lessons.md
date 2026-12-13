@@ -18,7 +18,6 @@ and tempo. Renaming changes its ID.
 
 Songs and exercises use the same schema. Save any [MIDI clip](#backing-track)
 beside its lesson JSON. Run the [checks](development.md#checks) and try the lesson.
-Accents and ghost notes use ordinary hit sound and scoring.
 
 ## JSON schema
 
@@ -40,7 +39,8 @@ Use version 2 for new lessons:
 ```
 
 All shown top-level fields are required. Title is nonempty; BPM is finite and
-positive (practice rounds/clamps to 20–300). Meter is `[4, 4]`; length is 1–16 bars.
+positive (practice rounds/clamps to 20–300). Meter is `[4, 4]`. Version 2
+lessons can span 1–32 bars.
 Each track has a unique `instrument` and sorted, unique integer `notes` from 0
 through `bars * 384 - 1`. At least one note is required across all tracks; empty
 tracks and simultaneous notes on different instruments are allowed. Unknown
@@ -50,12 +50,30 @@ Supported instruments: `kick`, `snare`, `hi_hat_closed`, `hi_hat_open`,
 `hi_hat_pedal`, `tom_1`–`tom_4`, `crash_1`, `crash_2`, `ride`. Labels live in
 [instruments.js](../src/instruments.js); staff positions in
 [drum-key.js](../src/notation/drum-key.js). MIDI mapping is independent of lesson data.
-Version 1 uses the same base fields without `notation` and displays literal rhythms.
+Version 1 uses the same base fields without `notation`, spans 1–16 bars and
+displays literal rhythms.
 
 Version 2 snare, tom and crash tracks can include a `sticking` string. Write one
 `L` or `R` per note in track order, for example
 `{"instrument": "snare", "notes": [0, 32, 64], "sticking": "LLR"}`.
 Omit the field for a track without hand labels.
+
+### Dynamics
+
+Version 2 tracks can opt into dynamics with a `dynamics` object.
+`accents` and `ghosts` list performance ticks of notes on that track. A tick
+can appear in only one list. An unmarked note accepts any velocity by default.
+
+```json
+{"instrument": "snare", "notes": [0, 64, 96, 160], "sticking": "RLRR",
+ "dynamics": {"accents": [0], "unmarked": "ghost"}}
+```
+
+Use `"unmarked": "ghost"` when all other notes on the track should be quiet,
+as in Jazz paradiddles 01. The score prints accent marks and gives one
+instruction for the unmarked notes. Use an explicit `ghosts` list for isolated
+ghost notes. The score prints parentheses around those noteheads. Both options
+work in straight and swing lessons. See [Dynamics in practice](practice.md#dynamics).
 
 ## Backing track
 
@@ -117,6 +135,6 @@ for sixteenth triplets with rests.
 The [layout rules](notation.md#notation-layout) define voices, durations and grid
 fallbacks. If a valid rhythm cannot render, playback and scoring remain available.
 
-General ties/dotted durations, arbitrary tuplets/meters, custom voices, dynamics,
+General ties/dotted durations, arbitrary tuplets/meters, custom voices,
 separately scored rims/bells/edges, variable swing, editing and printing are
 outside the supported format.

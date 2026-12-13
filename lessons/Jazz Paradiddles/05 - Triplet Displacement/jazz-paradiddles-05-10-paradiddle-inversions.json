@@ -1,0 +1,55 @@
+{
+  "version": 2,
+  "title": "05.10 · Paradiddle Inversions",
+  "bpm": 55,
+  "time_signature": [4, 4],
+  "bars": 8,
+  "notation": {
+    "feel": "straight",
+    "triplets": [
+      {"instrument": "snare", "tick": 0},
+      {"instrument": "snare", "tick": 96},
+      {"instrument": "snare", "tick": 192},
+      {"instrument": "snare", "tick": 288},
+      {"instrument": "snare", "tick": 384},
+      {"instrument": "snare", "tick": 480},
+      {"instrument": "snare", "tick": 576},
+      {"instrument": "snare", "tick": 672},
+      {"instrument": "snare", "tick": 768},
+      {"instrument": "snare", "tick": 864},
+      {"instrument": "snare", "tick": 960},
+      {"instrument": "snare", "tick": 1056},
+      {"instrument": "snare", "tick": 1152},
+      {"instrument": "snare", "tick": 1248},
+      {"instrument": "snare", "tick": 1344},
+      {"instrument": "snare", "tick": 1440},
+      {"instrument": "snare", "tick": 1536},
+      {"instrument": "snare", "tick": 1632},
+      {"instrument": "snare", "tick": 1728},
+      {"instrument": "snare", "tick": 1824},
+      {"instrument": "snare", "tick": 1920},
+      {"instrument": "snare", "tick": 2016},
+      {"instrument": "snare", "tick": 2112},
+      {"instrument": "snare", "tick": 2208},
+      {"instrument": "snare", "tick": 2304},
+      {"instrument": "snare", "tick": 2400},
+      {"instrument": "snare", "tick": 2496},
+      {"instrument": "snare", "tick": 2592},
+      {"instrument": "snare", "tick": 2688},
+      {"instrument": "snare", "tick": 2784},
+      {"instrument": "snare", "tick": 2880},
+      {"instrument": "snare", "tick": 2976}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608, 640, 672, 704, 736, 768, 800, 832, 864, 896, 928, 960, 992, 1024, 1056, 1088, 1120, 1152, 1184, 1216, 1248, 1280, 1312, 1344, 1376, 1408, 1440, 1472, 1504, 1536, 1568, 1600, 1632, 1664, 1696, 1728, 1760, 1792, 1824, 1856, 1888, 1920, 1952, 1984, 2016, 2048, 2080, 2112, 2144, 2176, 2208, 2240, 2272, 2304, 2336, 2368, 2400, 2432, 2464, 2496, 2528, 2560, 2592, 2624, 2656, 2688, 2720, 2752, 2784, 2816, 2848, 2880, 2912, 2944, 2976, 3008, 3040],
+      "sticking": "RLRRLRLLRLRRLRLLRLRRLRLLRLLRLRRLRLLRLRRLRLLRLRRLRRLRLLRLRRLRLLRLRRLRLLRLRLRLLRLRRLRLLRLRRLRLLRLR",
+      "dynamics": {
+        "accents": [0, 128, 256, 384, 512, 640, 768, 896, 1024, 1152, 1280, 1408, 1536, 1664, 1792, 1920, 2048, 2176, 2304, 2432, 2560, 2688, 2816, 2944],
+        "unmarked": "ghost"
+      }
+    }
+  ]
+}

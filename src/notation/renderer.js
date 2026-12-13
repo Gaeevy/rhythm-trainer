@@ -14,6 +14,16 @@ function addHiHatMark(note, index, entry) {
     note.addModifier(new Articulation(Glyphs[entry.articulation]).setPosition(Modifier.Position.ABOVE), index);
 }
 
+function addDynamicMark(note, index, mark) {
+    const { Articulation, Glyphs, Modifier, Parenthesis } = globalThis.VexFlow;
+    if (mark === "accent") {
+        note.addModifier(new Articulation(Glyphs.articAccentAbove).setPosition(Modifier.Position.ABOVE), index);
+    } else if (mark === "ghost") {
+        note.addModifier(new Parenthesis(Modifier.Position.LEFT), index);
+        note.addModifier(new Parenthesis(Modifier.Position.RIGHT), index);
+    }
+}
+
 function svgContext(host, width, height) {
     const { Renderer } = globalThis.VexFlow;
     const renderer = new Renderer(host, Renderer.Backends.SVG);
@@ -82,6 +92,7 @@ export function renderScoreBar(host, bar, {
             const engraved = new StaveNote({ ...note, stemDirection: part.stem });
             for (const [index, ref] of note.refs.entries()) {
                 if (articulationIds.has(ref.id)) addHiHatMark(engraved, index, DRUM_KEY[ref.instrument]);
+                if (ref.dynamicMark) addDynamicMark(engraved, index, ref.dynamicMark);
                 if (ref.sticking) {
                     if (!sticking.has(note.writtenTick)) sticking.set(note.writtenTick, []);
                     sticking.get(note.writtenTick).push({ note: engraved, index, ref });

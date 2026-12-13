@@ -1,0 +1,63 @@
+{
+  "version": 2,
+  "title": "04.07 · Moving Comping Accents",
+  "bpm": 60,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 32},
+      {"instrument": "ride", "tick": 0},
+      {"instrument": "snare", "tick": 128},
+      {"instrument": "ride", "tick": 96},
+      {"instrument": "snare", "tick": 224},
+      {"instrument": "ride", "tick": 192},
+      {"instrument": "snare", "tick": 320},
+      {"instrument": "ride", "tick": 288},
+      {"instrument": "snare", "tick": 416},
+      {"instrument": "ride", "tick": 384},
+      {"instrument": "snare", "tick": 512},
+      {"instrument": "ride", "tick": 480},
+      {"instrument": "snare", "tick": 608},
+      {"instrument": "ride", "tick": 576},
+      {"instrument": "snare", "tick": 704},
+      {"instrument": "ride", "tick": 672},
+      {"instrument": "snare", "tick": 800},
+      {"instrument": "ride", "tick": 768},
+      {"instrument": "snare", "tick": 896},
+      {"instrument": "ride", "tick": 864},
+      {"instrument": "snare", "tick": 992},
+      {"instrument": "ride", "tick": 960},
+      {"instrument": "snare", "tick": 1088},
+      {"instrument": "ride", "tick": 1056},
+      {"instrument": "snare", "tick": 1184},
+      {"instrument": "ride", "tick": 1152},
+      {"instrument": "snare", "tick": 1280},
+      {"instrument": "ride", "tick": 1248},
+      {"instrument": "snare", "tick": 1376},
+      {"instrument": "ride", "tick": 1344},
+      {"instrument": "snare", "tick": 1472},
+      {"instrument": "ride", "tick": 1440}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1344, 1440, 1504]
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    },
+    {
+      "instrument": "snare",
+      "notes": [32, 64, 128, 224, 256, 320, 416, 448, 512, 608, 640, 704, 800, 832, 896, 992, 1024, 1088, 1184, 1216, 1280, 1376, 1408, 1472],
+      "sticking": "LLLLLLLLLLLLLLLLLLLLLLLL",
+      "dynamics": {
+        "accents": [64, 256, 416, 608, 896, 1088, 1216, 1280, 1408, 1472],
+        "unmarked": "ghost"
+      }
+    }
+  ]
+}

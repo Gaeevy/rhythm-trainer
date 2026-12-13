@@ -58,6 +58,8 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .analytics-total output { font-size: 56px; font-weight: 600; letter-spacing: -2px; line-height: 1.15; }
 .analytics-consistency output { font-size: 42px; font-weight: 500; letter-spacing: -1.5px; line-height: 1.2; }
 .analytics-consistency[hidden] { display: none; }
+.analytics-session { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.analytics-session time { color: #d2dbbd; font-variant-numeric: tabular-nums; }
 .analytics-trend { min-width: 18px; font-size: 21px; color: #c6d0b6; }
 .analytics-pads { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border); }
 .analytics-pads:empty { display: none; }
@@ -65,6 +67,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .analytics-pad > span:first-child { color: var(--muted); }
 .analytics-pad output { font-size: 27px; font-weight: 500; letter-spacing: -.7px; }
 .analytics-pad .analytics-trend { font-size: 17px; }
+.analytics-dynamics { margin-top: 10px; }
+.analytics-dynamics[hidden] { display: none; }
+.notation-dynamics-hint { margin: 0 16px 6px; font-size: 12px; }
 .session-summary span { color: var(--muted); font-size: 10px; }
 .session-summary output { font-size: 22px; font-weight: 500; }
 .session-meta { margin: 0; padding: 0 26px 17px; background: #202c23; font-size: 10px; color: var(--muted); }
@@ -72,6 +77,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .timing-controls { display: flex; align-items: center; gap: 22px; padding: 12px 0; }
 .timing-controls label { display: flex; flex-direction: column; gap: 8px; font-size: 10px; color: var(--muted); }
 .timing-controls input { width: 100%; max-width: 130px; }
+.dynamics-settings summary { cursor: pointer; font-size: 12px; }
+.dynamics-settings > label { margin-right: 6px; font-size: 12px; }
+.dynamics-settings select, .dynamics-settings button { margin: 8px 6px 0 0; font-size: 12px; }
 
 #status { color: #d3dcae; }
 #status[data-error="true"] { color: #ffc0b0; }

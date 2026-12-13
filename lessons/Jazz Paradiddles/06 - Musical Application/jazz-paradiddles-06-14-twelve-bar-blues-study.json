@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "title": "06.14 · Twelve-bar Blues Study",
+  "bpm": 90,
+  "time_signature": [4, 4],
+  "bars": 12,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 896},
+      {"instrument": "snare", "tick": 2048},
+      {"instrument": "snare", "tick": 2240},
+      {"instrument": "snare", "tick": 2912},
+      {"instrument": "snare", "tick": 3008},
+      {"instrument": "snare", "tick": 3584},
+      {"instrument": "snare", "tick": 3776},
+      {"instrument": "snare", "tick": 4256},
+      {"instrument": "tom_1", "tick": 4352},
+      {"instrument": "snare", "tick": 4448},
+      {"instrument": "snare", "tick": 4544}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1536, 1632, 1696, 1728, 1824, 1888, 1920, 2016, 2080, 2112, 2208, 2272, 2304, 2400, 2464, 2496, 2592, 2656, 2688, 2784, 2848, 3072, 3168, 3232, 3264, 3360, 3424, 3456, 3552, 3616, 3648, 3744, 3808, 3840, 3936, 4000, 4032, 4128, 4192]
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440, 1632, 1824, 2016, 2208, 2400, 2592, 2784, 2976, 3168, 3360, 3552, 3744, 3936, 4128, 4320, 4512]
+    },
+    {
+      "instrument": "snare",
+      "notes": [448, 640, 832, 896, 1024, 1344, 1408, 1440, 1504, 1600, 1792, 2048, 2240, 2368, 2560, 2880, 2912, 2944, 2976, 3008, 3040, 3232, 3424, 3520, 3584, 3712, 3776, 4256, 4288, 4320, 4384, 4416, 4448, 4512, 4544, 4576],
+      "sticking": "LLLLLRLRRLLLLLLRLRRLLLLLLLLLRRRLLLRR",
+      "dynamics": {
+        "accents": [1344, 2880],
+        "ghosts": [1408, 1440, 1504, 2912, 2944, 2976, 3008, 3040, 4256, 4288, 4320, 4384, 4416, 4448, 4512, 4544, 4576]
+      }
+    },
+    {
+      "instrument": "kick",
+      "notes": [1536, 1728]
+    },
+    {
+      "instrument": "tom_3",
+      "notes": [4224, 4480],
+      "sticking": "RR",
+      "dynamics": {
+        "accents": [4224, 4480]
+      }
+    },
+    {
+      "instrument": "tom_1",
+      "notes": [4352],
+      "sticking": "L",
+      "dynamics": {
+        "accents": [4352]
+      }
+    }
+  ]
+}

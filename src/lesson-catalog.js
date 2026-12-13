@@ -17,7 +17,7 @@ for (const [group, entries] of entriesByGroup) {
         section.sort((left, right) => left.title.localeCompare(right.title))));
 }
 
-export const defaultLessonId = BUNDLED_LESSONS[0].id;
+export const defaultLessonId = entriesById.get("paradiddle-diddle-01")?.id ?? BUNDLED_LESSONS[0].id;
 
 export function bundledLesson(id) {
     return entriesById.get(id);

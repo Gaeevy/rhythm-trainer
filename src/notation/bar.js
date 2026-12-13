@@ -78,7 +78,7 @@ export function updateScoreFeedback(bar, assessment, disabled) {
     for (const head of bar.noteheads) {
         const appearance = noteAppearance(assessment, head.ref, bar.iteration, disabled);
         const severity = timingSeverity(appearance, assessment?.toleranceMs);
-        const signature = `${bar.iteration}:${appearance.status}:${appearance.errorMs}:${severity}`;
+        const signature = `${bar.iteration}:${appearance.text}:${severity}`;
         if (head.appearance === signature) continue;
         // Shake only a newly missed displayed head, never a replayed historical miss
         // after resize/view changes. Correction/reset removes the class immediately.

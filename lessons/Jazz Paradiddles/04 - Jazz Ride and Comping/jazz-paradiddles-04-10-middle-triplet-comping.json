@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "title": "04.10 · Middle Triplet Comping",
+  "bpm": 70,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 32},
+      {"instrument": "snare", "tick": 224},
+      {"instrument": "snare", "tick": 512},
+      {"instrument": "snare", "tick": 704},
+      {"instrument": "snare", "tick": 800},
+      {"instrument": "snare", "tick": 1088}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1344, 1440, 1504]
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    },
+    {
+      "instrument": "snare",
+      "notes": [32, 224, 512, 704, 800, 1088],
+      "sticking": "LLLLLL"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "title": "06.05 · Call and Response",
+  "bpm": 80,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 128},
+      {"instrument": "snare", "tick": 896},
+      {"instrument": "snare", "tick": 1088}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1344, 1440, 1504]
+    },
+    {
+      "instrument": "snare",
+      "notes": [64, 128, 256, 832, 896, 1088, 1504],
+      "sticking": "LLLLLLL"
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    }
+  ]
+}

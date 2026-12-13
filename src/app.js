@@ -13,10 +13,13 @@ import { keyboardInstrument, keyboardTransport, instrumentKeyLabel, remapKey, DE
 import { MidiInput } from "./midi.js";
 import { renderMidi, renderMidiActivity } from "./midi-view.js";
 import { loadPracticeSettings, savePracticeSettings } from "./practice-settings.js";
+import { loadLastSession, saveLastSession } from "./practice-session.js";
+import { resultBar } from "./analytics.js";
 import { renderKeyboardBindings } from "./keyboard-view.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { bindSliderKeys } from "./slider-keys.js";
 import { AnalyticsView } from "./analytics-view.js";
+import { validDynamicsThresholds } from "./dynamics.js";
 
 const element = id => document.getElementById(id);
 const lessonSelect = element("lesson");
@@ -27,6 +30,12 @@ const countInInput = element("count-in");
 const accompanimentInput = element("accompaniment");
 const toleranceInput = element("tolerance");
 const latencyInput = element("latency-offset");
+const dynamicsInstrument = element("dynamics-instrument");
+const useDefaultThresholds = element("dynamics-use-default");
+const dynamicsInputs = {
+    ghostMaxVelocity: element("ghost-max-velocity"),
+    accentMinVelocity: element("accent-min-velocity"),
+};
 const status = element("status");
 const position = element("position");
 let lesson;
@@ -41,6 +50,7 @@ let loading = true;
 let assessment = null;
 let activeLessonId = null;
 let sessionElapsedSeconds = 0;
+let lastSession = null;
 let summaryValues = [];
 const timingStates = Object.values(TimingStatus);
 const analyticsView = new AnalyticsView(element("analytics"));
@@ -94,6 +104,16 @@ function persistPractice() {
     element("practice-settings-status").dataset.warning = String(Boolean(warning));
 }
 
+function showDynamicsThresholds() {
+    const instrument = dynamicsInstrument.value;
+    const override = preferences.dynamicsByInstrument[instrument];
+    for (const [setting, input] of Object.entries(dynamicsInputs)) {
+        input.setCustomValidity("");
+        input.value = (override ?? preferences)[setting];
+    }
+    useDefaultThresholds.hidden = !override;
+}
+
 function updateKeyHints() {
     const hint = Object.entries(INSTRUMENTS).map(([instrument, details]) =>
         `${instrumentKeyLabel(instrument, preferences.keyBindings)}: ${details.label.toLowerCase()}`).join(" · ");
@@ -134,23 +154,21 @@ function updateTempoReset() {
 }
 
 function updateSummary() {
-    analyticsView.update(assessment, sessionElapsedSeconds);
-    const seconds = Math.floor(sessionElapsedSeconds);
+    analyticsView.update(assessment, sessionElapsedSeconds, lastSession);
     const loops = assessment ? Math.floor(sessionElapsedSeconds / assessment.loopSeconds) : 0;
     const meanError = assessment?.meanAbsoluteErrorMs;
     const counts = timingStates.map(state => assessment?.counts[state] ?? 0);
-    const values = [...counts, seconds, loops, meanError];
+    const values = [...counts, loops, meanError];
     if (values.every((value, index) => Object.is(value, summaryValues[index]))) return;
     summaryValues = values;
     timingStates.forEach((state, index) => setText(`score-${state}`, counts[index]));
     setText("mean-error", meanError == null ? "—" : `${meanError.toFixed(1)} ms`);
-    setText("session-duration", `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
     setText("session-loops", loops);
     setText("session-loop-label", loops === 1 ? "loop completed" : "loops completed");
 }
 
 function updateAssessment() {
-    if (assessment && playback?.running) {
+    if (assessment && playback?.running && assessment.origin === playback.origin) {
         const now = audioTimeForEvent(audio.context, performance.now());
         sessionElapsedSeconds = Math.max(0, now - assessment.origin);
         for (const result of assessment.advance(now)) showFeedback(result);
@@ -180,8 +198,15 @@ function updateAccompaniment() {
 }
 
 function updateAnalyticsInstruments() {
-    analyticsView.setInstruments(lesson.tracks.map(track => track.instrument)
-        .filter(instrument => !preferences.disabledInstruments.includes(instrument)));
+    const tracks = lesson.tracks.filter(track => !preferences.disabledInstruments.includes(track.instrument));
+    const hasDynamics = tracks.some(({ notes, dynamics }) => notes.length
+        && (dynamics?.unmarked || dynamics?.accents?.length || dynamics?.ghosts?.length));
+    analyticsView.setInstruments(tracks.map(track => track.instrument), { hasDynamics });
+    const quietTracks = tracks.filter(track => track.notes.length && track.dynamics?.unmarked === "ghost")
+        .map(track => INSTRUMENTS[track.instrument].label);
+    const hint = element("notation-dynamics-hint");
+    hint.hidden = quietTracks.length === 0;
+    hint.textContent = quietTracks.length ? `Play unmarked notes softly (${quietTracks.join(", ")}).` : "";
 }
 
 function toggleTrack(instrument) {
@@ -234,8 +259,21 @@ function draw() {
 function stop(message = "Stopped") {
     startRequest++;
     starting = false;
+    const finished = playback?.running && assessment?.origin === playback.origin;
     updateAssessment();
     playback?.stop();
+    const report = analyticsView.report;
+    if (finished && report?.overall.score != null && assessment.hits.some(hit =>
+        hit.expected && resultBar(assessment, hit) < analyticsView.completedBars)) {
+        lastSession = {
+            score: Math.round(report.overall.score),
+            consistency: report.consistency?.score == null ? null : Math.round(report.consistency.score),
+            dynamics: report.dynamics?.score == null ? null : Math.round(report.dynamics.score),
+            durationSeconds: Math.floor(sessionElapsedSeconds),
+            bpm: assessment.bpm,
+        };
+        saveLastSession(browserStorage, activeLessonId, lastSession);
+    }
     if (animation !== null) cancelAnimationFrame(animation);
     animation = null;
     startButton.textContent = "Start loop ▶";
@@ -258,6 +296,7 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
         lesson = nextLesson;
         lessonUrl = url;
         activeLessonId = id;
+        lastSession = loadLastSession(browserStorage, id);
         preferences.lastBundledLessonId = id;
         assessment = null;
         sessionElapsedSeconds = 0;
@@ -294,9 +333,12 @@ startButton.addEventListener("click", async () => {
         return;
     }
     if (loading || !lesson) return;
-    const invalidSetting = [toleranceInput, latencyInput].find(input => !input.validity.valid);
+    const invalidSetting = [toleranceInput, latencyInput, ...Object.values(dynamicsInputs)]
+        .find(input => !input.validity.valid);
     if (invalidSetting) {
         element("practice-panel").open = true;
+        const group = invalidSetting.closest(".dynamics-settings");
+        if (group) group.open = true;
         invalidSetting.reportValidity();
         showStatus("Check the highlighted practice setting before starting", true);
         return;
@@ -312,7 +354,7 @@ startButton.addEventListener("click", async () => {
             audio = new DrumAudio(context);
             playback = new Playback({
                 clock: () => context.currentTime,
-                schedule: (instrument, time, accent) => audio.schedule(instrument, time, accent),
+                schedule: (instrument, time, accent, dynamic) => audio.schedule(instrument, time, accent, dynamic),
                 scheduleBacking: (event, time) => audio.scheduleBacking(event, time),
                 cancel: () => audio.stop(),
             });
@@ -349,6 +391,10 @@ startButton.addEventListener("click", async () => {
             toleranceMs: Number(toleranceInput.value),
             latencyOffsetMs: Number(latencyInput.value),
             disabledInstruments: preferences.disabledInstruments,
+            dynamicsThresholds: {
+                ghostMaxVelocity: preferences.ghostMaxVelocity, accentMinVelocity: preferences.accentMinVelocity,
+            },
+            dynamicsByInstrument: preferences.dynamicsByInstrument,
         });
         sessionElapsedSeconds = 0;
         element("notation-panel").focus({ preventScroll: true });
@@ -407,6 +453,35 @@ for (const [input, setting] of [[toleranceInput, "toleranceMs"], [latencyInput, 
         }
     });
 }
+for (const input of Object.values(dynamicsInputs)) {
+    input.addEventListener("input", () => {
+        stop("Dynamics thresholds changed · Press Start to restart");
+        for (const field of Object.values(dynamicsInputs)) field.setCustomValidity("");
+        if (Object.values(dynamicsInputs).some(field => !field.validity.valid)) return;
+        const thresholds = Object.fromEntries(Object.entries(dynamicsInputs)
+            .map(([setting, field]) => [setting, Number(field.value)]));
+        if (!validDynamicsThresholds(thresholds)) {
+            input.setCustomValidity("Ghost note maximum must be below accent minimum.");
+            return;
+        }
+        const instrument = dynamicsInstrument.value;
+        if (instrument) {
+            preferences.dynamicsByInstrument[instrument] = thresholds;
+            useDefaultThresholds.hidden = false;
+        } else {
+            Object.assign(preferences, thresholds);
+        }
+        persistPractice();
+    });
+}
+dynamicsInstrument.addEventListener("change", showDynamicsThresholds);
+useDefaultThresholds.addEventListener("click", () => {
+    stop("Dynamics thresholds changed · Press Start to restart");
+    delete preferences.dynamicsByInstrument[dynamicsInstrument.value];
+    showDynamicsThresholds();
+    dynamicsInstrument.focus();
+    persistPractice();
+});
 document.addEventListener("keydown", event => {
     if (keyboardTransport(event)) {
         event.preventDefault();
@@ -444,6 +519,10 @@ countInInput.checked = preferences.countIn;
 updateAccompaniment();
 toleranceInput.value = preferences.toleranceMs;
 latencyInput.value = preferences.latencyOffsetMs;
+for (const [instrument, { label }] of Object.entries(INSTRUMENTS)) {
+    dynamicsInstrument.add(new Option(label, instrument));
+}
+showDynamicsThresholds();
 for (const bus of Object.keys(VOLUME_MAX)) {
     element(`${bus}-volume`).value = positionFromVolume(preferences[`${bus}Volume`], VOLUME_MAX[bus]);
     updateMuteButton(bus, preferences[`${bus}Muted`]);

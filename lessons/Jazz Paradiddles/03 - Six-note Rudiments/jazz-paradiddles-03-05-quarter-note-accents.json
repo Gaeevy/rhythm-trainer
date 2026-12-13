@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "title": "03.05 · Quarter-note Accents",
+  "bpm": 60,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {
+    "feel": "straight",
+    "triplets": [
+      {"instrument": "snare", "tick": 0},
+      {"instrument": "snare", "tick": 96},
+      {"instrument": "snare", "tick": 192},
+      {"instrument": "snare", "tick": 288}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352],
+      "sticking": "RLRRLLRLRRLL",
+      "dynamics": {
+        "accents": [0, 96, 192, 288],
+        "unmarked": "ghost"
+      }
+    }
+  ]
+}

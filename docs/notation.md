@@ -66,6 +66,10 @@ totals and marker timing. Layout selection compares rests before hiding.
 
 ## Score rendering
 
+The renderer attaches an accent above the staff note and ghost-note parentheses
+to the relevant notehead in a chord. See [lesson dynamics](lessons.md#dynamics)
+for the shorthand that marks a track's unmarked notes as quiet.
+
 `NotationView` caches engraving and retains six rows of independent bar copies.
 `resetSession()` clears feedback/displayed bars while retaining templates;
 `clearBars()` clears displayed geometry. Lesson/viewport changes invalidate

@@ -1,12 +1,16 @@
 import { validateLesson } from "./lesson.js";
 import { backingTrack } from "./backing.js";
+import { noteDynamic } from "./dynamics.js";
 import { TICKS_PER_BEAT, BEATS_PER_BAR, ticksToSeconds } from "./music-time.js";
 
 /** Expand a lesson into a repeating sequence, including a separate metronome. */
 export function lessonEvents(lesson, bpm, disabledInstruments = [], metronome = true) {
-    const events = lesson.tracks.filter(track => !disabledInstruments.includes(track.instrument)).flatMap(track => track.notes.map(tick => ({
-        offset: ticksToSeconds(tick, bpm), instrument: track.instrument, accent: false,
-    })));
+    const events = lesson.tracks.filter(track => !disabledInstruments.includes(track.instrument)).flatMap(track => track.notes.map(tick => {
+        const event = { offset: ticksToSeconds(tick, bpm), instrument: track.instrument, accent: false };
+        const dynamic = noteDynamic(track.dynamics, tick);
+        if (dynamic) event.dynamic = dynamic;
+        return event;
+    }));
     if (metronome) {
         for (let beat = 0; beat < lesson.bars * BEATS_PER_BAR; beat++) {
             events.push({
@@ -96,7 +100,7 @@ export class Playback {
             }
         }
         this.scheduleLoop(this.events, this.loopSeconds, from, until,
-            (event, time) => this.schedule(event.instrument, time, event.accent));
+            (event, time) => this.schedule(event.instrument, time, event.accent, event.dynamic));
         if (this.backing) {
             this.scheduleLoop(this.backing.events, this.backing.loopSeconds, from, until,
                 (event, time) => this.scheduleBacking(event, time));

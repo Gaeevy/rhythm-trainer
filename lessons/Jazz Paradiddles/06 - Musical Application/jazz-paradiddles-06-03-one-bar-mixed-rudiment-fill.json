@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "title": "06.03 · One-bar Mixed Rudiment Fill",
+  "bpm": 70,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing",
+    "triplets": [
+      {"instrument": "snare", "tick": 896},
+      {"instrument": "snare", "tick": 1376},
+      {"instrument": "snare", "tick": 1472}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "ride",
+      "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120]
+    },
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    },
+    {
+      "instrument": "snare",
+      "notes": [448, 640, 832, 896, 1216, 1248, 1312, 1376, 1408, 1440, 1472, 1504],
+      "sticking": "LLLLLRRLRRLL",
+      "dynamics": {
+        "ghosts": [1216, 1248, 1312, 1376, 1408, 1440, 1472, 1504]
+      }
+    },
+    {
+      "instrument": "tom_3",
+      "notes": [1152, 1344],
+      "sticking": "RR",
+      "dynamics": {
+        "accents": [1152, 1344]
+      }
+    }
+  ]
+}

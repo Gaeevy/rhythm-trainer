@@ -23,11 +23,17 @@ export class AnalyticsView {
         this.host = host;
         this.rows = new Map();
         this.assessment = null;
+        this.savedSession = null;
+        this.report = null;
+        this.hasDynamics = false;
         this.completedBars = null;
         this.dirty = false;
+        this.duration = host.querySelector("#session-duration");
+        this.durationLabel = host.querySelector("#session-duration-label");
     }
 
-    setInstruments(instruments) {
+    setInstruments(instruments, { hasDynamics = false } = {}) {
+        this.hasDynamics = hasDynamics;
         this.rows.clear();
         for (const instrument of instruments) {
             const row = document.createElement("div");
@@ -55,9 +61,18 @@ export class AnalyticsView {
         }
     }
 
-    update(assessment, elapsedSeconds) {
-        if (assessment !== this.assessment) {
+    update(assessment, elapsedSeconds, lastSession) {
+        const savedSession = assessment ? null : lastSession;
+        const seconds = savedSession?.durationSeconds ?? Math.floor(elapsedSeconds);
+        const duration = `PT${seconds}S`;
+        if (this.duration.dateTime !== duration) {
+            this.duration.dateTime = duration;
+            text(this.duration, `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
+        }
+        text(this.durationLabel, savedSession ? `Last session · ${savedSession.bpm} BPM` : "Session");
+        if (assessment !== this.assessment || savedSession !== this.savedSession) {
             this.assessment = assessment;
+            this.savedSession = savedSession;
             this.closingDelay = assessment ? barClosingDelay(assessment) : 0;
             this.completedBars = null;
             this.dirty = false;
@@ -67,10 +82,18 @@ export class AnalyticsView {
         this.completedBars = completedBars;
         this.dirty = false;
         const report = assessment && completedBars > 0 ? scorePractice(assessment, completedBars) : null;
-        showScore(this.host.querySelector(".analytics-total"), report?.overall);
+        this.report = report;
+        const overall = savedSession ? { score: savedSession.score } : report?.overall;
+        showScore(this.host.querySelector(".analytics-total"), overall);
         const consistency = this.host.querySelector(".analytics-consistency");
-        consistency.hidden = !report?.consistency;
-        showScore(consistency, report?.consistency);
+        const consistencyMetric = savedSession?.consistency != null ? { score: savedSession.consistency } : report?.consistency;
+        const dynamicsMetric = savedSession?.dynamics != null ? { score: savedSession.dynamics } : report?.dynamics;
+        consistency.hidden = !consistencyMetric;
+        showScore(consistency, consistencyMetric);
+        const dynamics = this.host.querySelector(".analytics-dynamics");
+        if (savedSession) dynamics.hidden = !dynamicsMetric;
+        else dynamics.hidden = !this.hasDynamics;
+        showScore(dynamics, dynamicsMetric);
         for (const [instrument, row] of this.rows) showScore(row, report?.pads.find(pad => pad.instrument === instrument));
         this.host.dataset.completedBars = String(completedBars);
     }
