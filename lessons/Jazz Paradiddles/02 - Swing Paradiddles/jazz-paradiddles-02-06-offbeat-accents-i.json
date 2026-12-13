@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "title": "02.06 · Offbeat Accents I",
+  "bpm": 65,
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {
+    "feel": "swing"
+  },
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 64, 96, 160, 192, 256, 288, 352],
+      "sticking": "RLRRLRLL",
+      "dynamics": {
+        "unmarked": "ghost",
+        "accents": [64, 256]
+      }
+    }
+  ]
+}

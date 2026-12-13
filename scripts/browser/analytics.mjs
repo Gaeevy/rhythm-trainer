@@ -237,6 +237,35 @@ export async function dynamicsFlow(browser, url) {
         assert.equal(await glyphCount("\uE4A0"), 1);
         assert.equal(await page.locator("#notation-dynamics-hint").isVisible(), false);
         if (new URL(url).pathname === "/") await page.locator("#notation-paper").screenshot({ path: "/tmp/rhythm-dynamics-straight.png" });
+
+        const orchestration = "jazz-paradiddles-02-15-tom-orchestration";
+        await selectLesson(page, orchestration);
+        await waitForLesson(page, orchestration);
+        await page.locator("#practice-panel > summary").click();
+        await page.locator(".dynamics-settings > summary").click();
+        await page.locator("#dynamics-instrument").selectOption("tom_3");
+        await page.locator("#accent-min-velocity").fill("60");
+        await page.reload();
+        await waitForLesson(page, orchestration);
+        assert.equal(await page.locator("#accent-min-velocity").inputValue(), "80");
+        await page.locator("#practice-panel > summary").click();
+        await page.locator(".dynamics-settings > summary").click();
+        await page.locator("#dynamics-instrument").selectOption("tom_3");
+        assert.equal(await page.locator("#accent-min-velocity").inputValue(), "60");
+        await setBpm(page, 300);
+        await observePlayback(page);
+        await page.locator("#start-stop").click();
+        await playing(page);
+        await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
+        const toms = await page.evaluate(() => {
+            window.midiTest.sendData("kit", [0x99, 43, 65], window.smoke.stamp(0));
+            window.midiTest.sendData("kit", [0x99, 48, 65], window.smoke.stamp(2));
+            return window.smoke.assessment.hits.map(hit => [hit.instrument, hit.status, hit.dynamicsStatus]);
+        });
+        assert.deepEqual(toms, [["tom_3", "on_time", "on_target"], ["tom_1", "on_time", "too_soft"]]);
+        await page.locator("#dynamics-use-default").click();
+        await stopped(page);
+        assert.equal(await page.locator("#accent-min-velocity").inputValue(), "80");
         assert.deepEqual(errors, []);
         console.log("PASS dynamics notation, thresholds, MIDI assessment and score: " + new URL(url).pathname);
     } finally { await context.close(); }

@@ -76,6 +76,8 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .timing-controls label { display: flex; flex-direction: column; gap: 8px; font-size: 10px; color: var(--muted); }
 .timing-controls input { width: 100%; max-width: 130px; }
 .dynamics-settings summary { cursor: pointer; font-size: 12px; }
+.dynamics-settings > label { margin-right: 6px; font-size: 12px; }
+.dynamics-settings select, .dynamics-settings button { margin: 8px 6px 0 0; font-size: 12px; }
 
 #status { color: #d3dcae; }
 #status[data-error="true"] { color: #ffc0b0; }

@@ -17,7 +17,7 @@ function noteKey(instrument, iteration, index) {
 export class Assessment {
     constructor(lesson, {
         origin, bpm = lesson.bpm, toleranceMs = 30, matchingWindowMs = 150, latencyOffsetMs = 0, disabledInstruments = [],
-        dynamicsThresholds = DEFAULT_DYNAMICS,
+        dynamicsThresholds = DEFAULT_DYNAMICS, dynamicsByInstrument = {},
     }) {
         validateLesson(lesson);
         this.secondsPerBeat = ticksToSeconds(TICKS_PER_BEAT, bpm);
@@ -30,7 +30,6 @@ export class Assessment {
         }
         if (!Number.isFinite(latencyOffsetMs)) throw new RangeError("latencyOffsetMs must be finite");
         if (!validDynamicsThresholds(dynamicsThresholds)) throw new RangeError("Invalid dynamics velocity thresholds");
-        this.dynamicsThresholds = { ...dynamicsThresholds };
         this.origin = origin;
         this.bpm = bpm;
         this.toleranceMs = toleranceMs;
@@ -50,7 +49,9 @@ export class Assessment {
                     lateWindow: Math.min(matchingWindowMs / 1000, ticksToSeconds(next - tick, bpm) / 2),
                 };
             });
-            return [track.instrument, { notes, nextMissIndex: 0, nextMissIteration: 0, hits: [] }];
+            const thresholds = dynamicsByInstrument[track.instrument] ?? dynamicsThresholds;
+            if (!validDynamicsThresholds(thresholds)) throw new RangeError(`Invalid dynamics thresholds for ${track.instrument}`);
+            return [track.instrument, { notes, dynamicsThresholds: { ...thresholds }, nextMissIndex: 0, nextMissIteration: 0, hits: [] }];
         }));
     }
 
@@ -138,7 +139,7 @@ export class Assessment {
             status,
         };
         if (matches && source === "midi") {
-            const dynamicsStatus = assessDynamic(nearest.dynamic, velocity, this.dynamicsThresholds);
+            const dynamicsStatus = assessDynamic(nearest.dynamic, velocity, track.dynamicsThresholds);
             if (dynamicsStatus) result.dynamicsStatus = dynamicsStatus;
         }
         if (matches) {

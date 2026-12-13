@@ -4,7 +4,9 @@ export function isMidiVelocity(value) {
     return Number.isInteger(value) && value >= 1 && value <= 127;
 }
 
-export function validDynamicsThresholds({ ghostMaxVelocity, accentMinVelocity }) {
+export function validDynamicsThresholds(thresholds) {
+    if (!thresholds || typeof thresholds !== "object" || Array.isArray(thresholds)) return false;
+    const { ghostMaxVelocity, accentMinVelocity } = thresholds;
     return isMidiVelocity(ghostMaxVelocity) && isMidiVelocity(accentMinVelocity)
         && ghostMaxVelocity < accentMinVelocity;
 }

@@ -19,6 +19,7 @@ test("practice controls and per-lesson tempo overrides survive storage without t
     const settings = {
         ...defaultPracticeSettings(), countIn: false, toleranceMs: 12.5, latencyOffsetMs: -24.5,
         disabledInstruments: ["kick"], guideVolume: 20, guideMuted: true, metronomeVolume: 75, metronomeMuted: false,
+        dynamicsByInstrument: { kick: { ghostMaxVelocity: 35, accentMinVelocity: 65 } },
         accompaniment: "backing", backingVolume: 39, backingMuted: true,
         keyBindings: remapKey(defaultPracticeSettings().keyBindings, "snare", "KeyQ"),
         tempos: { "swing-ride": 93, "basic-straight": 110, "mixed-subdivisions": 80 },
@@ -38,6 +39,8 @@ test("corrupt or incompatible preferences restore defaults with a useful warning
         ["countIn", "false"], ["guideMuted", 1], ["metronomeMuted", null],
         ["toleranceMs", -1], ["toleranceMs", 151], ["latencyOffsetMs", 501],
         ["guideVolume", -1], ["metronomeVolume", 301],
+        ["dynamicsByInstrument", { kick: null }],
+        ["dynamicsByInstrument", { tom: { ghostMaxVelocity: 45, accentMinVelocity: 75 } }],
         ["tempos", { "swing-ride": 301 }], ["tempos", []], ["keyBindings", {}],
         ["keyBindings", { Space: "snare", KeyF: "snare", KeyJ: "hi_hat", KeyK: "ride" }],
         ["keyBindings", { Space: "kick", Escape: "snare", KeyJ: "hi_hat", KeyK: "ride" }],

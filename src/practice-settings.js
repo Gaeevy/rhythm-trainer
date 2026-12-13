@@ -14,6 +14,7 @@ export function defaultPracticeSettings() {
         guideVolume: 55, guideMuted: false, metronomeVolume: 35, metronomeMuted: false,
         ...BACKING_DEFAULTS,
         ...DEFAULT_DYNAMICS,
+        dynamicsByInstrument: {},
         keyBindings: { ...DEFAULT_KEY_BINDINGS }, tempos: {}, disabledInstruments: [],
         lastBundledLessonId: defaultLessonId,
     };
@@ -31,6 +32,10 @@ export function validPracticeSettings(settings) {
         || !inRange(settings.guideVolume, 0, VOLUME_MAX.guide) || !inRange(settings.metronomeVolume, 0, VOLUME_MAX.metronome)
         || !inRange(settings.backingVolume, 0, VOLUME_MAX.backing)
         || !bundledLesson(settings.lastBundledLessonId) || !validDynamicsThresholds(settings)) return false;
+    if (!settings.dynamicsByInstrument || typeof settings.dynamicsByInstrument !== "object"
+        || Array.isArray(settings.dynamicsByInstrument)
+        || Object.entries(settings.dynamicsByInstrument).some(([instrument, thresholds]) =>
+            !Object.hasOwn(INSTRUMENTS, instrument) || !validDynamicsThresholds(thresholds))) return false;
     if (!Array.isArray(settings.disabledInstruments)
         || settings.disabledInstruments.some(instrument => !Object.hasOwn(INSTRUMENTS, instrument))
         || new Set(settings.disabledInstruments).size !== settings.disabledInstruments.length) return false;
@@ -54,6 +59,7 @@ export function loadPracticeSettings(storage) {
             delete settings.view;
             for (const [key, value] of Object.entries(BACKING_DEFAULTS)) settings[key] ??= value;
             for (const [key, value] of Object.entries(DEFAULT_DYNAMICS)) settings[key] ??= value;
+            if (settings.dynamicsByInstrument === undefined) settings.dynamicsByInstrument = {};
             delete settings.masterVolume;
             delete settings.masterMuted;
             if (settings.tempos && typeof settings.tempos === "object" && !Array.isArray(settings.tempos)) {

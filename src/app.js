@@ -28,6 +28,8 @@ const countInInput = element("count-in");
 const accompanimentInput = element("accompaniment");
 const toleranceInput = element("tolerance");
 const latencyInput = element("latency-offset");
+const dynamicsInstrument = element("dynamics-instrument");
+const useDefaultThresholds = element("dynamics-use-default");
 const dynamicsInputs = {
     ghostMaxVelocity: element("ghost-max-velocity"),
     accentMinVelocity: element("accent-min-velocity"),
@@ -97,6 +99,16 @@ function persistPractice() {
     const warning = savePracticeSettings(browserStorage, preferences);
     element("practice-settings-status").textContent = warning || "Practice settings saved in this browser.";
     element("practice-settings-status").dataset.warning = String(Boolean(warning));
+}
+
+function showDynamicsThresholds() {
+    const instrument = dynamicsInstrument.value;
+    const override = preferences.dynamicsByInstrument[instrument];
+    for (const [setting, input] of Object.entries(dynamicsInputs)) {
+        input.setCustomValidity("");
+        input.value = (override ?? preferences)[setting];
+    }
+    useDefaultThresholds.hidden = !override;
 }
 
 function updateKeyHints() {
@@ -367,6 +379,7 @@ startButton.addEventListener("click", async () => {
             dynamicsThresholds: {
                 ghostMaxVelocity: preferences.ghostMaxVelocity, accentMinVelocity: preferences.accentMinVelocity,
             },
+            dynamicsByInstrument: preferences.dynamicsByInstrument,
         });
         sessionElapsedSeconds = 0;
         element("notation-panel").focus({ preventScroll: true });
@@ -436,10 +449,24 @@ for (const input of Object.values(dynamicsInputs)) {
             input.setCustomValidity("Ghost note maximum must be below accent minimum.");
             return;
         }
-        Object.assign(preferences, thresholds);
+        const instrument = dynamicsInstrument.value;
+        if (instrument) {
+            preferences.dynamicsByInstrument[instrument] = thresholds;
+            useDefaultThresholds.hidden = false;
+        } else {
+            Object.assign(preferences, thresholds);
+        }
         persistPractice();
     });
 }
+dynamicsInstrument.addEventListener("change", showDynamicsThresholds);
+useDefaultThresholds.addEventListener("click", () => {
+    stop("Dynamics thresholds changed · Press Start to restart");
+    delete preferences.dynamicsByInstrument[dynamicsInstrument.value];
+    showDynamicsThresholds();
+    dynamicsInstrument.focus();
+    persistPractice();
+});
 document.addEventListener("keydown", event => {
     if (keyboardTransport(event)) {
         event.preventDefault();
@@ -477,7 +504,10 @@ countInInput.checked = preferences.countIn;
 updateAccompaniment();
 toleranceInput.value = preferences.toleranceMs;
 latencyInput.value = preferences.latencyOffsetMs;
-for (const [setting, input] of Object.entries(dynamicsInputs)) input.value = preferences[setting];
+for (const [instrument, { label }] of Object.entries(INSTRUMENTS)) {
+    dynamicsInstrument.add(new Option(label, instrument));
+}
+showDynamicsThresholds();
 for (const bus of Object.keys(VOLUME_MAX)) {
     element(`${bus}-volume`).value = positionFromVolume(preferences[`${bus}Volume`], VOLUME_MAX[bus]);
     updateMuteButton(bus, preferences[`${bus}Muted`]);

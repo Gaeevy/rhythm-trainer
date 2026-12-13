@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "title": "02.14 · Four-limb Moving Accents",
+  "bpm": 60,
+  "time_signature": [4, 4],
+  "bars": 4,
+  "notation": {
+    "feel": "swing"
+  },
+  "tracks": [
+    {
+      "instrument": "hi_hat_pedal",
+      "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]
+    },
+    {
+      "instrument": "kick",
+      "notes": [0, 96, 192, 288, 384, 480, 576, 672, 768, 864, 960, 1056, 1152, 1248, 1344, 1440],
+      "dynamics": {
+        "unmarked": "ghost"
+      }
+    },
+    {
+      "instrument": "snare",
+      "notes": [0, 64, 96, 160, 192, 256, 288, 352, 384, 448, 480, 544, 576, 640, 672, 736, 768, 832, 864, 928, 960, 1024, 1056, 1120, 1152, 1216, 1248, 1312, 1344, 1408, 1440, 1504],
+      "sticking": "RLRRLRLLRLRRLRLLRLRRLRLLRLRRLRLL",
+      "dynamics": {
+        "accents": [0, 192, 480, 672, 832, 1024, 1312, 1504],
+        "unmarked": "ghost"
+      }
+    }
+  ]
+}

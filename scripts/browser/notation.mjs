@@ -426,6 +426,11 @@ export async function notationCoverageFlow(browser, url) {
                     hands.sort(), `${id}, bar ${bar + 1}: sticking labels`);
                 assert.equal(await page.locator("#notation-score .vf-tuplet").count(),
                     model.bars[bar].voices.reduce((sum, voice) => sum + voice.tuplets.length, 0), `${id}: triplet numbers are present`);
+                if (id === "jazz-paradiddles-02-03-straight-to-swing") {
+                    assert.equal(await page.locator("#notation-score .vf-tuplet").count(), bar < 2 ? 0 : 4);
+                    assert.equal(await page.locator("#notation-score .vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").count(),
+                        bar < 2 ? 0 : 4, "Each written swing triplet keeps its middle rest visible");
+                }
                 if (hands.length) {
                     const rows = await page.locator("#notation-score svg").evaluate(svg => {
                         const groups = [...svg.querySelectorAll(".vf-tuplet")];

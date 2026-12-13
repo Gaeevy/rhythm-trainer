@@ -110,6 +110,9 @@
           </div>
           <p class="settings-help">Positive latency offset subtracts delay from hit times. Changing these settings stops the loop.</p>
           <details class="dynamics-settings"><summary>Dynamics thresholds</summary>
+            <label for="dynamics-instrument">Pad</label>
+            <select id="dynamics-instrument"><option value="">All pads (default)</option></select>
+            <button type="button" id="dynamics-use-default" hidden>Use default thresholds</button>
             <div class="timing-controls">
               <label>Ghost note maximum velocity<input id="ghost-max-velocity" type="number" min="1" max="126" step="1" value="45" required></label>
               <label>Accent minimum velocity<input id="accent-min-velocity" type="number" min="2" max="127" step="1" value="75" required></label>

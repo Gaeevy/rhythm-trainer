@@ -75,8 +75,13 @@ velocity. Hover a played note for its timing and dynamics feedback.
 Keyboard hits contribute timing only.
 Under **Practice settings → Dynamics thresholds**, start with ghost notes up
 to **45** and accents from **75**. Try quiet strokes and comfortable accents
-while watching velocity in **MIDI setup**, then adjust the thresholds for your
-kit. Both limits are inclusive. Changes stop the loop and apply on the next Start.
+while watching velocity in **MIDI setup**. Choose a **Pad** to save its own
+thresholds, for example a quieter maximum for bass drum feathering. Other
+pads use **All pads (default)**. **Use default thresholds** clears a pad's
+override. Both limits are inclusive. Changes stop the loop and apply on the next Start.
+
+The [Jazz Paradiddles curriculum](jazz-paradiddles.md) gives the lesson order
+and practice targets.
 
 ## Timing and saved settings
 
