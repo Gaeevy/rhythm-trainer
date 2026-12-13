@@ -60,10 +60,12 @@ see the [lesson 03 demonstration at 10:51](https://www.youtube.com/watch?v=PFtjy
 ## Scores and trends
 
 **Score** combines pad timing and **Consistency**, which measures the spread
-of simultaneous hits. Misses and extras lower the score. Scores update after
-the bar closes. **—** means results are still insufficient. Arrows show the
-trend, and hovering gives the change. [Scoring rules](development.md#practice-analytics)
-describe the calculation.
+of simultaneous hits. When the app evaluates the velocity of matched MIDI
+hits with a dynamics target, **Dynamics** contributes **20%** of the overall
+score. Misses and extras lower the score. Scores update after the bar closes.
+**—** means results are still insufficient. Arrows show the trend, and hovering
+gives the change. [Scoring rules](development.md#practice-analytics) describe
+the calculation.
 
 The **Score** card also shows elapsed practice time. The timer starts at
 **0:00** at the start of each session and excludes the count-in. When you
