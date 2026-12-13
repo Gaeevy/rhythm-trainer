@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "title": "03.03 · Switching Lead",
+  "bpm": 60,
+  "time_signature": [4, 4],
+  "bars": 2,
+  "notation": {
+    "feel": "straight",
+    "triplets": [
+      {"instrument": "snare", "tick": 0},
+      {"instrument": "snare", "tick": 96},
+      {"instrument": "snare", "tick": 192},
+      {"instrument": "snare", "tick": 288},
+      {"instrument": "snare", "tick": 384},
+      {"instrument": "snare", "tick": 480},
+      {"instrument": "snare", "tick": 576},
+      {"instrument": "snare", "tick": 672}
+    ]
+  },
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 384, 416, 448, 480, 512, 544, 576, 608, 640, 672, 704],
+      "sticking": "RLRRLLRLRRLLRLLRRLRLLR"
+    }
+  ]
+}

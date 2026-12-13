@@ -11,7 +11,8 @@ import { TICKS_PER_BAR, TICKS_PER_BEAT, ticksToSeconds } from "../src/music-time
 import { lessonNotation } from "../src/notation/model.js";
 import { lessonEvents } from "../src/playback.js";
 
-const entries = BUNDLED_LESSONS.filter(lesson => lesson.group.startsWith("Jazz Paradiddles/"));
+const entries = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles/02 - Swing Paradiddles");
+const sixNoteEntries = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles/03 - Six-note Rudiments");
 const readLesson = async entry => parseLesson(await readFile(new URL("../lessons/" + entry.path, import.meta.url), "utf8"));
 const straight = [0, 48, 96, 144, 192, 240, 288, 336];
 const swing = [0, 64, 96, 160, 192, 256, 288, 352];
@@ -117,4 +118,95 @@ test("tom accents and kick feathering use their own velocity thresholds", async 
     assert.equal(hit(toms, "tom_1", 2, 65).dynamicsStatus, "too_soft");
     assert.equal(hit(kick, "kick", 0, 34).dynamicsStatus, "too_loud");
     assert.equal(hit(kick, "snare", 0, 34).dynamicsStatus, undefined);
+});
+
+test("all 16 Stage 03 lessons preserve triplet grids, rests, sticking, accents and feet", async () => {
+    const right = "RLRRLLRLRRLL", left = "LRLLRRLRLLRR";
+    const double = "RLRLRRLRLRLL", shifted = "RLLRLRRLLRLR";
+    const group = [0, 192], quarter = [0, 96, 192, 288], late = [64, 160, 256, 352], middle = [32, 128, 224, 320];
+    const rightAccents = [0, 96, 160, 192, 288, 352], leftAccents = [32, 64, 128, 224, 256, 320];
+    const moving = [group, quarter, late, middle];
+    const repeatedRight = [right, right, right, right];
+    const expected = [
+        [60, [right]], [60, [left]], [60, [right.slice(0, -1), left.slice(0, -1)]],
+        [60, [right], [group]], [60, [right], [quarter]], [55, [right], [late]], [55, [right], [middle]],
+        [50, repeatedRight, moving], [60, [double]], [60, [double, double], [group, quarter]],
+        [60, [shifted]], [55, [shifted, shifted], [rightAccents, leftAccents]],
+        [60, [right, right], [null, group]], [55, repeatedRight, moving], [60, [double, double], [group, quarter]],
+        [55, [shifted, shifted, shifted], [null, rightAccents, leftAccents]],
+    ];
+    const tripletTicks = [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352];
+    assert.equal(sixNoteEntries.length, expected.length);
+    assert.equal(new Set(BUNDLED_LESSONS.map(lesson => lesson.id)).size, BUNDLED_LESSONS.length);
+    for (const [index, [bpm, sticking, accents = []]] of expected.entries()) {
+        const entry = sixNoteEntries[index], number = index + 1;
+        const id = "03." + String(number).padStart(2, "0");
+        assert.ok(entry.title.startsWith(id + " · "));
+        assert.deepEqual(neighboringLessons(entry), { previous: sixNoteEntries[index - 1], next: sixNoteEntries[index + 1] });
+        const lesson = await readLesson(entry);
+        assert.equal(lesson.bpm, bpm, id);
+        assert.equal(lesson.bars, sticking.length, id);
+        assert.equal(lesson.notation.feel, "straight", id);
+        const tracks = new Map(lesson.tracks.map(track => [track.instrument, track]));
+        const expectedPads = ["snare", ...(number >= 13 ? ["hi_hat_pedal"] : []), ...(number === 16 ? ["kick"] : [])].sort();
+        assert.deepEqual([...tracks.keys()].sort(), expectedPads, id);
+        const snare = tracks.get("snare");
+        assert.equal(snare.sticking, sticking.join(""), id);
+        assert.equal(lesson.notation.triplets.length, 4 * lesson.bars, id);
+        const written = lessonNotation(lesson);
+        const expectedEvents = [];
+        for (const [bar, pattern] of sticking.entries()) {
+            const start = bar * TICKS_PER_BAR, end = start + TICKS_PER_BAR;
+            const relative = instrument => (tracks.get(instrument)?.notes ?? [])
+                .filter(tick => tick >= start && tick < end).map(tick => tick - start);
+            assert.deepEqual(relative("snare"), tripletTicks.slice(0, pattern.length), id);
+            assert.deepEqual(relative("hi_hat_pedal"), number >= 13 ? pedal : [], id);
+            assert.deepEqual(relative("kick"), number === 16 ? quarterNotes : [], id);
+            const voices = written.bars[bar].voices;
+            assert.equal(voices.flatMap(voice => voice.tuplets).length, 4, id);
+            const rests = voices.flatMap(voice => voice.notes).filter(note => note.triplet && note.rest && !note.hidden);
+            assert.deepEqual(rests.map(note => note.writtenTick - start), number === 3 ? [352] : [], id);
+            for (const instrument of expectedPads) {
+                for (const tick of relative(instrument)) {
+                    const dynamic = instrument === "kick" ? "ghost" : instrument === "snare" && accents[bar]
+                        ? (accents[bar].includes(tick) ? "accent" : "ghost") : undefined;
+                    assert.equal(noteDynamic(tracks.get(instrument).dynamics, start + tick), dynamic, id);
+                    expectedEvents.push([ticksToSeconds(start + tick, bpm), instrument, dynamic]);
+                }
+            }
+        }
+        assert.deepEqual(lessonEvents(lesson, bpm, [], false).map(event =>
+            [event.offset, event.instrument, event.dynamic]).sort(), expectedEvents.sort(), id);
+    }
+});
+
+test("Switching Lead rests stay empty across loops and Four-limb dynamics do not change timing", async () => {
+    const alternating = await readLesson(sixNoteEntries[2]);
+    const fourLimb = await readLesson(sixNoteEntries[15]);
+    const record = (assessment, instrument, tick, velocity) => {
+        const audioTime = assessment.origin + ticksToSeconds(tick, assessment.bpm);
+        return assessment.recordHit({ instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi", velocity });
+    };
+    const switching = new Assessment(alternating, { origin: 1 });
+    for (const [tick, status] of [[320, "on_time"], [352, "extra"], [384, "on_time"],
+        [704, "on_time"], [736, "extra"], [768, "on_time"]]) {
+        const result = record(switching, "snare", tick, 95);
+        assert.equal(result.status, status);
+        assert.equal(result.expected?.tick, status === "extra" ? undefined : tick % (2 * TICKS_PER_BAR));
+        assert.equal(result.dynamicsStatus, undefined);
+    }
+    const dynamics = new Assessment(fourLimb, { origin: 1 });
+    for (const [instrument, tick, velocity, expectedDynamics] of [
+        ["snare", 0, 95, undefined],
+        ["snare", 384, 30, "too_soft"],
+        ["snare", 416, 90, "too_loud"],
+        ["kick", 384, 30, "on_target"],
+        ["snare", 768, 30, "on_target"],
+        ["snare", 800, 95, "on_target"],
+        ["snare", 1152, 95, undefined],
+    ]) {
+        const result = record(dynamics, instrument, tick, velocity);
+        assert.equal(result.status, "on_time");
+        assert.equal(result.dynamicsStatus, expectedDynamics);
+    }
 });
