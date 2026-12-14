@@ -2,6 +2,7 @@
   "version": 2,
   "title": "04.04 · Ride Dynamics",
   "bpm": 60,
+  "targetBpm": 95,
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

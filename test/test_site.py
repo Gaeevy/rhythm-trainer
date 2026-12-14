@@ -9,7 +9,7 @@ import threading
 import unittest
 from pathlib import Path
 
-from scripts.site import CATALOG_PATH, build_site, catalog_source, create_server
+from scripts.site import CATALOG_PATH, assessment_revision, build_site, catalog_source, create_server
 
 
 class SiteTests(unittest.TestCase):
@@ -29,6 +29,7 @@ class SiteTests(unittest.TestCase):
     def test_discovery_uses_filename_order_and_json_titles(self) -> None:
         source = catalog_source(self.root)
         catalog = json.loads(source.split("Object.freeze(")[1].removesuffix(");\n"))
+        self.assertTrue(all(entry.pop("lessonRevision") for entry in catalog))
         self.assertEqual(catalog, [
             {"id": "swing-01", "title": 'First "lesson"', "path": "swing-01.json", "group": ""},
             {"id": "swing-02", "title": "Second", "path": "swing-02.json", "group": ""},
@@ -54,6 +55,40 @@ class SiteTests(unittest.TestCase):
                 path.write_text(content)
                 with self.assertRaisesRegex(ValueError, "swing-01.json"):
                     catalog_source(self.root)
+
+    def test_revision_tracks_assessable_content_and_catalog_carries_target_bpm(self) -> None:
+        lesson = {
+            "title": "Original", "bpm": 65, "targetBpm": 100, "bars": 1,
+            "time_signature": [4, 4], "tracks": [
+                {"instrument": "snare", "notes": [0, 96], "dynamics": {"unmarked": "ghost"}},
+                {"instrument": "kick", "notes": [0]},
+            ],
+        }
+        original = assessment_revision(lesson)
+        self.assertEqual(original, assessment_revision({
+            **lesson, "title": "Renamed", "bpm": 75, "targetBpm": 110,
+            "tracks": list(reversed(lesson["tracks"])),
+        }))
+        self.assertEqual(original, assessment_revision({
+            **lesson, "tracks": [
+                {**lesson["tracks"][0], "dynamics": {"ghosts": [96, 0]}},
+                lesson["tracks"][1],
+            ],
+        }))
+        self.assertNotEqual(original, assessment_revision({
+            **lesson, "tracks": [
+                {**lesson["tracks"][0], "notes": [0, 48]}, lesson["tracks"][1],
+            ],
+        }))
+        self.assertNotEqual(original, assessment_revision({**lesson, "bars": 2}))
+        path = self.root / "lessons/swing-01.json"
+        path.write_text(json.dumps(lesson))
+        catalog = json.loads(catalog_source(self.root).split("Object.freeze(")[1].removesuffix(");\n"))
+        self.assertEqual(catalog[0]["lessonRevision"], original)
+        self.assertEqual(catalog[0]["targetBpm"], 100)
+        path.write_text(json.dumps({**lesson, "targetBpm": True}))
+        with self.assertRaisesRegex(ValueError, "targetBpm"):
+            catalog_source(self.root)
 
     def test_invalid_filename_empty_directory_and_symlinks_fail(self) -> None:
         self.add_lesson("Unsafe Name", "Unsafe")

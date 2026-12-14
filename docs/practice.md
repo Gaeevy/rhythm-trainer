@@ -102,3 +102,37 @@ settings and last-session summaries separately.
 For a real-kit check, compare marker and audio alignment, play simultaneous
 hits over several loops, test reconnecting the kit and adjust latency. Check
 the listening balance and score readability at your practice tempo.
+
+## Practice Progress
+
+**Lesson Progress** shows Mastered BPM, practice time, the number of saved
+sessions and the latest result. A lesson with a **Target BPM** is mastered when
+Mastered BPM reaches its target. The **lesson dropdown** marks mastered,
+practiced and unstarted lessons. Folder counts include descendant lessons with
+targets. Lessons without targets still get practice time and Mastered BPM.
+
+Mastered BPM is the highest tempo with a **whole-session score of at least
+85**, **at least 120 seconds of assessed bars**, all lesson tracks with notes
+enabled, and at least one matched note. Lower later scores leave this
+achievement in place. Mastery applies to the assessment revision you played.
+
+The header tracks **25 minutes of logged practice each day**. Click it to
+open **Practice Activity** and see the last 90 days. Hover over a day or
+use the arrow keys in the calendar to see its totals. Click or tap a day
+to keep its lesson breakdown selected. A day uses the local date at the
+time of practice.
+
+A completed assessed bar counts toward logged practice when it contains a
+matched note or an extra hit on an enabled track. Count-in, incomplete
+bars and unattended bars add no time. Partial-track practice counts, even
+with low scores. An attempt that ends before its first participating bar
+closes stays in history with zero logged time.
+
+In **Practice Settings → Practice History**, export a JSON backup, import a
+backup or clear detailed history with confirmation. Import keeps existing
+sessions and skips matching IDs with identical data. A conflicting ID
+rejects the import. History is local to the browser and site origin.
+Export and import to move between localhost, GitHub Pages or another
+browser. If storage is full or unavailable, export before closing the tab
+to keep unsaved sessions. Existing settings and saved Score card results
+have separate storage and remain available after clearing detailed history.

@@ -1,9 +1,25 @@
+import { lessonProgress } from "./practice-progress.js";
+
+function labelRow(button, title) {
+    const label = document.createElement("span");
+    label.className = "lesson-menu-title";
+    label.textContent = title;
+    const progress = document.createElement("span");
+    progress.className = "lesson-menu-progress";
+    progress.setAttribute("aria-hidden", "true");
+    progress.hidden = true;
+    button.setAttribute("aria-label", title);
+    button.append(label, progress);
+    return progress;
+}
+
 /** One lesson control with folder flyouts. Opening folders never changes practice. */
 export class LessonPicker {
     constructor(button, menu, groups, onSelect) {
         this.button = button;
         this.menu = menu;
         this.folders = new Map();
+        this.items = new Map();
         for (const [group, lessons] of groups) {
             const parts = group.split("/");
             let parent = null;
@@ -18,7 +34,8 @@ export class LessonPicker {
                 item.type = "button";
                 item.role = "menuitemradio";
                 item.dataset.lessonId = lesson.id;
-                item.textContent = lesson.title;
+                const progress = labelRow(item, lesson.title);
+                this.items.set(lesson.id, { lesson, group, item, progress });
                 item.title = lesson.title;
                 item.setAttribute("aria-checked", "false");
                 item.addEventListener("click", () => { this.close(); onSelect(lesson.id); });
@@ -47,8 +64,7 @@ export class LessonPicker {
         folder.type = "button";
         folder.role = "menuitem";
         folder.dataset.folder = group;
-        folder.textContent = name;
-        folder.setAttribute("aria-label", name);
+        const progress = labelRow(folder, name);
         folder.setAttribute("aria-haspopup", "menu");
         folder.setAttribute("aria-expanded", "false");
 
@@ -69,7 +85,7 @@ export class LessonPicker {
             back.type = "button";
             back.role = "menuitem";
             back.className = "lesson-back";
-            back.textContent = `← ${parentFolder.folder.textContent}`;
+            back.textContent = `← ${parentFolder.folder.getAttribute("aria-label")}`;
             back.addEventListener("click", () => this.backFrom(group));
             panel.append(back);
             parentFolder.panel.append(folder);
@@ -81,8 +97,34 @@ export class LessonPicker {
                 && (!parentFolder || this.menu.classList.contains("lesson-menu-wide"))) this.showFolder(group);
         });
         folder.addEventListener("click", () => this.showFolder(group, Boolean(parentFolder)));
-        this.folders.set(group, { folder, panel, parent });
+        this.folders.set(group, { folder, panel, parent, progress });
         this.menu.append(panel);
+    }
+
+    updateProgress(index) {
+        const totals = new Map([...this.folders.keys()].map(group => [group, { mastered: 0, targets: 0 }]));
+        for (const { lesson, group, item, progress } of this.items.values()) {
+            const { masteredBpm, targetBpm, mastered, durationMs } = lessonProgress(index, lesson);
+            const state = mastered ? "Mastered" : durationMs ? "In progress" : "Not started";
+            const bpm = targetBpm === null ? (masteredBpm === null ? "" : `${masteredBpm} BPM`)
+                : `${masteredBpm ?? "—"}/${targetBpm}`;
+            progress.textContent = `${mastered ? "✓" : durationMs ? "◌" : "○"} ${bpm}`.trimEnd();
+            progress.hidden = false;
+            item.dataset.mastered = String(mastered);
+            item.setAttribute("aria-description", bpm ? `${state} · ${bpm}` : state);
+            if (targetBpm === null) continue;
+            for (let path = group; path !== null; path = this.folders.get(path).parent) {
+                const total = totals.get(path);
+                total.targets++;
+                total.mastered += Number(mastered);
+            }
+        }
+        for (const [group, { folder, progress }] of this.folders) {
+            const { mastered, targets } = totals.get(group);
+            progress.hidden = targets === 0;
+            progress.textContent = targets ? `${mastered}/${targets}` : "";
+            if (targets) folder.setAttribute("aria-description", `${mastered} of ${targets} lessons mastered`);
+        }
     }
 
     select(lesson) {

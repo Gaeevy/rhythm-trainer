@@ -2,6 +2,7 @@
   "version": 2,
   "title": "05.13 · Polyrhythmic Comping",
   "bpm": 65,
+  "targetBpm": 105,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

@@ -18,6 +18,22 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = "generated/lesson-catalog.js"
 
 
+def assessment_revision(lesson: dict) -> str:
+    """Fingerprint loop length, instruments, note ticks and effective dynamics."""
+    tracks = []
+    for track in lesson.get("tracks", []):
+        dynamics = track.get("dynamics", {})
+        accents = set(dynamics.get("accents", []))
+        ghosts = set(dynamics.get("ghosts", []))
+        notes = [
+            (tick, "accent" if tick in accents else "ghost" if tick in ghosts else dynamics.get("unmarked"))
+            for tick in track["notes"]
+        ]
+        tracks.append((track["instrument"], notes))
+    payload = json.dumps([lesson.get("bars"), lesson.get("time_signature"), sorted(tracks)])
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
+
+
 def catalog_source(root: Path) -> str:
     """Read catalog metadata. Full lesson validation belongs to src/lesson.js."""
     lessons = []
@@ -42,7 +58,20 @@ def catalog_source(root: Path) -> str:
             raise ValueError(f"{relative}: duplicate lesson ID {path.stem}; filenames must be unique across folders")
         ids.add(path.stem)
         group = relative.parent.as_posix() if relative.parent != Path(".") else ""
-        lessons.append({"id": path.stem, "title": title, "path": relative.as_posix(), "group": group})
+        try:
+            revision = assessment_revision(lesson)
+        except (AttributeError, KeyError, TypeError, ValueError) as error:
+            raise ValueError(f"{relative}: invalid tracks for lesson revision") from error
+        entry = {
+            "id": path.stem, "title": title, "path": relative.as_posix(), "group": group,
+            "lessonRevision": revision,
+        }
+        if "targetBpm" in lesson:
+            target_bpm = lesson["targetBpm"]
+            if type(target_bpm) is not int or not 20 <= target_bpm <= 300:
+                raise ValueError(f"{relative}: targetBpm must be an integer from 20 to 300")
+            entry["targetBpm"] = target_bpm
+        lessons.append(entry)
     if not lessons:
         raise ValueError("lessons/: at least one JSON lesson is required")
     return "export const BUNDLED_LESSONS = Object.freeze(" + json.dumps(lessons, indent=2) + ");\n"

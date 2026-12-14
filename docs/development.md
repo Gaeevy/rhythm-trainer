@@ -68,7 +68,9 @@ one updated head does not guarantee that a later hit has rendered.
 | Backing files and generated notes | [backing-file.js](../src/backing-file.js), [backing-midi.js](../src/backing-midi.js), [backing.js](../src/backing.js) |
 | Input timestamps / assessment | [clock.js](../src/clock.js), [assessment.js](../src/assessment.js) |
 | Scores / panel | [analytics.js](../src/analytics.js), [analytics-view.js](../src/analytics-view.js) |
-| Saved session summaries | [practice-session.js](../src/practice-session.js) |
+| Saved Score card | [practice-session.js](../src/practice-session.js) |
+| Detailed practice history | [session-summary.js](../src/session-summary.js), [session-history.js](../src/session-history.js) |
+| Progress and activity | [practice-progress.js](../src/practice-progress.js), [practice-progress-view.js](../src/practice-progress-view.js) |
 | Keyboard / MIDI | [input.js](../src/input.js), [midi.js](../src/midi.js), [kit profile](../config/drumkits/mps-850.json) |
 | Saved controls | [practice-settings.js](../src/practice-settings.js) |
 | Lesson validation / notation conversion | [lesson.js](../src/lesson.js), [model.js](../src/notation/model.js), [rhythm.js](../src/notation/rhythm.js) |
@@ -150,3 +152,47 @@ refresh them after major UI changes.
 Keep credits and licenses beside the assets. The
 [guide recordings](../assets/drums/README.md) and [VexFlow bundle](../assets/vendor/vexflow/README.md)
 have their own source and regeneration instructions.
+
+## Practice history
+
+[Session summaries](../src/session-summary.js) use the same canonical
+assessment results as the Score card. They retain the final live scores
+and use equal bar weights for the whole-session scores. Timing is pooled
+pad quality before the consistency and dynamics blends. Unavailable scores
+are `null`. Per-instrument timing errors include the signed sum, absolute
+sum, squared sum and match count. Matched MIDI hits contribute velocity
+counts, sums, squared sums and extrema by their expected dynamic. Keyboard
+hits and extras have no velocity category.
+
+[History](../src/session-history.js) stores `{ version: 1, sessions: [...] }`
+under `rhythm-trainer.history.v1`. Each record has a session ID, lesson
+identity and revision, timestamps and local practice date, BPM, active,
+assessed and logged durations, date splits, completed bars and loops, track
+configuration, input mode, stop reason, scoring version and effective
+assessment settings. Performance fields are `liveScores`, `sessionScores`,
+`counts` and `instruments`. The catalog revision hashes loop length, meter,
+instruments, note ticks and effective dynamics. Titles, folder paths,
+sticking, default BPM and Target BPM are independent of that revision.
+
+**Active duration** is elapsed audio time from the first practice bar to
+Stop, rounded to milliseconds. **Assessed duration** is the number of
+completed assessment bars times the bar duration, rounded to milliseconds
+and limited to the active duration. **Logged duration** is the sum of those
+bar intervals with at least one matched note or extra hit. A match belongs
+to its expected bar and an extra to the bar at its latency-corrected time.
+Intervals use rounded offsets from the audio origin so rounding does not
+accumulate per bar. Intervals end at the assessed duration at the latest.
+Split them at local midnight and persist the date totals so changing time
+zones later leaves the recorded practice dates intact. Sessions count once
+on each date with a nonzero contribution. Lesson totals and calendar totals
+use the same logged duration.
+
+The app finalizes before changing assessment configuration and writes
+history once per session. A pending session remains in memory after a write
+failure and is included in exports. History imports validate before writing.
+A save rereads storage to pick up completed writes from other tabs. Concurrent
+writes from separate tabs can race because localStorage has no transaction
+across read and write. The legacy Score card record remains separate because
+it has no reliable practice date, track configuration or detailed statistics.
+
+Run the focused browser checks with `npm run test:browser -- --progress-only`.

@@ -2,6 +2,7 @@
   "version": 2,
   "title": "02.09 · Swing Paradiddle with Hi-hat",
   "bpm": 70,
+  "targetBpm": 105,
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

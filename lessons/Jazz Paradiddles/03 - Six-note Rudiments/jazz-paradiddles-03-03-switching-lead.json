@@ -2,6 +2,7 @@
   "version": 2,
   "title": "03.03 · Switching Lead",
   "bpm": 60,
+  "targetBpm": 105,
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

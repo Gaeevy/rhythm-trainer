@@ -2,6 +2,7 @@
   "version": 2,
   "title": "04.12 · Comping Over the Ride",
   "bpm": 65,
+  "targetBpm": 110,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

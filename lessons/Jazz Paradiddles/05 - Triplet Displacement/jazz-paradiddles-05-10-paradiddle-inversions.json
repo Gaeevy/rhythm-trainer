@@ -2,6 +2,7 @@
   "version": 2,
   "title": "05.10 · Paradiddle Inversions",
   "bpm": 55,
+  "targetBpm": 90,
   "time_signature": [4, 4],
   "bars": 8,
   "notation": {

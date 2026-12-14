@@ -57,41 +57,38 @@ const emptySample = () => ({ quality: 0, opportunities: 0 });
 
 // Sum weighted opportunities, never averages of rounded pad/bar percentages.
 // Anchor weights to the last actual sample so silence does not erase a score.
-function weightedScore(bars, sampleForBar) {
+function aggregateScore(bars, sampleForBar, recencyWeighted) {
     const samples = bars.map(bar => ({ absoluteBar: bar.absoluteBar, ...sampleForBar(bar) }))
         .filter(sample => sample.opportunities > 0);
     if (!samples.length) return null;
     const latest = samples.at(-1).absoluteBar;
     let quality = 0, opportunities = 0;
     for (const sample of samples) {
-        const weight = 2 ** (-(latest - sample.absoluteBar) / HALF_LIFE_BARS);
+        const weight = recencyWeighted ? 2 ** (-(latest - sample.absoluteBar) / HALF_LIFE_BARS) : 1;
         quality += weight * sample.quality;
         opportunities += weight * sample.opportunities;
     }
     return 100 * quality / opportunities;
 }
 
-function summarize(bars, instruments, hasConsistency) {
+function summarize(bars, instruments, hasConsistency, recencyWeighted = true) {
+    const score = sampleForBar => aggregateScore(bars, sampleForBar, recencyWeighted);
     const pads = Object.fromEntries(instruments.map(instrument =>
-        [instrument, weightedScore(bars, bar => bar.pads[instrument])]));
-    const padScore = weightedScore(bars, bar => Object.values(bar.pads).reduce((sum, sample) => ({
+        [instrument, score(bar => bar.pads[instrument])]));
+    const padScore = score(bar => Object.values(bar.pads).reduce((sum, sample) => ({
         quality: sum.quality + sample.quality,
         opportunities: sum.opportunities + sample.opportunities,
     }), emptySample()));
-    const consistency = hasConsistency ? weightedScore(bars, bar => bar.consistency) : null;
-    const dynamics = weightedScore(bars, bar => bar.dynamics);
+    const consistency = hasConsistency ? score(bar => bar.consistency) : null;
+    const dynamics = score(bar => bar.dynamics);
     const timingScore = padScore === null || (hasConsistency && consistency === null) ? null
         : hasConsistency ? (1 - CONSISTENCY_WEIGHT) * padScore + CONSISTENCY_WEIGHT * consistency : padScore;
     const overall = timingScore === null || dynamics === null ? timingScore
         : (1 - DYNAMICS_WEIGHT) * timingScore + DYNAMICS_WEIGHT * dynamics;
-    return { pads, consistency, dynamics, overall };
+    return { pads, timing: padScore, consistency, dynamics, overall };
 }
 
-/** Read one finalized assessment snapshot. Never match, advance or mutate it.
- * The caller owns completed-bar/clock decisions and must finalize all expected
- * results first. Rebuilding this projection incorporates delayed miss corrections.
- */
-export function scorePractice(assessment, completedBars) {
+function projectBars(assessment, completedBars) {
     if (!Number.isSafeInteger(completedBars) || completedBars < 0) {
         throw new RangeError("completedBars must be a nonnegative safe integer");
     }
@@ -146,9 +143,25 @@ export function scorePractice(assessment, completedBars) {
         const sample = bars[absoluteBar]?.pads[hit.instrument];
         if (sample) sample.opportunities++;
     }
+    return { bars, instruments, hasConsistency };
+}
+
+/** Score finalized assessment results without changing the assessment. */
+export function scoreWholeSession(assessment, completedBars) {
+    const { bars, instruments, hasConsistency } = projectBars(assessment, completedBars);
+    return {
+        ...summarize(bars, instruments, hasConsistency, false),
+        simultaneousGroups: bars.reduce((total, bar) => total + bar.consistency.opportunities, 0),
+    };
+}
+
+/** Rebuilding the projection incorporates delayed miss corrections. */
+export function scorePractice(assessment, completedBars) {
+    const { bars, instruments, hasConsistency } = projectBars(assessment, completedBars);
     const current = summarize(bars, instruments, hasConsistency);
     const reference = summarize(bars.slice(0, Math.max(0, completedBars - TREND_BARS)), instruments, hasConsistency);
     return {
+        timing: current.timing,
         overall: scoreTrend(current.overall, current.dynamics !== null && reference.dynamics === null
             ? null : reference.overall, completedBars),
         pads: instruments.map(instrument => ({ instrument,

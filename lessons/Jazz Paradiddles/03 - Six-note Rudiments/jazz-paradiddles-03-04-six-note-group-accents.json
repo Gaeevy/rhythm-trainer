@@ -2,6 +2,7 @@
   "version": 2,
   "title": "03.04 · Six-note Group Accents",
   "bpm": 60,
+  "targetBpm": 100,
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

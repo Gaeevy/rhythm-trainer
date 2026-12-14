@@ -1,6 +1,7 @@
 import { validateNotation } from "./notation/metadata.js";
 import { TICKS_PER_BAR, BEATS_PER_BAR, BEAT_NOTE_VALUE } from "./music-time.js";
 import { INSTRUMENTS } from "./instruments.js";
+import { MIN_BPM, MAX_BPM } from "./tempo.js";
 import { validateBacking } from "./backing.js";
 
 export const SUPPORTED_INSTRUMENTS = Object.freeze(Object.keys(INSTRUMENTS));
@@ -33,7 +34,7 @@ function validateFields(value, fields, path, optional = []) {
 export function validateLesson(lesson) {
     const fields = ["version", "title", "bpm", "time_signature", "bars", "tracks"];
     if (lesson?.version === 2) fields.push("notation");
-    validateFields(lesson, fields, "lesson", ["backing"]);
+    validateFields(lesson, fields, "lesson", ["backing", "targetBpm"]);
     requireCondition(lesson.version === 1 || lesson.version === 2, "lesson.version", "must be 1 or 2");
     requireCondition(
         typeof lesson.title === "string" && lesson.title.trim().length > 0,
@@ -48,6 +49,10 @@ export function validateLesson(lesson) {
             && lesson.time_signature[0] === BEATS_PER_BAR && lesson.time_signature[1] === BEAT_NOTE_VALUE,
         "lesson.time_signature", `must be [${BEATS_PER_BAR}, ${BEAT_NOTE_VALUE}]`,
     );
+    if (Object.hasOwn(lesson, "targetBpm")) {
+        requireCondition(Number.isInteger(lesson.targetBpm) && lesson.targetBpm >= MIN_BPM && lesson.targetBpm <= MAX_BPM,
+            "lesson.targetBpm", `must be an integer from ${MIN_BPM} to ${MAX_BPM}`);
+    }
     const maxBars = lesson.version === 2 ? 32 : 16;
     requireCondition(
         Number.isInteger(lesson.bars) && lesson.bars >= 1 && lesson.bars <= maxBars,

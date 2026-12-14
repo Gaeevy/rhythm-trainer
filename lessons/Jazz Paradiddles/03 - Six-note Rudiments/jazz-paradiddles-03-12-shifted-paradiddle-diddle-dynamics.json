@@ -2,6 +2,7 @@
   "version": 2,
   "title": "03.12 · Shifted Paradiddle-diddle Dynamics",
   "bpm": 55,
+  "targetBpm": 85,
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

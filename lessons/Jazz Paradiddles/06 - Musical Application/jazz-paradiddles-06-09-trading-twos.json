@@ -2,6 +2,7 @@
   "version": 2,
   "title": "06.09 · Trading Twos",
   "bpm": 80,
+  "targetBpm": 120,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

@@ -8,6 +8,8 @@ import { notationFeedbackFlow, noteheadMotionFlow, missedNoteFlow, severityMotio
 import { toolbarFlow } from "./browser/toolbar.mjs";
 import { analyticsFlow, dynamicsFlow, lastSessionFlow } from "./browser/analytics.mjs";
 
+import { practiceProgressFlow } from "./browser/progress.mjs";
+
 let browser;
 try {
     // launch() creates a disposable profile. Never use connectOverCDP or launchPersistentContext.
@@ -15,6 +17,10 @@ try {
     for (const mount of ["/", "/rhythm-trainer/"]) {
         const server = await serve(mount);
         try {
+            if (process.argv.includes("--progress-only")) {
+                await practiceProgressFlow(browser, server.url);
+                continue;
+            }
             if (process.argv.includes("--polish-only")) {
                 await analyticsFlow(browser, server.url);
                 await severityMotionFlow(browser, server.url);
@@ -73,6 +79,7 @@ try {
             await dynamicsFlow(browser, server.url);
             await lastSessionFlow(browser, server.url);
             await sheetLayoutFlow(browser, server.url);
+            await practiceProgressFlow(browser, server.url);
         } finally { await server.close(); }
     }
     console.log("Browser checks passed. Real-kit timing and audible sound quality still need manual checks.");

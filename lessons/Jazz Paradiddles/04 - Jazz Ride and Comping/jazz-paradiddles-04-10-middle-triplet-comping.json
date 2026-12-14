@@ -2,6 +2,7 @@
   "version": 2,
   "title": "04.10 · Middle Triplet Comping",
   "bpm": 70,
+  "targetBpm": 125,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

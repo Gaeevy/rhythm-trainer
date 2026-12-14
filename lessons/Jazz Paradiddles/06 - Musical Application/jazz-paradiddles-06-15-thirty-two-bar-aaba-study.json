@@ -2,6 +2,7 @@
   "version": 2,
   "title": "06.15 · Thirty-two-bar AABA Study",
   "bpm": 100,
+  "targetBpm": 125,
   "time_signature": [4, 4],
   "bars": 32,
   "notation": {

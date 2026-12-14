@@ -2,6 +2,7 @@
   "version": 2,
   "title": "05.14 · From Rudiment to Comping",
   "bpm": 60,
+  "targetBpm": 95,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

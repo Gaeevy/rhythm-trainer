@@ -2,6 +2,7 @@
   "version": 2,
   "title": "05.04 · Accent Displacement II",
   "bpm": 55,
+  "targetBpm": 85,
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

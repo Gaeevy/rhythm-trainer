@@ -2,6 +2,7 @@
   "version": 2,
   "title": "02.01 · Straight Eighths",
   "bpm": 80,
+  "targetBpm": 120,
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

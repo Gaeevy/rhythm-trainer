@@ -2,6 +2,7 @@
   "version": 2,
   "title": "06.13 · Eight-bar Musical Study",
   "bpm": 85,
+  "targetBpm": 110,
   "time_signature": [4, 4],
   "bars": 8,
   "notation": {

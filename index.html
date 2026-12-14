@@ -12,7 +12,32 @@
   <main>
     <header class="page-header">
       <h1 class="wordmark"><span class="logo" aria-hidden="true">▥</span> RHYTHM TRAINER</h1>
+      <button id="daily-practice" type="button" popovertarget="practice-activity" aria-haspopup="dialog">
+        <span class="daily-ring" aria-hidden="true"><span id="daily-check"></span></span>
+        <span id="daily-time"></span>
+      </button>
+      <section id="practice-activity" class="practice-activity" popover="auto" role="dialog" aria-labelledby="activity-title">
+        <h2 id="activity-title">Practice Activity</h2>
+        <dl class="activity-totals">
+          <div><dt>Today</dt><dd id="activity-today"></dd></div>
+          <div><dt>Last 7 days</dt><dd id="activity-week"></dd></div>
+          <div><dt>Last 30 days</dt><dd id="activity-month"></dd></div>
+          <div><dt>All time</dt><dd id="activity-all"></dd></div>
+        </dl>
+        <div class="activity-scroll">
+          <div id="activity-calendar" class="activity-calendar" role="group" aria-label="Last 90 days. Use arrow keys to browse days."></div>
+        </div>
+        <div class="activity-legend" aria-hidden="true">Less
+          <span data-level="0"></span><span data-level="1"></span><span data-level="2"></span><span data-level="3"></span><span data-level="4"></span> More
+        </div>
+        <div class="activity-day">
+          <h3 id="activity-date"></h3>
+          <p id="activity-detail"></p>
+          <ul id="activity-lessons"></ul>
+        </div>
+      </section>
     </header>
+    <p id="history-warning" class="history-warning" role="status" hidden></p>
     <section class="practice" aria-label="Drum lesson playback">
       <div class="lesson-controls">
         <div class="lesson-picker">
@@ -87,6 +112,17 @@
         <div class="analytics-pad analytics-dynamics" hidden><span title="Share of matched MIDI hits within the requested velocity range.">Dynamics</span><output aria-label="Dynamics score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
         <div class="analytics-pads" aria-label="Scores by pad"></div>
       </section>
+      <section id="lesson-progress" class="lesson-progress" aria-labelledby="lesson-progress-title" hidden>
+        <h2 id="lesson-progress-title">Lesson Progress</h2>
+        <div class="lesson-progress-metrics">
+          <div><span id="mastered-label">Mastered / Target BPM</span>
+            <strong id="mastered-bpm"></strong>
+            <progress id="mastery-progress" max="1" value="0" aria-labelledby="mastered-label"></progress>
+          </div>
+          <div><span>Practice</span><strong id="lesson-practice-time"></strong><small id="lesson-session-count"></small></div>
+          <div id="history-last" hidden><span>Last session</span><strong id="history-last-score"></strong></div>
+        </div>
+      </section>
       <details class="session-details"><summary>Session totals</summary>
       <div class="session-summary" aria-label="Session totals">
         <div><span>On time</span><output id="score-on_time">0</output></div>
@@ -119,6 +155,17 @@
               <label>Accent minimum velocity<input id="accent-min-velocity" type="number" min="2" max="127" step="1" value="75" required></label>
             </div>
             <p class="settings-help">Check your quiet hits and accents in MIDI setup. Dynamics applies to marked lessons and MIDI input.</p>
+          </details>
+          <details class="history-settings"><summary>Practice History</summary>
+            <div class="history-actions">
+              <button id="history-export" type="button">Export JSON</button>
+              <button id="history-import" type="button">Import JSON</button>
+              <input id="history-file" type="file" accept=".json,application/json" hidden>
+              <button id="history-clear" type="button">Clear history</button>
+              <button id="history-retry" type="button" hidden>Retry saving</button>
+            </div>
+            <p class="settings-help">History is stored in this browser for this site.</p>
+            <p id="history-status" class="settings-status" role="status"></p>
           </details>
           <p id="guide-sound-status" class="settings-help" role="status">Guide drums: acoustic recordings load on first Start.</p>
           <p id="practice-settings-status" class="settings-status" role="status">Practice settings are saved automatically in this browser.</p>

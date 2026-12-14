@@ -2,6 +2,7 @@
   "version": 2,
   "title": "03.15 · Double Paradiddle with Hi-hat",
   "bpm": 60,
+  "targetBpm": 90,
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

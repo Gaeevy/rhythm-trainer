@@ -23,3 +23,4 @@ Git and merged PRs retain detailed plans, intermediate reviews and release check
 | 2026-12-08 | [Jazz paradiddle progression](2026-12-08-jazz-paradiddle-progression.md) |
 | 2026-12-12 | [Song folders and lesson titles](2026-12-12-song-folders.md) |
 | 2026-12-13 | [Jazz Paradiddles, MIDI dynamics and session summaries](2026-12-13-jazz-paradiddles-curriculum.md) |
+| 2026-12-14 | [Practice Progress MVP](2026-12-14-practice-progress.md) |

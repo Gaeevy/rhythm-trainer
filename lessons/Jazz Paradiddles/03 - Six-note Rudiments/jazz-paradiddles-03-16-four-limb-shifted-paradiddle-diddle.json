@@ -2,6 +2,7 @@
   "version": 2,
   "title": "03.16 · Four-limb Shifted Paradiddle-diddle",
   "bpm": 55,
+  "targetBpm": 80,
   "time_signature": [4, 4],
   "bars": 3,
   "notation": {

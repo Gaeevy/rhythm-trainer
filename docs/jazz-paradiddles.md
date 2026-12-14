@@ -27,6 +27,9 @@ Where dynamics is specified, use **MIDI setup** to check velocity and
 [set thresholds for individual pads](practice.md#dynamics). MIDI measures
 pad, time and velocity. Check **R** and **L** yourself.
 
+The tables for Stages 02–06 show the **Start BPM** and the individual
+**Target BPM** for [Practice Progress](practice.md#practice-progress).
+
 ## Stage 01 — Rudiment Foundations
 
 Develop the single paradiddle on the snare. Start with straight eighths,
@@ -44,24 +47,24 @@ disturbing the pulse.
 Keep **R L R R · L R L L** while moving from even eighths to swing, then
 add accents, both feet, movement around the kit and a return to the ride.
 
-| Lesson | BPM | Bars | Practice goal |
-| --- | ---: | ---: | --- |
-| 02.01 · Straight Eighths | 80 | 1 | Play even eighths at a steady dynamic on the snare. |
-| 02.02 · Swing Eighths | 70 | 1 | Keep that sticking and dynamic through the long–short spacing. |
-| 02.03 · Straight to Swing | 70 | 4 | Play two straight bars, then two swung bars at the same quarter-note pulse. |
-| 02.04 · Downbeat Accents | 70 | 1 | Accent beats 1 and 3. |
-| 02.05 · Backbeat Accents | 65 | 1 | Accent beats 2 and 4, the first strokes of the doubles. |
-| 02.06 · Offbeat Accents I | 65 | 1 | Accent the offbeats after 1 and 3. |
-| 02.07 · Offbeat Accents II | 60 | 1 | Accent the offbeats after 2 and 4, the second strokes of the doubles. |
-| 02.08 · Moving Accents | 60 | 4 | Change accent position every bar in the order 02.04–02.07. |
-| 02.09 · Swing Paradiddle with Hi-hat | 70 | 1 | Keep the snare even and add the hi-hat pedal on 2 and 4. |
-| 02.10 · Downbeat Accents with Hi-hat | 65 | 1 | Keep the pedal on 2 and 4 while accenting 1 and 3. |
-| 02.11 · Backbeat Accents with Hi-hat | 65 | 1 | Land each backbeat accent together with the pedal. |
-| 02.12 · Offbeat Accents with Hi-hat | 60 | 4 | Keep the pedal steady for two bars of each offbeat accent pattern. |
-| 02.13 · Four-limb Swing Paradiddle | 60 | 1 | Keep the snare even while feathering bass drum quarters and playing the pedal on 2 and 4. |
-| 02.14 · Four-limb Moving Accents | 60 | 4 | Cycle through all four snare accent positions while both feet stay steady. |
-| 02.15 · Tom Orchestration | 65 | 4 | Move right-hand accents to Tom 3 and left-hand accents to Tom 1. Keep the snare quiet and the pedal steady. |
-| 02.16 · Swing Groove to Paradiddle Fill | 70 | 4 | Play three bars of ride, one bar of snare paradiddle, then return to the ride on 1. Keep the pedal throughout. |
+| Lesson | Start BPM | Target BPM | Bars | Practice goal |
+| --- | ---: | ---: | ---: | --- |
+| 02.01 · Straight Eighths | 80 | 120 | 1 | Play even eighths at a steady dynamic on the snare. |
+| 02.02 · Swing Eighths | 70 | 110 | 1 | Keep that sticking and dynamic through the long–short spacing. |
+| 02.03 · Straight to Swing | 70 | 105 | 4 | Play two straight bars, then two swung bars at the same quarter-note pulse. |
+| 02.04 · Downbeat Accents | 70 | 105 | 1 | Accent beats 1 and 3. |
+| 02.05 · Backbeat Accents | 65 | 100 | 1 | Accent beats 2 and 4, the first strokes of the doubles. |
+| 02.06 · Offbeat Accents I | 65 | 100 | 1 | Accent the offbeats after 1 and 3. |
+| 02.07 · Offbeat Accents II | 60 | 95 | 1 | Accent the offbeats after 2 and 4, the second strokes of the doubles. |
+| 02.08 · Moving Accents | 60 | 95 | 4 | Change accent position every bar in the order 02.04–02.07. |
+| 02.09 · Swing Paradiddle with Hi-hat | 70 | 105 | 1 | Keep the snare even and add the hi-hat pedal on 2 and 4. |
+| 02.10 · Downbeat Accents with Hi-hat | 65 | 100 | 1 | Keep the pedal on 2 and 4 while accenting 1 and 3. |
+| 02.11 · Backbeat Accents with Hi-hat | 65 | 100 | 1 | Land each backbeat accent together with the pedal. |
+| 02.12 · Offbeat Accents with Hi-hat | 60 | 95 | 4 | Keep the pedal steady for two bars of each offbeat accent pattern. |
+| 02.13 · Four-limb Swing Paradiddle | 60 | 95 | 1 | Keep the snare even while feathering bass drum quarters and playing the pedal on 2 and 4. |
+| 02.14 · Four-limb Moving Accents | 60 | 90 | 4 | Cycle through all four snare accent positions while both feet stay steady. |
+| 02.15 · Tom Orchestration | 65 | 90 | 4 | Move right-hand accents to Tom 3 and left-hand accents to Tom 1. Keep the snare quiet and the pedal steady. |
+| 02.16 · Swing Groove to Paradiddle Fill | 70 | 100 | 4 | Play three bars of ride, one bar of snare paradiddle, then return to the ride on 1. Keep the pedal throughout. |
 
 In 02.03 the last two bars show eighth-note triplets with the middle slot
 resting. Play the first and third slots. This writes out the same fixed
@@ -84,24 +87,24 @@ Play three evenly spaced eighth-note triplets per quarter-note beat. Count
 group. Triplets at **60 BPM** have the same average stroke rate as eighth
 notes at **90 BPM**.
 
-| Lesson | BPM | Bars | Practice goal |
-| --- | ---: | ---: | --- |
-| 03.01 · Right-hand Lead | 60 | 1 | Repeat **RLR RLL** on the snare with even spacing and controlled doubles. |
-| 03.02 · Left-hand Lead | 60 | 1 | Repeat **LRL LRR** and match the timing and level of the right-hand version. |
-| 03.03 · Switching Lead | 60 | 2 | Change lead each bar. Rest on the last triplet slot of each bar to break up same-hand strokes. |
-| 03.04 · Six-note Group Accents | 60 | 1 | Accent the first stroke of each six-note group. Keep the other five strokes soft. |
-| 03.05 · Quarter-note Accents | 60 | 1 | Accent the first triplet slot of each beat, including the second stroke of the right-hand double. |
-| 03.06 · Late Triplet Accents | 55 | 1 | Accent the last triplet slot of each beat without rushing the next beat. |
-| 03.07 · Middle Triplet Accents | 55 | 1 | Accent the middle triplet slot while keeping the quarter-note pulse steady. |
-| 03.08 · Moving Triplet Accents | 50 | 4 | Cycle through the accent patterns from 03.04 to 03.07, one per bar. |
-| 03.09 · Double Paradiddle | 60 | 1 | Play **RLR LRR · LRL RLL** and keep both leads even. |
-| 03.10 · Accented Double Paradiddle | 60 | 2 | Accent the start of each group in bar 1 and every beat in bar 2. |
-| 03.11 · Shifted Paradiddle-diddle | 60 | 1 | Repeat **RLL RLR** evenly on the snare. Control the right-hand double at the group boundary. |
-| 03.12 · Shifted Paradiddle-diddle Dynamics | 55 | 2 | Accent every right-hand stroke in bar 1 and every left-hand stroke in bar 2. Keep the sticking on the snare. |
-| 03.13 · Paradiddle-diddle with Hi-hat | 60 | 2 | Play both bars with pedal on 2 and 4. Keep bar 1 even and accent the start of each group in bar 2. |
-| 03.14 · Moving Accents with Hi-hat | 55 | 4 | Add pedal on 2 and 4 to the moving accents from 03.08. |
-| 03.15 · Double Paradiddle with Hi-hat | 60 | 2 | Add pedal on 2 and 4 to the double paradiddle accents from 03.10. |
-| 03.16 · Four-limb Shifted Paradiddle-diddle | 55 | 3 | Play one even bar, one bar with right-hand accents and one with left-hand accents. Keep the pedal and feathered bass drum steady throughout. |
+| Lesson | Start BPM | Target BPM | Bars | Practice goal |
+| --- | ---: | ---: | ---: | --- |
+| 03.01 · Right-hand Lead | 60 | 110 | 1 | Repeat **RLR RLL** on the snare with even spacing and controlled doubles. |
+| 03.02 · Left-hand Lead | 60 | 105 | 1 | Repeat **LRL LRR** and match the timing and level of the right-hand version. |
+| 03.03 · Switching Lead | 60 | 105 | 2 | Change lead each bar. Rest on the last triplet slot of each bar to break up same-hand strokes. |
+| 03.04 · Six-note Group Accents | 60 | 100 | 1 | Accent the first stroke of each six-note group. Keep the other five strokes soft. |
+| 03.05 · Quarter-note Accents | 60 | 95 | 1 | Accent the first triplet slot of each beat, including the second stroke of the right-hand double. |
+| 03.06 · Late Triplet Accents | 55 | 90 | 1 | Accent the last triplet slot of each beat without rushing the next beat. |
+| 03.07 · Middle Triplet Accents | 55 | 85 | 1 | Accent the middle triplet slot while keeping the quarter-note pulse steady. |
+| 03.08 · Moving Triplet Accents | 50 | 80 | 4 | Cycle through the accent patterns from 03.04 to 03.07, one per bar. |
+| 03.09 · Double Paradiddle | 60 | 105 | 1 | Play **RLR LRR · LRL RLL** and keep both leads even. |
+| 03.10 · Accented Double Paradiddle | 60 | 95 | 2 | Accent the start of each group in bar 1 and every beat in bar 2. |
+| 03.11 · Shifted Paradiddle-diddle | 60 | 100 | 1 | Repeat **RLL RLR** evenly on the snare. Control the right-hand double at the group boundary. |
+| 03.12 · Shifted Paradiddle-diddle Dynamics | 55 | 85 | 2 | Accent every right-hand stroke in bar 1 and every left-hand stroke in bar 2. Keep the sticking on the snare. |
+| 03.13 · Paradiddle-diddle with Hi-hat | 60 | 95 | 2 | Play both bars with pedal on 2 and 4. Keep bar 1 even and accent the start of each group in bar 2. |
+| 03.14 · Moving Accents with Hi-hat | 55 | 80 | 4 | Add pedal on 2 and 4 to the moving accents from 03.08. |
+| 03.15 · Double Paradiddle with Hi-hat | 60 | 90 | 2 | Add pedal on 2 and 4 to the double paradiddle accents from 03.10. |
+| 03.16 · Four-limb Shifted Paradiddle-diddle | 55 | 80 | 3 | Play one even bar, one bar with right-hand accents and one with left-hand accents. Keep the pedal and feathered bass drum steady throughout. |
 
 Practice **three or four lessons per session** using the five-minute blocks
 and tempo steps above. Work towards **80–110 BPM** for the basic
@@ -126,24 +129,24 @@ the last triplet slot of the second beat. Keep this ride pattern going as the
 snare moves from continuous triplets to sparse comping. Use the hi-hat
 pedal on 2 and 4 where shown.
 
-| Lesson | BPM | Bars | Practice goal |
-| --- | ---: | ---: | --- |
-| 04.01 · Linear Jazz Ride | 70 | 1 | Split the shifted paradiddle-diddle between ride and snare. |
-| 04.02 · Linear Jazz Ride + Hi-hat | 65 | 1 | Add pedal closures on 2 and 4 while keeping the hand triplets even. |
-| 04.03 · Ride and Ghost Notes | 65 | 1 | Keep every snare stroke soft underneath a clear ride pulse. |
-| 04.04 · Ride Dynamics | 60 | 2 | Keep the snare soft. Accent the ride on 2 and 4 in bar 2. |
-| 04.05 · Swing Offbeat Accents | 65 | 1 | Accent the snare offbeats after 1 and 3. |
-| 04.06 · Middle Triplet Accents | 60 | 2 | Accent the middle slot on the odd beats, then on the even beats. |
-| 04.07 · Moving Comping Accents | 60 | 4 | Change the snare accents each bar while keeping the continuous hand pattern. |
-| 04.08 · Accents into Comping | 65 | 4 | Play the accented phrase with quiet filler notes, then repeat it using only moderate comping strokes. |
-| 04.09 · Sparse Offbeat Comping | 80 | 4 | Use one and then two snare offbeats, then leave a bar of space. |
-| 04.10 · Middle Triplet Comping | 70 | 4 | Place isolated snare notes on middle triplet slots. |
-| 04.11 · Mixed Triplet Comping | 70 | 4 | Combine single strokes and short doubles. Accent the second stroke of the doubles in bars 2 and 4. |
-| 04.12 · Comping Over the Ride | 65 | 4 | Play the snare in the gaps and together with the ride. |
-| 04.13 · Feathering the Bass Drum | 70 | 4 | Keep quiet bass drum quarters through changes in snare density. |
-| 04.14 · Snare to Bass Drum Substitution | 60 | 4 | Transfer selected snare strokes to the bass drum while preserving the continuous triplets. |
-| 04.15 · Independent Bass Drum Comping | 65 | 4 | Play sparse snare and bass drum phrases, including a simultaneous hit in bar 3. |
-| 04.16 · Musical Four-bar Phrases | 75 | 8 | Play a four-bar snare phrase and a related four-bar response with bass drum. |
+| Lesson | Start BPM | Target BPM | Bars | Practice goal |
+| --- | ---: | ---: | ---: | --- |
+| 04.01 · Linear Jazz Ride | 70 | 120 | 1 | Split the shifted paradiddle-diddle between ride and snare. |
+| 04.02 · Linear Jazz Ride + Hi-hat | 65 | 110 | 1 | Add pedal closures on 2 and 4 while keeping the hand triplets even. |
+| 04.03 · Ride and Ghost Notes | 65 | 105 | 1 | Keep every snare stroke soft underneath a clear ride pulse. |
+| 04.04 · Ride Dynamics | 60 | 95 | 2 | Keep the snare soft. Accent the ride on 2 and 4 in bar 2. |
+| 04.05 · Swing Offbeat Accents | 65 | 100 | 1 | Accent the snare offbeats after 1 and 3. |
+| 04.06 · Middle Triplet Accents | 60 | 95 | 2 | Accent the middle slot on the odd beats, then on the even beats. |
+| 04.07 · Moving Comping Accents | 60 | 90 | 4 | Change the snare accents each bar while keeping the continuous hand pattern. |
+| 04.08 · Accents into Comping | 65 | 115 | 4 | Play the accented phrase with quiet filler notes, then repeat it using only moderate comping strokes. |
+| 04.09 · Sparse Offbeat Comping | 80 | 140 | 4 | Use one and then two snare offbeats, then leave a bar of space. |
+| 04.10 · Middle Triplet Comping | 70 | 125 | 4 | Place isolated snare notes on middle triplet slots. |
+| 04.11 · Mixed Triplet Comping | 70 | 115 | 4 | Combine single strokes and short doubles. Accent the second stroke of the doubles in bars 2 and 4. |
+| 04.12 · Comping Over the Ride | 65 | 110 | 4 | Play the snare in the gaps and together with the ride. |
+| 04.13 · Feathering the Bass Drum | 70 | 105 | 4 | Keep quiet bass drum quarters through changes in snare density. |
+| 04.14 · Snare to Bass Drum Substitution | 60 | 90 | 4 | Transfer selected snare strokes to the bass drum while preserving the continuous triplets. |
+| 04.15 · Independent Bass Drum Comping | 65 | 105 | 4 | Play sparse snare and bass drum phrases, including a simultaneous hit in bar 3. |
+| 04.16 · Musical Four-bar Phrases | 75 | 120 | 8 | Play a four-bar snare phrase and a related four-bar response with bass drum. |
 
 Use the right hand on the ride and the left hand on the snare. The score
 labels the snare sticking. Marked accents, ghost notes and quiet bass drum
@@ -180,24 +183,24 @@ the hands moving through the barline.
 | C | Third stroke | Last slot of 1, beat 3, middle of 4 |
 | D | Fourth stroke | Beat 2, middle of 3, last slot of 4 |
 
-| Lesson | BPM | Bars | Practice goal |
-| --- | ---: | ---: | --- |
-| 05.01 · Continuous Triplet Paradiddle | 60 | 2 | Keep all 24 strokes even and carry the sticking into bar 2. |
-| 05.02 · Four-note Grouping | 55 | 2 | Play phase A against the steady quarter-note pulse. |
-| 05.03 · Accent Displacement I | 55 | 2 | Play phase B one triplet slot later. |
-| 05.04 · Accent Displacement II | 55 | 2 | Play phase C, the first strokes of the same-hand doubles. |
-| 05.05 · Accent Displacement III | 50 | 2 | Play phase D, the second strokes of the doubles. |
-| 05.06 · Moving Accent Phase | 50 | 4 | Play A, B, C and D in order without resetting the sticking. |
-| 05.07 · Grouping with Hi-hat | 55 | 2 | Play phase A over pedal closures on 2 and 4. |
-| 05.08 · Moving Accents with Hi-hat | 50 | 4 | Keep the pedal steady through the changes from 05.06. |
-| 05.09 · Four-limb Polyrhythm | 50 | 4 | Play A, A, C and D with pedal on 2 and 4 and feathered bass drum quarters. |
-| 05.10 · Paradiddle Inversions | 55 | 8 | Play each sticking for two bars with phase A. Use **RLRR LRLL**, **RLLR LRRL**, **RRLR LLRL**, then **RLRL LRLR**. |
-| 05.11 · Displaced Phrase Entry | 55 | 4 | Start two 16-stroke phrases on the second and third slots of beat 1. Keep the pedal going through the rests. |
-| 05.12 · Melodic Tom Accents | 55 | 4 | Play A, A, C and D. Move right-hand accents to Tom 3, left-hand accents to Tom 1 and keep the snare soft. |
-| 05.13 · Polyrhythmic Comping | 65 | 4 | Play just the A–D accent rhythms on the snare with the left hand over the ride and pedal. |
-| 05.14 · From Rudiment to Comping | 60 | 4 | Play two bars of phase A on the snare, then two bars of the same rhythm as comping over the ride. |
-| 05.15 · Displaced Swing Fill | 65 | 4 | Play three bars of ride and one 12-stroke fill with tom accents. Return to the ride on 1. |
-| 05.16 · Trading Fours | 65 | 8 | Play four bars of swing and four bars of a prescribed solo. Start the solo on the snare, then move the accents to the toms. |
+| Lesson | Start BPM | Target BPM | Bars | Practice goal |
+| --- | ---: | ---: | ---: | --- |
+| 05.01 · Continuous Triplet Paradiddle | 60 | 110 | 2 | Keep all 24 strokes even and carry the sticking into bar 2. |
+| 05.02 · Four-note Grouping | 55 | 95 | 2 | Play phase A against the steady quarter-note pulse. |
+| 05.03 · Accent Displacement I | 55 | 90 | 2 | Play phase B one triplet slot later. |
+| 05.04 · Accent Displacement II | 55 | 85 | 2 | Play phase C, the first strokes of the same-hand doubles. |
+| 05.05 · Accent Displacement III | 50 | 80 | 2 | Play phase D, the second strokes of the doubles. |
+| 05.06 · Moving Accent Phase | 50 | 80 | 4 | Play A, B, C and D in order without resetting the sticking. |
+| 05.07 · Grouping with Hi-hat | 55 | 85 | 2 | Play phase A over pedal closures on 2 and 4. |
+| 05.08 · Moving Accents with Hi-hat | 50 | 75 | 4 | Keep the pedal steady through the changes from 05.06. |
+| 05.09 · Four-limb Polyrhythm | 50 | 70 | 4 | Play A, A, C and D with pedal on 2 and 4 and feathered bass drum quarters. |
+| 05.10 · Paradiddle Inversions | 55 | 90 | 8 | Play each sticking for two bars with phase A. Use **RLRR LRLL**, **RLLR LRRL**, **RRLR LLRL**, then **RLRL LRLR**. |
+| 05.11 · Displaced Phrase Entry | 55 | 85 | 4 | Start two 16-stroke phrases on the second and third slots of beat 1. Keep the pedal going through the rests. |
+| 05.12 · Melodic Tom Accents | 55 | 75 | 4 | Play A, A, C and D. Move right-hand accents to Tom 3, left-hand accents to Tom 1 and keep the snare soft. |
+| 05.13 · Polyrhythmic Comping | 65 | 105 | 4 | Play just the A–D accent rhythms on the snare with the left hand over the ride and pedal. |
+| 05.14 · From Rudiment to Comping | 60 | 95 | 4 | Play two bars of phase A on the snare, then two bars of the same rhythm as comping over the ride. |
+| 05.15 · Displaced Swing Fill | 65 | 95 | 4 | Play three bars of ride and one 12-stroke fill with tom accents. Return to the ride on 1. |
+| 05.16 · Trading Fours | 65 | 90 | 8 | Play four bars of swing and four bars of a prescribed solo. Start the solo on the snare, then move the accents to the toms. |
 
 In 05.06 and the other moving-phase lessons, the space between accents
 can change at the barline. Keep the triplets even. In 05.11 and 05.15,
@@ -224,24 +227,24 @@ The final stage puts fills, comping and solos into musical forms. Practice
 **time → feel → phrasing → dynamics → independence → speed**. Keep the pedal
 on 2 and 4 while moving from ride time to the fill and back.
 
-| Lesson | BPM | Bars | Practice goal |
-| --- | ---: | ---: | --- |
-| 06.01 · Two-beat Swing Fill | 85 | 4 | Fit a swung paradiddle into beats 3 and 4 and return to the ride. |
-| 06.02 · Two-beat Triplet Fill | 75 | 4 | Switch from ride time to a two-beat paradiddle-diddle in triplets. |
-| 06.03 · One-bar Mixed Rudiment Fill | 70 | 4 | Join a swung paradiddle and a triplet paradiddle-diddle. Control the three consecutive right-hand strokes at the join. |
-| 06.04 · Displaced Fill and Resolution | 70 | 4 | Take the three-over-four accents to the toms and return on 1. |
-| 06.05 · Call and Response | 80 | 4 | Play a snare call, leave a bar of space and answer with a variation. |
-| 06.06 · Motif Development | 80 | 8 | Repeat a motif, shift it, extend it and reduce it. |
-| 06.07 · From Comping to Solo | 75 | 4 | Play the same rhythm as comping, a continuous snare phrase and a tom phrase. |
-| 06.08 · Density and Space | 85 | 8 | Build from a quiet, sparse texture to a fuller fifth bar, then reduce density and intensity. |
-| 06.09 · Trading Twos | 80 | 4 | Alternate two scored bars of time with two bars of soloing. |
-| 06.10 · Trading Fours — Rudimental | 75 | 8 | Use four different rudiment phrases in a snare solo after four bars of time. |
-| 06.11 · Trading Fours — Melodic | 75 | 8 | Keep the 06.10 solo rhythm and move its accents to the toms. |
-| 06.12 · Trading Fours — Dynamic Arc | 75 | 8 | Shape the solo from a quiet introduction through moderate development and a controlled climax to a softer release. |
-| 06.13 · Eight-bar Musical Study | 85 | 8 | Link comping and short fills, then resolve with a displaced tom phrase. |
-| 06.14 · Twelve-bar Blues Study | 90 | 12 | Hear three four-bar phrases, with a tom fill as the turnaround. |
-| 06.15 · Thirty-two-bar AABA Study | 100 | 32 | Play A twice, contrast it with a bridge and return to A with a new closing fill. |
-| 06.16 · Guided Improvisation — Reference Study | 90 | 16 | Play a fixed example of sparse comping, expanded comping, a solo and a return to the groove. |
+| Lesson | Start BPM | Target BPM | Bars | Practice goal |
+| --- | ---: | ---: | ---: | --- |
+| 06.01 · Two-beat Swing Fill | 85 | 130 | 4 | Fit a swung paradiddle into beats 3 and 4 and return to the ride. |
+| 06.02 · Two-beat Triplet Fill | 75 | 120 | 4 | Switch from ride time to a two-beat paradiddle-diddle in triplets. |
+| 06.03 · One-bar Mixed Rudiment Fill | 70 | 105 | 4 | Join a swung paradiddle and a triplet paradiddle-diddle. Control the three consecutive right-hand strokes at the join. |
+| 06.04 · Displaced Fill and Resolution | 70 | 95 | 4 | Take the three-over-four accents to the toms and return on 1. |
+| 06.05 · Call and Response | 80 | 130 | 4 | Play a snare call, leave a bar of space and answer with a variation. |
+| 06.06 · Motif Development | 80 | 125 | 8 | Repeat a motif, shift it, extend it and reduce it. |
+| 06.07 · From Comping to Solo | 75 | 110 | 4 | Play the same rhythm as comping, a continuous snare phrase and a tom phrase. |
+| 06.08 · Density and Space | 85 | 120 | 8 | Build from a quiet, sparse texture to a fuller fifth bar, then reduce density and intensity. |
+| 06.09 · Trading Twos | 80 | 120 | 4 | Alternate two scored bars of time with two bars of soloing. |
+| 06.10 · Trading Fours — Rudimental | 75 | 105 | 8 | Use four different rudiment phrases in a snare solo after four bars of time. |
+| 06.11 · Trading Fours — Melodic | 75 | 95 | 8 | Keep the 06.10 solo rhythm and move its accents to the toms. |
+| 06.12 · Trading Fours — Dynamic Arc | 75 | 90 | 8 | Shape the solo from a quiet introduction through moderate development and a controlled climax to a softer release. |
+| 06.13 · Eight-bar Musical Study | 85 | 110 | 8 | Link comping and short fills, then resolve with a displaced tom phrase. |
+| 06.14 · Twelve-bar Blues Study | 90 | 120 | 12 | Hear three four-bar phrases, with a tom fill as the turnaround. |
+| 06.15 · Thirty-two-bar AABA Study | 100 | 125 | 32 | Play A twice, contrast it with a bridge and return to A with a new closing fill. |
+| 06.16 · Guided Improvisation — Reference Study | 90 | 115 | 16 | Play a fixed example of sparse comping, expanded comping, a solo and a return to the groove. |
 
 Use the 5-minute blocks and 5 BPM steps above. In a session, spend one
 block on technical maintenance from Stages 02–05, one on fills or comping,
