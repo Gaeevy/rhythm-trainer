@@ -2,6 +2,7 @@
   "version": 2,
   "title": "04.08 · Accents into Comping",
   "bpm": 65,
+  "targetBpm": 115,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

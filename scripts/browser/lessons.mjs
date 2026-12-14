@@ -30,12 +30,12 @@ export async function catalogFlow(browser, url) {
         page.on("response", response => { if (response.status() >= 400) errors.push(`${response.status()}: ${response.url()}`); });
         await page.goto(url);
         await ready(page);
-        assert.deepEqual(await page.locator("#lesson-menu > [data-folder]").evaluateAll(options => options.map(option => option.textContent)),
+        assert.deepEqual(await page.locator("#lesson-menu > [data-folder]").evaluateAll(options => options.map(option => option.querySelector(".lesson-menu-title").textContent)),
             ["Jazz Paradiddles", "Paradiddle-diddle", "Songs", "Straight: Exercises", "Swing", "Swing [YouTube]", "Swing: Jazz fills", "Swing: Jazz paradiddles"]);
         for (const { id, title, group } of BUNDLED_LESSONS) {
             await selectLesson(page, id);
             await waitForLesson(page, id);
-            assert.equal(await page.locator(`[data-lesson-id="${id}"]`).textContent(), title);
+            assert.equal(await page.locator(`[data-lesson-id="${id}"] .lesson-menu-title`).textContent(), title);
             assert.equal(await page.locator("#lesson").getAttribute("data-group"), group);
             assert.deepEqual(await page.locator(`#lesson-menu [role="menu"][data-group="${group}"] [data-lesson-id]`).evaluateAll(options => options.map(option => option.dataset.lessonId)),
                 songLessonOrder.get(group) ?? BUNDLED_LESSONS.filter(entry => entry.group === group).map(entry => entry.id));

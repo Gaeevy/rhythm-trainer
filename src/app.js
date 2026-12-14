@@ -20,6 +20,9 @@ import { INSTRUMENTS } from "./instruments.js";
 import { bindSliderKeys } from "./slider-keys.js";
 import { AnalyticsView } from "./analytics-view.js";
 import { validDynamicsThresholds } from "./dynamics.js";
+import { HISTORY_KEY, SessionEnd, SessionHistory } from "./session-history.js";
+import { summarizeSession } from "./session-summary.js";
+import { PracticeProgressView } from "./practice-progress-view.js";
 
 const element = id => document.getElementById(id);
 const lessonSelect = element("lesson");
@@ -51,6 +54,7 @@ let assessment = null;
 let activeLessonId = null;
 let sessionElapsedSeconds = 0;
 let lastSession = null;
+let sessionIdentity = null;
 let summaryValues = [];
 const timingStates = Object.values(TimingStatus);
 const analyticsView = new AnalyticsView(element("analytics"));
@@ -86,6 +90,15 @@ try { browserStorage = window.localStorage; } catch { /* Storage can be disabled
 const restoredPractice = loadPracticeSettings(browserStorage);
 const preferences = restoredPractice.settings;
 const lessonPicker = new LessonPicker(lessonSelect, element("lesson-menu"), lessonGroups(), id => loadLesson(id));
+const history = new SessionHistory(browserStorage);
+const progressView = new PracticeProgressView(history, lessonPicker, () => ({
+    entry: bundledLesson(activeLessonId), lastSession, showingSaved: !assessment,
+}));
+window.addEventListener("storage", event => {
+    if (event.storageArea !== browserStorage || (event.key !== HISTORY_KEY && event.key !== null)) return;
+    history.refresh();
+    progressView.update();
+});
 for (const id of ["lesson-previous", "lesson-next"]) {
     element(id).addEventListener("click", () => loadLesson(element(id).value));
 }
@@ -95,7 +108,7 @@ const midi = new MidiInput({
     onHit: recordInputHit,
     onChange: () => renderMidi(midi),
     onActivity: () => renderMidiActivity(midi),
-    onDisconnect: () => stop("MIDI disconnected · Loop stopped"),
+    onDisconnect: () => stop("MIDI disconnected · Loop stopped", SessionEnd.MIDI),
 });
 
 function persistPractice() {
@@ -119,7 +132,7 @@ function updateKeyHints() {
         `${instrumentKeyLabel(instrument, preferences.keyBindings)}: ${details.label.toLowerCase()}`).join(" · ");
     element("keyboard-hint").textContent = hint;
     renderKeyboardBindings(preferences.keyBindings, (instrument, code) => {
-        stop("Keyboard mapping changed · Press Start to restart");
+        stop("Keyboard mapping changed · Press Start to restart", SessionEnd.SETTINGS);
         preferences.keyBindings = remapKey(preferences.keyBindings, instrument, code);
         updateKeyHints();
         persistPractice();
@@ -210,13 +223,14 @@ function updateAnalyticsInstruments() {
 }
 
 function toggleTrack(instrument) {
-    stop("Tracks changed · Press Space or Start to restart");
+    stop("Tracks changed · Press Space or Start to restart", SessionEnd.TRACKS);
     preferences.disabledInstruments = preferences.disabledInstruments.includes(instrument)
         ? preferences.disabledInstruments.filter(value => value !== instrument)
         : [...preferences.disabledInstruments, instrument];
     assessment = null;
     sessionElapsedSeconds = 0;
     updateAnalyticsInstruments();
+    progressView.renderLesson();
     notationView.updateInstruments(preferences.disabledInstruments);
     persistPractice();
     draw();
@@ -256,14 +270,15 @@ function draw() {
     }
 }
 
-function stop(message = "Stopped") {
+function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
     startRequest++;
     starting = false;
-    const finished = playback?.running && assessment?.origin === playback.origin;
+    const identity = sessionIdentity;
+    sessionIdentity = null;
     updateAssessment();
     playback?.stop();
     const report = analyticsView.report;
-    if (finished && report?.overall.score != null && assessment.hits.some(hit =>
+    if (identity && report?.overall.score != null && assessment.hits.some(hit =>
         hit.expected && resultBar(assessment, hit) < analyticsView.completedBars)) {
         lastSession = {
             score: Math.round(report.overall.score),
@@ -273,6 +288,17 @@ function stop(message = "Stopped") {
             bpm: assessment.bpm,
         };
         saveLastSession(browserStorage, activeLessonId, lastSession);
+    }
+    if (identity) {
+        const session = summarizeSession(assessment, {
+            ...identity, entry: bundledLesson(activeLessonId), lesson,
+            endedAt: Math.max(identity.startedAt, Date.now()), elapsedSeconds: sessionElapsedSeconds,
+            completedBars: analyticsView.completedBars, liveReport: report, terminationReason,
+        });
+        if (session) {
+            history.save(session);
+            progressView.update();
+        }
     }
     if (animation !== null) cancelAnimationFrame(animation);
     animation = null;
@@ -284,7 +310,7 @@ function stop(message = "Stopped") {
 
 async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
     const request = ++lessonRequest;
-    stop("Loading lesson…");
+    stop("Loading lesson…", SessionEnd.LESSON);
     loading = true;
     updateLessonPicker();
     startButton.disabled = true;
@@ -306,6 +332,7 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
         lessonSelect.dataset.loadedId = id;
         const requestedTempo = Object.hasOwn(preferences.tempos, id) ? preferences.tempos[id] : lesson.bpm;
         setTempo(requestedTempo);
+        progressView.renderLesson();
         if (!initial) persistPractice();
         showStatus(currentBpm === requestedTempo ? "Ready"
             : `Tempo set to ${currentBpm} BPM (integer range ${MIN_BPM}–${MAX_BPM})`);
@@ -359,7 +386,7 @@ startButton.addEventListener("click", async () => {
                 cancel: () => audio.stop(),
             });
             context.addEventListener("statechange", () => {
-                if (playback.running && context.state !== "running") stop("Audio interrupted · Press Start to restart");
+                if (playback.running && context.state !== "running") stop("Audio interrupted · Press Start to restart", SessionEnd.AUDIO);
             });
         }
         await audio.context.resume();
@@ -396,7 +423,16 @@ startButton.addEventListener("click", async () => {
             },
             dynamicsByInstrument: preferences.dynamicsByInstrument,
         });
+        const startedAt = Date.now();
+        const now = audioTimeForEvent(audio.context, performance.now());
+        sessionIdentity = {
+            id: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
+                byte => byte.toString(16).padStart(2, "0")).join(""),
+            startedAt,
+            originAt: startedAt + Math.round((assessment.origin - now) * 1000),
+        };
         sessionElapsedSeconds = 0;
+        progressView.renderLesson();
         element("notation-panel").focus({ preventScroll: true });
         starting = false;
         draw();
@@ -423,7 +459,7 @@ for (const bus of Object.keys(VOLUME_MAX)) {
     });
 }
 bpmInput.addEventListener("input", () => {
-    stop("Tempo changed · Press Start to restart");
+    stop("Tempo changed · Press Start to restart", SessionEnd.TEMPO);
     setTempo(bpmFromPosition(Number(bpmInput.value)));
     if (activeLessonId) {
         preferences.tempos[activeLessonId] = currentBpm;
@@ -434,19 +470,19 @@ bindSliderKeys(bpmInput, {
     value: () => currentBpm, min: MIN_BPM, max: MAX_BPM, position: positionFromBpm,
 });
 countInInput.addEventListener("change", () => {
-    stop("Count-in changed · Press Start to restart");
+    stop("Count-in changed · Press Start to restart", SessionEnd.SETTINGS);
     preferences.countIn = countInInput.checked;
     persistPractice();
 });
 accompanimentInput.addEventListener("change", () => {
-    stop("Accompaniment changed · Press Start to restart");
+    stop("Accompaniment changed · Press Start to restart", SessionEnd.SETTINGS);
     preferences.accompaniment = accompanimentInput.value;
     updateAccompaniment();
     persistPractice();
 });
 for (const [input, setting] of [[toleranceInput, "toleranceMs"], [latencyInput, "latencyOffsetMs"]]) {
     input.addEventListener("input", () => {
-        stop("Timing settings changed · Press Start to restart");
+        stop("Timing settings changed · Press Start to restart", SessionEnd.SETTINGS);
         if (input.validity.valid) {
             preferences[setting] = Number(input.value);
             persistPractice();
@@ -455,7 +491,7 @@ for (const [input, setting] of [[toleranceInput, "toleranceMs"], [latencyInput, 
 }
 for (const input of Object.values(dynamicsInputs)) {
     input.addEventListener("input", () => {
-        stop("Dynamics thresholds changed · Press Start to restart");
+        stop("Dynamics thresholds changed · Press Start to restart", SessionEnd.SETTINGS);
         for (const field of Object.values(dynamicsInputs)) field.setCustomValidity("");
         if (Object.values(dynamicsInputs).some(field => !field.validity.valid)) return;
         const thresholds = Object.fromEntries(Object.entries(dynamicsInputs)
@@ -476,13 +512,14 @@ for (const input of Object.values(dynamicsInputs)) {
 }
 dynamicsInstrument.addEventListener("change", showDynamicsThresholds);
 useDefaultThresholds.addEventListener("click", () => {
-    stop("Dynamics thresholds changed · Press Start to restart");
+    stop("Dynamics thresholds changed · Press Start to restart", SessionEnd.SETTINGS);
     delete preferences.dynamicsByInstrument[dynamicsInstrument.value];
     showDynamicsThresholds();
     dynamicsInstrument.focus();
     persistPractice();
 });
 document.addEventListener("keydown", event => {
+    if (event.target.closest?.("#practice-activity")) return;
     if (keyboardTransport(event)) {
         event.preventDefault();
         if (!startButton.disabled) startButton.click();
@@ -498,21 +535,22 @@ element("notation-retry").addEventListener("click", () => { void notationView.sh
 element("midi-connect").addEventListener("click", () => midi.connect());
 element("lesson-tempo").addEventListener("click", () => {
     if (!lesson) return;
-    stop("Lesson tempo restored · Press Start to restart");
+    stop("Lesson tempo restored · Press Start to restart", SessionEnd.TEMPO);
     delete preferences.tempos[activeLessonId];
     setTempo(lesson.bpm);
     persistPractice();
 });
 element("reset-keys").addEventListener("click", () => {
-    stop("Default keys restored · Press Start to restart");
+    stop("Default keys restored · Press Start to restart", SessionEnd.SETTINGS);
     preferences.keyBindings = { ...DEFAULT_KEY_BINDINGS };
     updateKeyHints();
     persistPractice();
 });
 document.addEventListener("visibilitychange", () => {
-    if (document.hidden && (starting || playback?.running)) stop("Tab hidden · Press Start to restart");
+    if (document.hidden && (starting || playback?.running)) stop("Tab hidden · Press Start to restart", SessionEnd.HIDDEN);
+    if (!document.hidden) progressView.renderDailyGoal();
 });
-window.addEventListener("pagehide", () => { stop(); midi.disconnect(); });
+window.addEventListener("pagehide", () => { stop("Stopped", SessionEnd.EXIT); midi.disconnect(); });
 window.addEventListener("pageshow", event => { if (event.persisted) midi.connect(); });
 renderMidi(midi);
 countInInput.checked = preferences.countIn;

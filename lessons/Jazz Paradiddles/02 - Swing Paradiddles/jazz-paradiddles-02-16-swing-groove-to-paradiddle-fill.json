@@ -2,6 +2,7 @@
   "version": 2,
   "title": "02.16 · Swing Groove to Paradiddle Fill",
   "bpm": 70,
+  "targetBpm": 100,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

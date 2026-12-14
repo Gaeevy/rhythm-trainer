@@ -2,6 +2,7 @@
   "version": 2,
   "title": "03.06 · Late Triplet Accents",
   "bpm": 55,
+  "targetBpm": 90,
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

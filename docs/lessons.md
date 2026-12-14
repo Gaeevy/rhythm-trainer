@@ -28,6 +28,7 @@ Use version 2 for new lessons:
   "version": 2,
   "title": "Swing ride and pedal chick",
   "bpm": 80,
+  "targetBpm": 100,
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {"feel": "swing"},
@@ -57,6 +58,10 @@ Version 2 snare, tom and crash tracks can include a `sticking` string. Write one
 `L` or `R` per note in track order, for example
 `{"instrument": "snare", "notes": [0, 32, 64], "sticking": "LLR"}`.
 Omit the field for a track without hand labels.
+
+`targetBpm` is optional in lesson versions 1 and 2. Use an integer from
+20 to 300 for the intended proficiency tempo. `bpm` remains the starting
+tempo. Lessons without a target still record [Practice Progress](practice.md#practice-progress).
 
 ### Dynamics
 

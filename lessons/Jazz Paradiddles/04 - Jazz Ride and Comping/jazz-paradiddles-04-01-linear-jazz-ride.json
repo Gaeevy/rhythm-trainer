@@ -2,6 +2,7 @@
   "version": 2,
   "title": "04.01 · Linear Jazz Ride",
   "bpm": 70,
+  "targetBpm": 120,
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

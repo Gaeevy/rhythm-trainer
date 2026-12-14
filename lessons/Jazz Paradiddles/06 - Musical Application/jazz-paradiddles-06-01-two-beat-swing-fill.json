@@ -2,6 +2,7 @@
   "version": 2,
   "title": "06.01 · Two-beat Swing Fill",
   "bpm": 85,
+  "targetBpm": 130,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

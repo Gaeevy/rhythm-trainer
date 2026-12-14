@@ -2,6 +2,7 @@
   "version": 2,
   "title": "03.07 · Middle Triplet Accents",
   "bpm": 55,
+  "targetBpm": 85,
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

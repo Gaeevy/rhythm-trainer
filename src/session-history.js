@@ -1,0 +1,197 @@
+import { isMidiVelocity, validDynamicsThresholds } from "./dynamics.js";
+import { INSTRUMENTS } from "./instruments.js";
+import { MIN_BPM, MAX_BPM } from "./tempo.js";
+
+export const HISTORY_KEY = "rhythm-trainer.history.v1";
+const VERSION = 1;
+
+export const SessionEnd = Object.freeze({
+    STOP: "manual-stop", LESSON: "lesson-change", TEMPO: "tempo-change", TRACKS: "track-change",
+    SETTINGS: "settings-change", AUDIO: "audio-interrupted", MIDI: "midi-disconnected",
+    HIDDEN: "tab-hidden", EXIT: "page-exit",
+});
+
+const count = value => Number.isSafeInteger(value) && value >= 0;
+const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const nonempty = value => typeof value === "string" && value.trim().length > 0;
+const score = value => value === null || (Number.isFinite(value) && value >= 0 && value <= 100 + 1e-10);
+const metricNames = ["overall", "timing", "consistency", "dynamics"];
+const countNames = ["expected", "matched", "missed", "extra", "dynamicsTargeted", "dynamicsValid", "dynamicsOnTarget"];
+const sum = values => values.reduce((total, value) => total + value, 0);
+
+function validDate(key) {
+    if (typeof key !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+    const date = new Date(`${key}T12:00:00Z`);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === key;
+}
+
+function validCounts(counts) {
+    return record(counts) && countNames.every(key => count(counts[key]))
+        && counts.expected === counts.matched + counts.missed
+        && counts.dynamicsTargeted <= counts.expected
+        && counts.dynamicsValid <= Math.min(counts.dynamicsTargeted, counts.matched)
+        && counts.dynamicsOnTarget <= counts.dynamicsValid;
+}
+
+function validVelocity(sample) {
+    if (!record(sample) || ![sample.count, sample.sum, sample.sumSquares].every(count)) return false;
+    if (!sample.count) return sample.min === null && sample.max === null && !sample.sum && !sample.sumSquares;
+    return isMidiVelocity(sample.min) && isMidiVelocity(sample.max) && sample.min <= sample.max
+        && sample.sum >= sample.count * sample.min && sample.sum <= sample.count * sample.max
+        && sample.sumSquares >= sample.count * sample.min ** 2 && sample.sumSquares <= sample.count * sample.max ** 2;
+}
+
+function validInstrument(stats) {
+    if (!record(stats) || !validCounts(stats.counts) || !score(stats.timing)) return false;
+    const { timingErrorsMs: errors, velocities } = stats;
+    if (!record(errors) || errors.count !== stats.counts.matched
+        || ![errors.sum, errors.absoluteSum, errors.sumSquares].every(Number.isFinite)
+        || errors.absoluteSum < Math.abs(errors.sum) || errors.sumSquares < 0
+        || (!errors.count && (errors.sum || errors.absoluteSum || errors.sumSquares))) return false;
+    const categories = ["neutral", "accent", "ghost"];
+    return record(velocities) && categories.every(key => validVelocity(velocities[key]))
+        && sum(categories.map(key => velocities[key].count)) <= stats.counts.matched;
+}
+
+function validSession(session) {
+    if (!record(session) || ![session.id, session.lessonId, session.lessonTitle, session.lessonRevision].every(nonempty)
+        || ![session.startedAt, session.endedAt, session.activeDurationMs, session.assessedDurationMs, session.loggedDurationMs,
+            session.completedBars, session.completedLoops, session.scoringVersion].every(count)
+        || session.endedAt < session.startedAt || session.endedAt > 8.64e15
+        || session.loggedDurationMs > session.assessedDurationMs || session.assessedDurationMs > session.activeDurationMs
+        || session.completedLoops > session.completedBars || !session.scoringVersion
+        || !Number.isInteger(session.bpm) || session.bpm < MIN_BPM || session.bpm > MAX_BPM
+        || !validDate(session.practiceDate) || typeof session.fullLessonConfiguration !== "boolean"
+        || !["midi", "keyboard", "mixed"].includes(session.inputMode)
+        || !Object.values(SessionEnd).includes(session.terminationReason)) return false;
+
+    const { durationByDate, liveScores, sessionScores, counts, enabledInstruments, instruments, assessment } = session;
+    if (!record(durationByDate)
+        || !Object.entries(durationByDate).every(([day, ms]) => validDate(day) && count(ms) && ms > 0)
+        || sum(Object.values(durationByDate)) !== session.loggedDurationMs
+        || (session.loggedDurationMs > 0 && !Object.hasOwn(durationByDate, session.practiceDate))
+        || ![liveScores, sessionScores].every(scores => record(scores) && metricNames.every(key => score(scores[key])))
+        || !validCounts(counts) || !count(counts.simultaneousGroups)
+        || !Array.isArray(enabledInstruments) || new Set(enabledInstruments).size !== enabledInstruments.length
+        || !record(instruments) || Object.keys(instruments).length !== enabledInstruments.length
+        || !record(assessment) || ![assessment.toleranceMs, assessment.matchingWindowMs, assessment.latencyOffsetMs].every(Number.isFinite)
+        || assessment.matchingWindowMs <= 0 || assessment.toleranceMs < 0 || assessment.toleranceMs > assessment.matchingWindowMs
+        || !record(assessment.dynamicsByInstrument)) return false;
+
+    return enabledInstruments.length > 0 && enabledInstruments.every(instrument => Object.hasOwn(INSTRUMENTS, instrument)
+        && validInstrument(instruments[instrument]) && validDynamicsThresholds(assessment.dynamicsByInstrument[instrument]))
+        && countNames.every(key => sum(enabledInstruments.map(instrument => instruments[instrument].counts[key])) === counts[key]);
+}
+
+function canonical(value) {
+    if (Array.isArray(value)) return value.map(canonical);
+    if (!record(value)) return value;
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
+}
+
+function merge(existing, incoming) {
+    const byId = new Map(existing.map(session => [session.id, session]));
+    for (const session of incoming) {
+        const previous = byId.get(session.id);
+        if (!previous) byId.set(session.id, session);
+        else if (JSON.stringify(canonical(previous)) !== JSON.stringify(canonical(session))) {
+            throw new Error(`Session ID conflict (${session.id}). Existing history was kept.`);
+        }
+    }
+    return [...byId.values()];
+}
+
+export function parseHistory(text) {
+    let history;
+    try { history = JSON.parse(text); }
+    catch { throw new Error("Practice history is not valid JSON."); }
+    if (!record(history) || history.version !== VERSION || !Array.isArray(history.sessions)) {
+        throw new Error("Unsupported practice history format or version.");
+    }
+    const invalid = history.sessions.findIndex(session => !validSession(session));
+    if (invalid !== -1) throw new Error(`Invalid practice session at record ${invalid + 1}.`);
+    return merge([], history.sessions);
+}
+
+function serialize(sessions) {
+    return JSON.stringify({ version: VERSION, sessions });
+}
+
+/** Cache saved records and retain new sessions in memory if a write fails. */
+export class SessionHistory {
+    constructor(storage) {
+        this.storage = storage;
+        this.saved = [];
+        this.pending = [];
+        this.warning = "";
+        this.refresh();
+    }
+
+    get sessions() {
+        return merge(this.saved, this.pending);
+    }
+
+    read() {
+        if (!this.storage) throw new Error("Browser storage is unavailable.");
+        const raw = this.storage.getItem(HISTORY_KEY);
+        return raw === null ? [] : parseHistory(raw);
+    }
+
+    refresh() {
+        try {
+            const saved = this.read();
+            merge(saved, this.pending);
+            this.saved = saved;
+            if (!this.pending.length) this.warning = "";
+        } catch (error) {
+            this.warning = `Could not read practice history. ${error.message}`;
+        }
+    }
+
+    save(session) {
+        this.pending = merge(this.pending, [session]);
+        this.retry();
+    }
+
+    retry() {
+        if (!this.pending.length) return;
+        try {
+            const saved = this.read();
+            this.write(merge(saved, this.pending));
+        } catch (error) {
+            this.warning = `Practice history could not be saved. Export a backup before closing this tab. ${error.message}`;
+        }
+    }
+
+    write(sessions) {
+        try { this.storage.setItem(HISTORY_KEY, serialize(sessions)); }
+        catch { throw new Error("Browser storage is unavailable or full."); }
+        this.saved = sessions;
+        this.pending = [];
+        this.warning = "";
+    }
+
+    export() {
+        return serialize(this.sessions);
+    }
+
+    import(text) {
+        const incoming = parseHistory(text);
+        const existing = merge(this.read(), this.pending);
+        const merged = merge(existing, incoming);
+        if (merged.length !== existing.length || this.pending.length) this.write(merged);
+        else {
+            this.saved = existing;
+            this.warning = "";
+        }
+        return merged.length - existing.length;
+    }
+
+    clear() {
+        if (!this.storage) throw new Error("Browser storage is unavailable.");
+        this.storage.removeItem(HISTORY_KEY);
+        this.saved = [];
+        this.pending = [];
+        this.warning = "";
+    }
+}

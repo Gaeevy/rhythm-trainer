@@ -2,6 +2,7 @@
   "version": 2,
   "title": "05.08 · Moving Accents with Hi-hat",
   "bpm": 50,
+  "targetBpm": 75,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

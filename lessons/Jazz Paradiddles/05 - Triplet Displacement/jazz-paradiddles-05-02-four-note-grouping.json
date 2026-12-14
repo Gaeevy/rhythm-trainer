@@ -2,6 +2,7 @@
   "version": 2,
   "title": "05.02 · Four-note Grouping",
   "bpm": 55,
+  "targetBpm": 95,
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

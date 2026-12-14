@@ -2,6 +2,7 @@
   "version": 2,
   "title": "06.07 · From Comping to Solo",
   "bpm": 75,
+  "targetBpm": 110,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

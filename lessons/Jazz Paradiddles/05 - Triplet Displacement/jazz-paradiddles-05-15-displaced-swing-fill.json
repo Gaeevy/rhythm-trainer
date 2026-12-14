@@ -2,6 +2,7 @@
   "version": 2,
   "title": "05.15 · Displaced Swing Fill",
   "bpm": 65,
+  "targetBpm": 95,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

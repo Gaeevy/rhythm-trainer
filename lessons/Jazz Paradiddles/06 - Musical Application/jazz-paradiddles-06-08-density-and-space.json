@@ -2,6 +2,7 @@
   "version": 2,
   "title": "06.08 · Density and Space",
   "bpm": 85,
+  "targetBpm": 120,
   "time_signature": [4, 4],
   "bars": 8,
   "notation": {

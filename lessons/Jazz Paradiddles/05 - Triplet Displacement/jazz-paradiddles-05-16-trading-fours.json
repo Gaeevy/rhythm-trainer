@@ -2,6 +2,7 @@
   "version": 2,
   "title": "05.16 · Trading Fours",
   "bpm": 65,
+  "targetBpm": 90,
   "time_signature": [4, 4],
   "bars": 8,
   "notation": {

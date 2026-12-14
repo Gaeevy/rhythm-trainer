@@ -2,6 +2,7 @@
   "version": 2,
   "title": "04.07 · Moving Comping Accents",
   "bpm": 60,
+  "targetBpm": 90,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

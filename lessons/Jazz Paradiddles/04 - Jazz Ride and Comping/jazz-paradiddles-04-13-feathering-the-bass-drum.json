@@ -2,6 +2,7 @@
   "version": 2,
   "title": "04.13 · Feathering the Bass Drum",
   "bpm": 70,
+  "targetBpm": 105,
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

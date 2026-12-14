@@ -33,6 +33,7 @@ export class Assessment {
         this.origin = origin;
         this.bpm = bpm;
         this.toleranceMs = toleranceMs;
+        this.matchingWindowMs = matchingWindowMs;
         this.latencyOffsetMs = latencyOffsetMs;
         this.loopSeconds = ticksToSeconds(lesson.bars * TICKS_PER_BAR, bpm);
         this.hits = [];
