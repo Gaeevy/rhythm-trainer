@@ -3,6 +3,7 @@
   "title": "03.06 · Late Triplet Accents",
   "bpm": 55,
   "targetBpm": 90,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

@@ -87,6 +87,7 @@ class SiteTests(unittest.TestCase):
             ],
         }))
         self.assertNotEqual(original, assessment_revision({**lesson, "bars": 2}))
+        self.assertEqual(original, assessment_revision({**lesson, "stabilityTracks": ["snare", "kick"]}))
         path = self.root / "lessons/swing-01.json"
         path.write_text(json.dumps(lesson))
         catalog = json.loads(catalog_source(self.root).split("Object.freeze(")[1].removesuffix(");\n"))

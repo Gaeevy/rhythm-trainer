@@ -2,6 +2,7 @@ import { isMidiVelocity, validDynamicsThresholds } from "./dynamics.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { MIN_BPM, MAX_BPM } from "./tempo.js";
 import { BEATS_PER_BAR } from "./music-time.js";
+import { DYNAMIC_CATEGORIES } from "./stability.js";
 import { MASTERY_POLICY_VERSION } from "./practice-progress.js";
 
 export const HISTORY_KEY = "rhythm-trainer.history.v1";
@@ -50,9 +51,9 @@ function validInstrument(stats) {
         || ![errors.sum, errors.absoluteSum, errors.sumSquares].every(Number.isFinite)
         || errors.absoluteSum < Math.abs(errors.sum) || errors.sumSquares < 0
         || (!errors.count && (errors.sum || errors.absoluteSum || errors.sumSquares))) return false;
-    const categories = ["neutral", "accent", "ghost"];
-    return record(velocities) && categories.every(key => validVelocity(velocities[key]))
-        && sum(categories.map(key => velocities[key].count)) <= stats.counts.matched;
+    return record(velocities) && DYNAMIC_CATEGORIES.every(key => validVelocity(velocities[key]))
+        && sum(DYNAMIC_CATEGORIES.map(key => velocities[key].count)) <= stats.counts.matched
+        && (stats.stability === undefined || score(stats.stability));
 }
 
 function validMastery(session) {
@@ -77,6 +78,47 @@ function validMastery(session) {
         ? mastery.eligible && finalProgressSeconds === mastery.requiredSeconds
             && count(mastery.achievedAt) && mastery.achievedAt >= session.startedAt && mastery.achievedAt <= session.endedAt
         : mastery.achievedAt === null && peakProgressSeconds < mastery.requiredSeconds;
+}
+
+function validPairSample(sample) {
+    return record(sample) && count(sample.pairCount)
+        && Number.isFinite(sample.qualitySum) && sample.qualitySum >= 0 && sample.qualitySum <= sample.pairCount;
+}
+
+function totalsMatch(sample, parts) {
+    return sample.pairCount === sum(parts.map(part => part.pairCount))
+        && Math.abs(sample.qualitySum - sum(parts.map(part => part.qualitySum))) <= 1e-10 * sample.pairCount;
+}
+
+function validStability(session) {
+    const { stability, enabledInstruments, instruments, liveScores, sessionScores } = session;
+    if (stability === undefined) {
+        return session.scoringVersion === 1 && liveScores.stability == null && sessionScores.stability == null;
+    }
+    if (!validPairSample(stability) || !count(stability.algorithmVersion) || !stability.algorithmVersion
+        || !Number.isFinite(stability.weight) || stability.weight <= 0 || stability.weight > 1
+        || !Number.isFinite(stability.velocityWidth) || stability.velocityWidth <= 0
+        || !count(stability.minimumPairs) || !stability.minimumPairs
+        || !Array.isArray(stability.enabledTracks) || new Set(stability.enabledTracks).size !== stability.enabledTracks.length
+        || !record(stability.pads) || Object.keys(stability.pads).length !== stability.enabledTracks.length) return false;
+
+    const available = stability.pairCount >= stability.minimumPairs;
+    if (![liveScores, sessionScores].every(scores => score(scores.stability) && (scores.stability !== null) === available)) {
+        return false;
+    }
+    for (const instrument of enabledInstruments) {
+        if (!stability.enabledTracks.includes(instrument) && instruments[instrument].stability != null) return false;
+    }
+    return stability.enabledTracks.every(instrument => {
+        if (instrument === "hi_hat_pedal" || !enabledInstruments.includes(instrument)) return false;
+        const pad = stability.pads[instrument];
+        const stats = instruments[instrument];
+        if (!validPairSample(pad) || !record(pad.categories)
+            || !score(stats.stability) || (stats.stability !== null) !== (pad.pairCount >= stability.minimumPairs)) return false;
+        return DYNAMIC_CATEGORIES.every(category => validPairSample(pad.categories[category])
+            && pad.categories[category].pairCount <= stats.velocities[category].count)
+            && totalsMatch(pad, DYNAMIC_CATEGORIES.map(category => pad.categories[category]));
+    }) && totalsMatch(stability, Object.values(stability.pads));
 }
 
 function validSession(session) {
@@ -106,7 +148,8 @@ function validSession(session) {
 
     return enabledInstruments.length > 0 && enabledInstruments.every(instrument => Object.hasOwn(INSTRUMENTS, instrument)
         && validInstrument(instruments[instrument]) && validDynamicsThresholds(assessment.dynamicsByInstrument[instrument]))
-        && countNames.every(key => sum(enabledInstruments.map(instrument => instruments[instrument].counts[key])) === counts[key]);
+        && countNames.every(key => sum(enabledInstruments.map(instrument => instruments[instrument].counts[key])) === counts[key])
+        && validStability(session);
 }
 
 function canonical(value) {
@@ -136,6 +179,11 @@ export function parseHistory(text) {
     }
     const invalid = history.sessions.findIndex(session => !validSession(session));
     if (invalid !== -1) throw new Error(`Invalid practice session at record ${invalid + 1}.`);
+    for (const session of history.sessions) {
+        session.liveScores.stability ??= null;
+        session.sessionScores.stability ??= null;
+        for (const stats of Object.values(session.instruments)) stats.stability ??= null;
+    }
     return merge([], history.sessions);
 }
 

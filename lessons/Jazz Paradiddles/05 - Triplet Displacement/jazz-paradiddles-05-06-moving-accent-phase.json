@@ -3,6 +3,7 @@
   "title": "05.06 · Moving Accent Phase",
   "bpm": 50,
   "targetBpm": 80,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

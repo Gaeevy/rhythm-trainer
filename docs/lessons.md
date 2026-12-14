@@ -39,7 +39,7 @@ Use version 2 for new lessons:
 }
 ```
 
-All shown top-level fields are required. Title is nonempty; BPM is finite and
+The example includes the optional `targetBpm` field. Title is nonempty and BPM is finite and
 positive (practice rounds/clamps to 20–300). Meter is `[4, 4]`. Version 2
 lessons can span 1–32 bars.
 Each track has a unique `instrument` and sorted, unique integer `notes` from 0
@@ -79,6 +79,16 @@ as in Jazz paradiddles 01. The score prints accent marks and gives one
 instruction for the unmarked notes. Use an explicit `ghosts` list for isolated
 ghost notes. The score prints parentheses around those noteheads. Both options
 work in straight and swing lessons. See [Dynamics in practice](practice.md#dynamics).
+
+### Dynamic Stability
+
+Set the optional top-level `"stabilityTracks": ["snare"]` in a version 1 or 2
+lesson to score how evenly players repeat comparable MIDI strokes. Each
+instrument must be present in the lesson and can appear once.
+`hi_hat_pedal` is excluded. Omit the field or use an empty array to disable
+Stability. Select tracks with a technical goal such as even rudiments or bass
+drum feathering. Use the existing track dynamics to mark intentional
+contrasts. See [Dynamic Stability in practice](practice.md#dynamic-stability).
 
 ## Backing track
 

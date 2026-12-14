@@ -3,6 +3,7 @@
   "title": "02.05 · Backbeat Accents",
   "bpm": 65,
   "targetBpm": 100,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

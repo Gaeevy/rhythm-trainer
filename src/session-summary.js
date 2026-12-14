@@ -1,11 +1,11 @@
-import { resultBar, scoreWholeSession } from "./analytics.js";
+import { resultBar, scorePractice, scoreWholeSession } from "./analytics.js";
 import { TimingStatus } from "./assessment.js";
 import { isMidiVelocity } from "./dynamics.js";
 import { BEATS_PER_BAR, TICKS_PER_BAR } from "./music-time.js";
 import { localDate } from "./practice-progress.js";
 import { fullLessonConfiguration } from "./mastery-meter.js";
 
-const SCORING_VERSION = 1;
+const SCORING_VERSION = 2;
 
 function velocitySample() {
     return { count: 0, sum: 0, sumSquares: 0, min: null, max: null };
@@ -55,9 +55,13 @@ export function summarizeSession(assessment, {
     const barsPerLoop = lesson.bars;
     const activeDurationMs = Math.round(elapsedSeconds * 1000);
     const assessedDurationMs = Math.min(activeDurationMs, Math.round(completedBars * barMs));
-    const { pads, simultaneousGroups, ...sessionScores } = scoreWholeSession(assessment, completedBars);
+    const finalReport = liveReport ?? (completedBars ? scorePractice(assessment, completedBars) : null);
+    const { pads, stabilityPads, stabilityStats, simultaneousGroups, ...sessionScores } = scoreWholeSession(assessment, completedBars);
     const instruments = Object.fromEntries([...assessment.tracks.entries()].map(([instrument, track]) =>
-        [instrument, instrumentStats(track, completedBars, barsPerLoop, pads[instrument])]));
+        [instrument, {
+            ...instrumentStats(track, completedBars, barsPerLoop, pads[instrument]),
+            stability: stabilityPads[instrument] ?? null,
+        }]));
     const participation = new Set(), sources = new Set();
     for (const hit of assessment.hits) {
         sources.add(hit.source);
@@ -110,12 +114,13 @@ export function summarizeSession(assessment, {
                 [instrument, track.dynamicsThresholds])),
         },
         liveScores: {
-            overall: liveReport?.overall.score ?? null,
-            timing: liveReport?.timing ?? null,
-            consistency: liveReport?.consistency?.score ?? null,
-            dynamics: liveReport?.dynamics?.score ?? null,
+            overall: finalReport?.overall.score ?? null,
+            timing: finalReport?.timing ?? null,
+            consistency: finalReport?.consistency?.score ?? null,
+            dynamics: finalReport?.dynamics?.score ?? null,
+            stability: finalReport?.stability?.score ?? null,
         },
-        sessionScores, counts, instruments,
+        sessionScores, counts, instruments, stability: stabilityStats,
         ...(mastery && { mastery }),
     };
 }

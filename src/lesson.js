@@ -34,7 +34,7 @@ function validateFields(value, fields, path, optional = []) {
 export function validateLesson(lesson) {
     const fields = ["version", "title", "bpm", "time_signature", "bars", "tracks"];
     if (lesson?.version === 2) fields.push("notation");
-    validateFields(lesson, fields, "lesson", ["backing", "targetBpm"]);
+    validateFields(lesson, fields, "lesson", ["backing", "targetBpm", "stabilityTracks"]);
     requireCondition(lesson.version === 1 || lesson.version === 2, "lesson.version", "must be 1 or 2");
     requireCondition(
         typeof lesson.title === "string" && lesson.title.trim().length > 0,
@@ -116,6 +116,17 @@ export function validateLesson(lesson) {
         }
     }
     requireCondition(noteCount > 0, "lesson.tracks", "must contain at least one note across all tracks");
+    if (Object.hasOwn(lesson, "stabilityTracks")) {
+        requireCondition(Array.isArray(lesson.stabilityTracks), "lesson.stabilityTracks", "must be an array");
+        const configured = new Set();
+        for (const [index, instrument] of lesson.stabilityTracks.entries()) {
+            const path = `lesson.stabilityTracks[${index}]`;
+            requireCondition(instruments.has(instrument), path, "must reference an instrument in the lesson");
+            requireCondition(instrument !== "hi_hat_pedal", path, "pedal hi-hat velocity is unsupported");
+            requireCondition(!configured.has(instrument), path, "duplicates another Stability track");
+            configured.add(instrument);
+        }
+    }
     if (lesson.version === 2) {
         try { validateNotation(lesson.notation, lesson.tracks); }
         catch (error) { throw new LessonValidationError("lesson.notation", error.message); }

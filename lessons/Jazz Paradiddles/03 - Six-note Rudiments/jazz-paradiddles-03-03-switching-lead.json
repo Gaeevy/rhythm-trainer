@@ -3,6 +3,7 @@
   "title": "03.03 · Switching Lead",
   "bpm": 60,
   "targetBpm": 105,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

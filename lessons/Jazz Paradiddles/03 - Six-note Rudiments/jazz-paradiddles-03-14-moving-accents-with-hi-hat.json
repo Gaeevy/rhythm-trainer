@@ -3,6 +3,7 @@
   "title": "03.14 · Moving Accents with Hi-hat",
   "bpm": 55,
   "targetBpm": 80,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

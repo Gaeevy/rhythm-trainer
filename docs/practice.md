@@ -62,7 +62,7 @@ see the [lesson 03 demonstration at 10:51](https://www.youtube.com/watch?v=PFtjy
 **Score** combines pad timing and **Consistency**, which measures the spread
 of simultaneous hits. When the app evaluates the velocity of matched MIDI
 hits with a dynamics target, **Dynamics** contributes **20%** of the overall
-score. Misses and extras lower the score. Scores update after the bar closes.
+score before the [Stability blend](#dynamic-stability). Misses and extras lower the score. Scores update after the bar closes.
 **—** means results are still insufficient. Arrows show the trend, and hovering
 gives the change. [Scoring rules](development.md#practice-analytics) describe
 the calculation.
@@ -93,6 +93,24 @@ override. Both limits are inclusive. Changes stop the loop and apply on the next
 The [Jazz Paradiddles curriculum](jazz-paradiddles.md) gives the lesson order
 and practice targets.
 
+### Dynamic Stability
+
+**Stability** measures how evenly you repeat strokes on the same instrument
+at the same prescribed dynamic. It compares neutral strokes, accents and
+ghost notes within their own groups. Both hands contribute to the same group.
+**Dynamics** still measures whether each hit met its velocity target.
+
+Selected lessons show **Stability** in the **Score** card and beside **Timing**
+in the instrument rows. **—** shows while the score collects eight comparable
+MIDI pairs. Each instrument also needs eight pairs for its own score.
+A miss or a hit without valid MIDI velocity breaks the comparison for that
+instrument and dynamic. Only enabled, configured instruments contribute.
+Keyboard practice and the hi-hat pedal do not supply Stability pairs.
+
+Once available, Stability contributes **10%** of **Score**, including the
+score used by the Live Mastery Meter. MIDI velocity measures the electronic
+drum module's output. Use your ears to judge acoustic loudness.
+
 ## Timing and saved settings
 
 In **Practice settings**, set count-in, on-time tolerance and latency offset.
@@ -101,7 +119,9 @@ settings and last-session summaries separately.
 
 For a real-kit check, compare marker and audio alignment, play simultaneous
 hits over several loops, test reconnecting the kit and adjust latency. Check
-the listening balance and score readability at your practice tempo.
+the listening balance and score readability at your practice tempo. For
+Stability, compare even strokes with deliberate left–right differences and
+check quiet kick feathering on the MPS-850.
 
 ## Practice Progress
 

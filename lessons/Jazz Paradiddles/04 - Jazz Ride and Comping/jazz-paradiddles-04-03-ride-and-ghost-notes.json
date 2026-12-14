@@ -3,6 +3,7 @@
   "title": "04.03 · Ride and Ghost Notes",
   "bpm": 65,
   "targetBpm": 105,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

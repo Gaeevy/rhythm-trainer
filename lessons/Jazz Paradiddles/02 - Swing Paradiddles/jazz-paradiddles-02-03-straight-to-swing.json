@@ -3,6 +3,7 @@
   "title": "02.03 · Straight to Swing",
   "bpm": 70,
   "targetBpm": 105,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

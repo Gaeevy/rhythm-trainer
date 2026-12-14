@@ -3,6 +3,7 @@
   "title": "03.11 · Shifted Paradiddle-diddle",
   "bpm": 60,
   "targetBpm": 100,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

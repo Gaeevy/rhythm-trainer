@@ -3,6 +3,7 @@
   "title": "06.03 · One-bar Mixed Rudiment Fill",
   "bpm": 70,
   "targetBpm": 105,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

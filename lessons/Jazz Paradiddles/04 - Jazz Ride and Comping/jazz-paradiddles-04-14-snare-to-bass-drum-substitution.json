@@ -3,6 +3,7 @@
   "title": "04.14 · Snare to Bass Drum Substitution",
   "bpm": 60,
   "targetBpm": 90,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

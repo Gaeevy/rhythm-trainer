@@ -3,6 +3,7 @@
   "title": "03.15 · Double Paradiddle with Hi-hat",
   "bpm": 60,
   "targetBpm": 90,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

@@ -21,14 +21,31 @@ use the existing **Swing: Jazz paradiddles** and **Paradiddle-diddle** series.
 
 These are practice targets you can adjust. Rhythm Trainer leaves tempo
 changes and lesson selection to you. Check **Dynamics** separately from
-**Score**, which can also include **Consistency**. Equal-dynamics lessons
-give you an even guide and leave stroke-to-stroke evenness to your ear.
+**Score**, which can also include **Consistency** and **Stability**.
+Use [Stability](practice.md#dynamic-stability) to check even strokes where
+the lesson calls for a repeatable dynamic.
 Where dynamics is specified, use **MIDI setup** to check velocity and
 [set thresholds for individual pads](practice.md#dynamics). MIDI measures
 pad, time and velocity. Check **R** and **L** yourself.
 
 The tables for Stages 02–06 show the **Start BPM** and the individual
 **Target BPM** for [Practice Progress](practice.md#practice-progress).
+
+### Stability tracks
+
+| Stage | Snare | Kick | Toms |
+| --- | --- | --- | --- |
+| 02 · Swing Paradiddles | 02.01–02.15 | 02.13–02.14 | — |
+| 03 · Six-note Rudiments | 03.01–03.16 | 03.16 | — |
+| 04 · Jazz Ride and Comping | 04.01–04.08, 04.14 | 04.13 | — |
+| 05 · Triplet Displacement | 05.01–05.12 | 05.09 | Tom 1 and Tom 3 in 05.12 |
+| 06 · Musical Application | 06.03 | — | — |
+
+The snare assignments cover even rudiments, ghost notes, accent control and
+the technical switch between swing and triplets in 06.03. Kick assignments
+cover feathered quarters. The repeated tom accents in 05.12 are scored
+on each tom. Listen for ride phrasing, expressive comping, solo dynamics
+and changes in intensity across phrases.
 
 ## Stage 01 — Rudiment Foundations
 

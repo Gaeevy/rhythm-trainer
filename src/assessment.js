@@ -37,7 +37,9 @@ export class Assessment {
         this.latencyOffsetMs = latencyOffsetMs;
         this.loopSeconds = ticksToSeconds(lesson.bars * TICKS_PER_BAR, bpm);
         this.hits = [];
+        this.barsPerLoop = lesson.bars;
         this.noteResults = new Map();
+        this.stabilityCorrections = [];
         this.counts = Object.fromEntries(Object.values(TimingStatus).map(status => [status, 0]));
         this.totalAbsoluteErrorMs = 0;
         this.tracks = new Map(lesson.tracks.filter(track => !disabledInstruments.includes(track.instrument)).map(track => {
@@ -54,6 +56,7 @@ export class Assessment {
             if (!validDynamicsThresholds(thresholds)) throw new RangeError(`Invalid dynamics thresholds for ${track.instrument}`);
             return [track.instrument, { notes, dynamicsThresholds: { ...thresholds }, nextMissIndex: 0, nextMissIteration: 0, hits: [] }];
         }));
+        this.stabilityTracks = (lesson.stabilityTracks ?? []).filter(instrument => this.tracks.has(instrument));
     }
 
     expected(instrument, iteration, index) {
@@ -144,7 +147,12 @@ export class Assessment {
             if (dynamicsStatus) result.dynamicsStatus = dynamicsStatus;
         }
         if (matches) {
-            if (previousResult?.status === TimingStatus.MISSED) this.counts.missed--;
+            if (previousResult?.status === TimingStatus.MISSED) {
+                this.counts.missed--;
+                if (result.source === "midi" && this.stabilityTracks.includes(instrument)) {
+                    this.stabilityCorrections.push({ expected: nearest, instrument });
+                }
+            }
             this.noteResults.set(nearest.key, result);
             this.totalAbsoluteErrorMs += Math.abs(result.errorMs);
         }

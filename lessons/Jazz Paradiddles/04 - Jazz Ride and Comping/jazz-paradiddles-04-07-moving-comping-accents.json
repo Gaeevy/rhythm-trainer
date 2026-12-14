@@ -3,6 +3,7 @@
   "title": "04.07 · Moving Comping Accents",
   "bpm": 60,
   "targetBpm": 90,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {
