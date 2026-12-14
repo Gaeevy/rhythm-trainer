@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { BUNDLED_LESSONS } from "../../generated/lesson-catalog.js";
-import { releasePath } from "./server.mjs";
+import { BUNDLED_LESSONS, releasePath } from "./server.mjs";
 import { mockMidi, selectLesson, waitForLesson, setBpm, ready, playing, stopped, observePlayback } from "./helpers.mjs";
 
 const adeleGroup = "Songs/Set Fire to the Rain";

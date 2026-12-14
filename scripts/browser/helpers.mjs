@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { positionFromBpm } from "../../src/tempo.js";
 import { FIXTURE_LESSONS } from "../fixtures/lessons.js";
-import { BUNDLED_LESSONS } from "../../generated/lesson-catalog.js";
+import { BUNDLED_LESSONS } from "./server.mjs";
 
 export async function mockMidi(context, options = {}) {
     // Never enumerate the developer's real devices in automated browser checks.

@@ -1,5 +1,10 @@
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { chromium } from "playwright";
-import { serve } from "./browser/server.mjs";
+import { loadArtifact, serve } from "./browser/server.mjs";
 import { catalogFlow, lessonMenuFlow, cacheFlow } from "./browser/lessons.mjs";
 import { backingFlow, practiceFlow, trackFlow, failureRecovery } from "./browser/transport.mjs";
 import { midiFlow } from "./browser/midi.mjs";
@@ -7,82 +12,91 @@ import { notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationCovera
 import { notationFeedbackFlow, noteheadMotionFlow, missedNoteFlow, severityMotionFlow, renderUpdatesFlow } from "./browser/notation-feedback.mjs";
 import { toolbarFlow } from "./browser/toolbar.mjs";
 import { analyticsFlow, dynamicsFlow, lastSessionFlow } from "./browser/analytics.mjs";
-
 import { liveMasteryFlow, practiceProgressFlow } from "./browser/progress.mjs";
 
-let browser;
-try {
-    // launch() creates a disposable profile. Never use connectOverCDP or launchPersistentContext.
-    browser = await chromium.launch({ channel: "chrome", headless: true });
-    for (const mount of ["/", "/rhythm-trainer/"]) {
-        const server = await serve(mount);
+const mounts = ["/", "/rhythm-trainer/"];
+const fullSuite = [
+    catalogFlow, lessonMenuFlow, practiceFlow, backingFlow, trackFlow, failureRecovery, midiFlow,
+    notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationFeedbackFlow, noteheadMotionFlow,
+    missedNoteFlow, severityMotionFlow, notationCoverageFlow, cacheFlow, renderUpdatesFlow, toolbarFlow,
+    analyticsFlow, dynamicsFlow, lastSessionFlow, sheetLayoutFlow, practiceProgressFlow, liveMasteryFlow,
+];
+const focusedSuites = {
+    "progress-only": [practiceProgressFlow, liveMasteryFlow],
+    "polish-only": [analyticsFlow, severityMotionFlow],
+    "analytics-only": [analyticsFlow, dynamicsFlow, lastSessionFlow],
+    "cleanup-only": [failureRecovery, notationLifecycleFlow, toolbarFlow],
+    "notehead-motion-only": [noteheadMotionFlow, missedNoteFlow],
+    "notation-feedback-only": [notationFeedbackFlow],
+    "lesson-menu-only": [catalogFlow, lessonMenuFlow],
+    "notation-coverage": [notationCoverageFlow, cacheFlow],
+};
+
+function readOptions(args) {
+    const { values } = parseArgs({
+        args,
+        options: {
+            list: { type: "boolean" },
+            mount: { type: "string" },
+            site: { type: "string" },
+            ...Object.fromEntries(Object.keys(focusedSuites).map(name => [name, { type: "boolean" }])),
+        },
+    });
+    const selected = Object.keys(focusedSuites).filter(name => values[name]);
+    if (selected.length > 1) throw new Error("Choose one focused browser suite per run.");
+    if (values.mount !== undefined && !mounts.includes(values.mount)) {
+        throw new Error(`Unknown mount "${values.mount}". Use / or /rhythm-trainer/.`);
+    }
+    if (values.site === "") throw new Error("--site requires a build directory.");
+    return { ...values, flows: focusedSuites[selected[0]] ?? fullSuite };
+}
+
+async function run({ flows, mount, site }) {
+    const temporary = site ? undefined : await mkdtemp(join(tmpdir(), "rhythm-trainer-browser-"));
+    const root = site ? resolve(site) : join(temporary, "site");
+    try {
+        if (temporary) {
+            execFileSync("python3", ["scripts/site.py", "build", "--output", root], { stdio: "inherit" });
+        }
+        await loadArtifact(root);
+        // launch() creates a disposable profile. Never use connectOverCDP or launchPersistentContext.
+        const browser = await chromium.launch({ channel: "chrome", headless: true });
         try {
-            if (process.argv.includes("--progress-only")) {
-                await practiceProgressFlow(browser, server.url);
-                await liveMasteryFlow(browser, server.url);
-                continue;
+            for (const path of mount ? [mount] : mounts) {
+                const server = await serve(root, path);
+                try {
+                    for (const flow of flows) {
+                        console.log(`Running ${flow.name} on ${path}`);
+                        await flow(browser, server.url);
+                    }
+                } finally {
+                    await server.close();
+                }
             }
-            if (process.argv.includes("--polish-only")) {
-                await analyticsFlow(browser, server.url);
-                await severityMotionFlow(browser, server.url);
-                continue;
-            }
-            if (process.argv.includes("--analytics-only")) {
-                await analyticsFlow(browser, server.url);
-                await dynamicsFlow(browser, server.url);
-                await lastSessionFlow(browser, server.url);
-                continue;
-            }
-            if (process.argv.includes("--cleanup-only")) {
-                await failureRecovery(browser, server.url);
-                await notationLifecycleFlow(browser, server.url);
-                await toolbarFlow(browser, server.url);
-                continue;
-            }
-            if (process.argv.includes("--notehead-motion-only")) {
-                await noteheadMotionFlow(browser, server.url);
-                await missedNoteFlow(browser, server.url);
-                continue;
-            }
-            if (process.argv.includes("--notation-feedback-only")) {
-                await notationFeedbackFlow(browser, server.url);
-                continue;
-            }
-            if (process.argv.includes("--lesson-menu-only")) {
-                await catalogFlow(browser, server.url);
-                await lessonMenuFlow(browser, server.url);
-                continue;
-            }
-            if (process.argv.includes("--notation-coverage")) {
-                await notationCoverageFlow(browser, server.url);
-                await cacheFlow(browser, server.url);
-                continue;
-            }
-            await catalogFlow(browser, server.url);
-            await lessonMenuFlow(browser, server.url);
-            await practiceFlow(browser, server.url);
-            await backingFlow(browser, server.url);
-            await trackFlow(browser, server.url);
-            await failureRecovery(browser, server.url);
-            await midiFlow(browser, server.url);
-            await notationFlow(browser, server.url);
-            await notationLifecycleFlow(browser, server.url);
-            await scoreFollowingFlow(browser, server.url);
-            await notationFeedbackFlow(browser, server.url);
-            await noteheadMotionFlow(browser, server.url);
-            await missedNoteFlow(browser, server.url);
-            await severityMotionFlow(browser, server.url);
-            await notationCoverageFlow(browser, server.url);
-            await cacheFlow(browser, server.url);
-            await renderUpdatesFlow(browser, server.url);
-            await toolbarFlow(browser, server.url);
-            await analyticsFlow(browser, server.url);
-            await dynamicsFlow(browser, server.url);
-            await lastSessionFlow(browser, server.url);
-            await sheetLayoutFlow(browser, server.url);
-            await practiceProgressFlow(browser, server.url);
-            await liveMasteryFlow(browser, server.url);
-        } finally { await server.close(); }
+        } finally {
+            await browser.close();
+        }
+    } finally {
+        if (temporary) await rm(temporary, { recursive: true, force: true });
     }
     console.log("Browser checks passed. Real-kit timing and audible sound quality still need manual checks.");
-} finally { await browser?.close(); }
+}
+
+let options;
+try {
+    options = readOptions(process.argv.slice(2));
+} catch (error) {
+    console.error(`${error.message}\nRun npm run test:browser -- --list for browser options.`);
+    process.exitCode = 2;
+}
+
+if (options?.list) {
+    console.log("Without a suite flag, run the full suite on both mounts.");
+    for (const [name, flows] of Object.entries(focusedSuites)) {
+        console.log(`--${name}: ${flows.map(flow => flow.name).join(", ")}`);
+    }
+    console.log("--mount / or --mount /rhythm-trainer/: run on one mount");
+    console.log("--site PATH: test an existing build");
+} else if (options) {
+    await run(options);
+}

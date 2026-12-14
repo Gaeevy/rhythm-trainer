@@ -17,6 +17,7 @@ Use the project's terms for lessons, tracks, bars, beats, notes, hits and ticks.
 | Change practice controls or input | [Controls](docs/practice.md#controls), [Input and sound](docs/practice.md#input-and-sound) |
 | Change clock, matching or scoring | [Hit assessment](docs/development.md#hit-assessment), [Practice analytics](docs/development.md#practice-analytics) |
 | Set up, verify or release | [Setup](docs/development.md#setup), [Checks](docs/development.md#checks), [Packaging and release](docs/development.md#packaging-and-release) |
+| Change Git hooks | [Git hooks](docs/development.md#git-hooks) |
 
 ## Project constraints
 

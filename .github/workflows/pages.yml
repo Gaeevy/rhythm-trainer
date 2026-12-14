@@ -27,10 +27,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
-      - run: npm test
+      - run: python3 -m pip install -r requirements-dev.txt
+      - run: npm run check:fast
       - run: npm run test:tools
       - run: npx playwright install --with-deps chrome
-      - run: npm run test:browser
+      - run: python3 scripts/site.py build
+      - run: npm run test:browser -- --site _site
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:

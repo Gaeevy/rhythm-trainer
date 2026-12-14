@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { BUNDLED_LESSONS } from "../../generated/lesson-catalog.js";
+import { BUNDLED_LESSONS } from "./server.mjs";
 import { Assessment } from "../../src/assessment.js";
 import { scorePractice } from "../../src/analytics.js";
 import { summarizeSession } from "../../src/session-summary.js";
@@ -8,8 +8,8 @@ import { HISTORY_KEY, SessionEnd, parseHistory } from "../../src/session-history
 import { localDate, offsetDays } from "../../src/practice-progress.js";
 import { mockMidi, observePlayback, playing, ready, selectLesson, setBpm, timedKey, waitForLesson } from "./helpers.mjs";
 
-const first = BUNDLED_LESSONS.find(entry => entry.id === "jazz-paradiddles-02-01-straight-eighths");
-const second = BUNDLED_LESSONS.find(entry => entry.id === "jazz-paradiddles-02-02-swing-eighths");
+const FIRST_LESSON = "jazz-paradiddles-02-01-straight-eighths";
+const SECOND_LESSON = "jazz-paradiddles-02-02-swing-eighths";
 
 async function sample(entry, date, bpm, bars, id) {
     const lesson = JSON.parse(await readFile(new URL(`../../lessons/${entry.path}`, import.meta.url), "utf8"));
@@ -30,6 +30,8 @@ async function sample(entry, date, bpm, bars, id) {
 }
 
 export async function practiceProgressFlow(browser, url) {
+    const first = BUNDLED_LESSONS.find(entry => entry.id === FIRST_LESSON);
+    const second = BUNDLED_LESSONS.find(entry => entry.id === SECOND_LESSON);
     const context = await browser.newContext({ viewport: { width: 1680, height: 1000 }, hasTouch: true, acceptDownloads: true });
     await mockMidi(context);
     try {
@@ -173,6 +175,7 @@ export async function practiceProgressFlow(browser, url) {
 }
 
 export async function liveMasteryFlow(browser, url) {
+    const first = BUNDLED_LESSONS.find(entry => entry.id === FIRST_LESSON);
     const context = await browser.newContext({ viewport: { width: 1680, height: 1000 } });
     await mockMidi(context, { ports: ["kit"] });
     try {

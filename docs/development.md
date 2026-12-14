@@ -10,30 +10,44 @@
 fnm install
 fnm use
 npm ci
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+sh scripts/install-hooks.sh
 ```
 
-Chrome is required for browser checks. npm dependencies are development tools.
+The lint command uses Ruff from `.venv` when present. Chrome is required for
+browser checks. npm and Python dependencies are development tools.
 
 ### Git hooks
 
-Run `sh scripts/install-hooks.sh` once per clone. The installer copies the
-tracked pre-commit hook into Git's hooks directory so it works across branch
-switches, including on branches that predate the hook. Run it again after
-editing the tracked hook.
+Run `sh scripts/install-hooks.sh` once per clone and again after a hook changes.
+The installer copies the tracked hooks into Git's hooks directory so they also
+run after branch switches. Integrate an existing custom hook before installing.
 
-The hook blocks direct commits to `main` and checks staged changes for
-whitespace errors and JavaScript syntax errors. Use a feature branch and run
-the checks below before opening a PR.
+- **Pre-commit** blocks direct commits to `main` and checks the staged files
+  for whitespace errors and JavaScript, Python and JSON syntax errors.
+- **Pre-push** runs the fast checks from a temporary copy of each branch tip
+  being pushed. It uses the checkout's npm dependencies and automatically uses
+  `.venv` when present. For tips that predate the hook, it runs `npm test`.
+  Tag pushes and branch deletions skip these checks. CI runs the HTTP and
+  Chrome checks on PRs and on `main`.
 
 ## Checks
 
-- Run `npm test` for code and lesson changes.
-- Run `npm run test:tools` for Python, catalog or packaging changes.
-- Run `npm ci` and `npm run test:browser` when checking browser behavior.
-  The suite serves the artifact at `/` and `/rhythm-trainer/` with disposable
-  Chrome profiles, simulated MIDI and native audio clocks. Use separate
-  [real-kit checks](practice.md#timing-and-saved-settings) for timing and sound.
-- For docs alone, check links and examples.
+| Change | Check |
+| --- | --- |
+| JavaScript or Python source | `npm run lint` runs ESLint and Ruff. Use `npm run lint:js` or `npm run lint:python` to run one linter. |
+| Code or lessons | `npm test` generates the catalog and runs Node unit and integration tests. To rerun one file after generating the catalog, use `node --test test/practice-progress.test.js`. |
+| Fast verification before a push | `npm run check:fast` runs the linters and Node tests. |
+| Python tooling, catalog or packaging | `npm run test:tools` runs Python tests, including a real HTTP server on `127.0.0.1`. |
+| Practice Progress or Live Mastery Meter UI | `npm run test:browser -- --progress-only` runs the focused suite. Other browser suites are listed by `npm run test:browser -- --list`. |
+| Browser regression or release | `npm run test:browser` runs the full suite on both mounts. Allow about seven minutes. |
+| Docs only | Check links and examples. |
+
+Use unit tests for calculation boundaries. Use Node integration tests when
+assessment, Score, progress or history need to agree. Use Chrome tests for
+controls, rendering, storage across page loads and asset paths. Use
+[real-kit checks](practice.md#timing-and-saved-settings) for timing and sound.
 
 Cover the relevant boundaries, including triplets and thirty-seconds,
 simultaneous or duplicate hits, misses and extras, latency, loop edges,
@@ -41,11 +55,17 @@ disabled tracks and restart.
 
 The [browser runner](../scripts/browser-smoke.mjs) loads scenarios from
 [`scripts/browser/`](../scripts/browser/). Shared input/clock/setup helpers live
-in `helpers.mjs`; `server.mjs` serves the artifact. Focused checks append
-`-- --polish-only`, `-- --analytics-only`, `-- --cleanup-only`,
-`-- --notehead-motion-only`, `-- --notation-feedback-only`,
-`-- --lesson-menu-only` or `-- --notation-coverage` to `npm run test:browser`.
-All modes check both mounts; the full suite is the release check.
+in `helpers.mjs` and `server.mjs` serves the artifact. Each run builds in its
+own temporary directory and serves `/` and `/rhythm-trainer/` with disposable
+Chrome profiles, simulated MIDI and native audio clocks. Use
+`--mount /rhythm-trainer/` with a focused suite while debugging one mount. Omit
+`--mount` for the final check. CI builds `_site` once and passes
+`--site _site` so Chrome tests the artifact that Pages will deploy.
+
+If Python or Playwright reports `EPERM` while binding to `127.0.0.1`, or Chrome
+exits before the first scenario in a restricted environment, check permissions
+for the local HTTP server and Chrome launch. Use the environment's approval
+mechanism when those operations need permission.
 
 After reselecting a lesson, wait for the requested ID and the enabled Start
 control before measuring the score. The previous score can remain visible
@@ -207,4 +227,4 @@ writes from separate tabs can race because localStorage has no transaction
 across read and write. The legacy Score card record remains separate because
 it has no reliable practice date, track configuration or detailed statistics.
 
-Run the focused browser checks with `npm run test:browser -- --progress-only`.
+See [Checks](#checks) for the focused Practice Progress and Live Mastery Meter suite.

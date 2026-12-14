@@ -1,0 +1,41 @@
+#!/bin/sh
+# Managed by Rhythm Trainer's scripts/install-hooks.sh.
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+if [ -x "$root/.venv/bin/python3" ]; then
+    PATH="$root/.venv/bin:$PATH"
+    export PATH
+fi
+
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/rhythm-trainer-push.XXXXXX")
+trap 'rm -rf "$scratch"' EXIT
+trap 'exit 1' HUP INT TERM
+
+while read -r local_ref local_oid remote_ref remote_oid; do
+    case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+    [ "$local_ref" != "(delete)" ] || continue
+
+    printf 'Checking %s (%s) before push\n' "$remote_ref" "$local_oid"
+    snapshot=$(mktemp -d "$scratch/tree.XXXXXX")
+    git archive --output="$scratch/tree.tar" "$local_oid"
+    tar -xf "$scratch/tree.tar" -C "$snapshot"
+    if [ ! -d "$root/node_modules" ]; then
+        printf '%s\n' 'Run npm ci from the project root before pushing.' >&2
+        exit 1
+    fi
+    ln -s "$root/node_modules" "$snapshot/"
+    (
+        cd "$snapshot"
+        if ! npm ls --depth=0 > /dev/null; then
+            printf '%s\n' 'Run npm ci with the dependency versions required by the commit being pushed.' >&2
+            exit 1
+        fi
+        if [ -f .githooks/pre-push ]; then
+            npm run check:fast </dev/null
+        else
+            npm test </dev/null
+        fi
+    )
+done

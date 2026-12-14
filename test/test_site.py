@@ -9,7 +9,13 @@ import threading
 import unittest
 from pathlib import Path
 
-from scripts.site import CATALOG_PATH, assessment_revision, build_site, catalog_source, create_server
+from scripts.site import (
+    CATALOG_PATH,
+    assessment_revision,
+    build_site,
+    catalog_source,
+    create_server,
+)
 
 
 class SiteTests(unittest.TestCase):
@@ -153,6 +159,14 @@ class SiteTests(unittest.TestCase):
         self.assertRegex(runtime.name, r"^[a-f0-9]{16}$")
         self.assertIn(f'<base href="./runtime/{runtime.name}/">', (output / "index.html").read_text())
         (output / "stale.txt").touch()
+        isolated = self.root / "isolated"
+        self.assertEqual(build_site(self.root, output=isolated), isolated)
+        self.assertEqual((isolated / "index.html").read_bytes(), (output / "index.html").read_bytes())
+        self.assertTrue((output / "stale.txt").exists())
+        with self.assertRaises(FileExistsError):
+            build_site(self.root, output=output)
+        with self.assertRaisesRegex(ValueError, "outside the runtime sources"):
+            build_site(self.root, output=self.root / "assets/site")
         build_site(self.root)
         self.assertFalse((output / "stale.txt").exists())
         (self.root / "assets/link").symlink_to(self.root / "private.txt")
