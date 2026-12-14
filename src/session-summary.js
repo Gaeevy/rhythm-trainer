@@ -3,6 +3,7 @@ import { TimingStatus } from "./assessment.js";
 import { isMidiVelocity } from "./dynamics.js";
 import { BEATS_PER_BAR, TICKS_PER_BAR } from "./music-time.js";
 import { localDate } from "./practice-progress.js";
+import { fullLessonConfiguration } from "./mastery-meter.js";
 
 const SCORING_VERSION = 1;
 
@@ -47,7 +48,7 @@ function addDurationByDate(durations, start, end) {
 }
 
 export function summarizeSession(assessment, {
-    id, entry, lesson, startedAt, endedAt, originAt, elapsedSeconds, completedBars, liveReport, terminationReason,
+    id, entry, lesson, startedAt, endedAt, originAt, elapsedSeconds, completedBars, liveReport, terminationReason, mastery,
 }) {
     if (!assessment.hits.length) return null;
     const barMs = 1000 * BEATS_PER_BAR * assessment.secondsPerBeat;
@@ -98,7 +99,7 @@ export function summarizeSession(assessment, {
         loggedDurationMs: Object.values(durationByDate).reduce((total, duration) => total + duration, 0),
         durationByDate, completedBars, completedLoops: Math.floor(completedBars / barsPerLoop),
         enabledInstruments: [...assessment.tracks.keys()],
-        fullLessonConfiguration: lesson.tracks.every(track => !track.notes.length || assessment.tracks.has(track.instrument)),
+        fullLessonConfiguration: fullLessonConfiguration(lesson, assessment.tracks),
         inputMode: sources.size > 1 ? "mixed" : sources.values().next().value,
         terminationReason, scoringVersion: SCORING_VERSION,
         assessment: {
@@ -115,5 +116,6 @@ export function summarizeSession(assessment, {
             dynamics: liveReport?.dynamics?.score ?? null,
         },
         sessionScores, counts, instruments,
+        ...(mastery && { mastery }),
     };
 }

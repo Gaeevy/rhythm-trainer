@@ -111,10 +111,23 @@ Mastered BPM reaches its target. The **lesson dropdown** marks mastered,
 practiced and unstarted lessons. Folder counts include descendant lessons with
 targets. Lessons without targets still get practice time and Mastered BPM.
 
-Mastered BPM is the highest tempo with a **whole-session score of at least
-85**, **at least 120 seconds of assessed bars**, all lesson tracks with notes
-enabled, and at least one matched note. Lower later scores leave this
-achievement in place. Mastery applies to the assessment revision you played.
+The **Mastery Meter** beside **Score** shows your current BPM, remaining time
+and whether progress is building or falling. Enable every lesson instrument
+that has notes to track mastery. Each assessed bar with a matched hit and a
+live Score of at least **85** adds its duration. A Score below 85 or a bar
+with expected notes and zero matches subtracts three times the bar duration.
+Count-in and empty musical bars leave progress unchanged.
+
+At **120 seconds** the meter shows **Mastered this session** and immediately
+updates Lesson Progress and the lesson dropdown. Playback continues at the
+same BPM. Further practice leaves the achievement in place. The browser
+saves it when the session ends, including on Stop or page exit. Each Start
+begins a fresh attempt, and **Previously mastered** marks tempos already
+achieved on the same lesson revision.
+
+**Mastered BPM** is the highest qualified tempo for that revision. Older
+sessions still qualify with a whole-session score of at least 85, 120 seconds
+of assessed bars, all scoreable tracks enabled and at least one matched note.
 
 The header tracks **25 minutes of logged practice each day**. Click it to
 open **Practice Activity** and see the last 90 days. Hover over a day or

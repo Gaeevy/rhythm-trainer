@@ -171,3 +171,116 @@ export async function practiceProgressFlow(browser, url) {
         console.log("PASS Practice Progress, recording, backup, calendar, keyboard and touch: " + new URL(url).pathname);
     } finally { await context.close(); }
 }
+
+export async function liveMasteryFlow(browser, url) {
+    const context = await browser.newContext({ viewport: { width: 1680, height: 1000 } });
+    await mockMidi(context, { ports: ["kit"] });
+    try {
+        const page = await context.newPage();
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await page.goto(url);
+        await ready(page);
+        await selectLesson(page, first.id);
+        await waitForLesson(page, first.id);
+        await setBpm(page, 120);
+        const meter = page.locator("#live-mastery");
+        const bar = page.locator("#live-mastery-bar");
+        const progress = () => bar.evaluate(node => node.value);
+        const saved = () => page.evaluate(key => localStorage.getItem(key), HISTORY_KEY);
+        assert.deepEqual(await bar.evaluate(node => [getComputedStyle(node).writingMode, getComputedStyle(node).direction]),
+            ["vertical-lr", "rtl"]);
+
+        const startAtCountIn = async () => {
+            await observePlayback(page);
+            await page.locator("#start-stop").click();
+            await page.waitForFunction(() => window.smoke.assessment && document.querySelector("#status").textContent.startsWith("Count-in"));
+            // Step the assessment's output-clock anchor while keeping the
+            // native audio context, transport and animation running.
+            await page.evaluate(() => {
+                const { audio: { context }, assessment } = window.smoke;
+                window.smoke.elapsed = -0.5;
+                context.getOutputTimestamp = () => ({
+                    performanceTime: window.smoke.inputAnchor ?? performance.now(),
+                    contextTime: assessment.origin + window.smoke.elapsed,
+                });
+            });
+        };
+        const complete = async (count, played = [], errorMs = 0) => {
+            await page.evaluate(({ count, played, errorMs }) => {
+                window.smoke.inputAnchor = performance.now();
+                for (const index of played) {
+                    for (let beat = 0; beat < 4; beat += 0.5) {
+                        window.midiTest.sendData("kit", [0x99, 38, 90], window.smoke.stamp(index * 4 + beat, errorMs));
+                    }
+                }
+                window.smoke.inputAnchor = null;
+                window.smoke.elapsed = count * 2 + 0.05;
+            }, { count, played, errorMs });
+            await page.waitForFunction(count => Number(document.querySelector("#analytics").dataset.completedBars) === count, count);
+        };
+        await startAtCountIn();
+        assert.equal(await progress(), 0);
+        assert.equal(await meter.getAttribute("data-state"), "waiting");
+        await complete(16, Array.from({ length: 16 }, (_, index) => index));
+        assert.equal(await progress(), 32);
+        assert.equal(await page.locator("#live-mastery-remaining").textContent(), "1:28 remaining");
+        assert.equal(await meter.getAttribute("data-state"), "building");
+        await complete(17);
+        assert.ok(Number(await page.locator(".analytics-total output").textContent()) >= 85);
+        assert.equal(await progress(), 26);
+        assert.equal(await meter.getAttribute("data-state"), "losing");
+        assert.equal(await page.locator("#mastered-bpm").textContent(), "— / 120 BPM");
+
+        await complete(64, Array.from({ length: 47 }, (_, index) => index + 17));
+        assert.equal(await progress(), 120);
+        assert.equal(await meter.getAttribute("data-state"), "achieved");
+        assert.equal(await page.locator("#live-mastery-status").textContent(), "New record");
+        assert.equal(await page.locator("#mastered-bpm").textContent(), "120 / 120 BPM ✓");
+        assert.equal(await page.locator(`[data-lesson-id="${first.id}"]`).getAttribute("data-mastered"), "true");
+        assert.equal(await page.locator("#lesson-session-count").textContent(), "0 sessions");
+        assert.equal(await saved(), null);
+        await complete(100);
+        assert.ok(Number(await page.locator(".analytics-total output").textContent()) < 85);
+        assert.equal(await progress(), 120);
+        assert.equal(await page.locator("#start-stop").getAttribute("data-running"), "true");
+        if (new URL(url).pathname === "/") {
+            await meter.screenshot({ path: "/tmp/rhythm-live-mastery.png" });
+        }
+        await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
+        const exported = await saved();
+        const [achieved] = parseHistory(exported);
+        assert.equal(achieved.terminationReason, SessionEnd.EXIT);
+        assert.equal(achieved.mastery.achieved, true);
+        assert.equal(achieved.mastery.finalProgressSeconds, 120);
+        assert.ok(achieved.sessionScores.overall < 85);
+        await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
+        assert.equal(await saved(), exported);
+
+        await page.reload();
+        await waitForLesson(page, first.id);
+        assert.equal(await page.locator("#live-mastery-status").textContent(), "Previously mastered");
+        assert.equal(await progress(), 0);
+        await page.locator('#notation-instruments [data-instrument="snare"]').click();
+        assert.equal(await meter.getAttribute("data-state"), "ineligible");
+        assert.equal(await page.locator("#live-mastery-state").textContent(), "Enable all lesson instruments to track mastery.");
+        await page.locator('#notation-instruments [data-instrument="snare"]').click();
+        await page.setViewportSize({ width: 320, height: 780 });
+        assert.equal(await bar.evaluate(node => getComputedStyle(node).writingMode), "horizontal-tb");
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+        await startAtCountIn();
+        await complete(1, [0], 50 * Math.sqrt(-2 * Math.log(0.8495)));
+        assert.equal(await page.locator(".analytics-total output").textContent(), "84.9");
+        assert.equal(await meter.getAttribute("data-state"), "losing");
+        assert.equal(await progress(), 0);
+        assert.equal(await page.locator("#live-mastery-status").textContent(), "Previously mastered");
+        await setBpm(page, 125);
+        assert.equal(await page.locator("#live-mastery-bpm").textContent(), "125 BPM");
+        assert.equal(await page.locator("#live-mastery-status").textContent(), "");
+        const [, repeat] = parseHistory(await saved());
+        assert.equal(repeat.terminationReason, SessionEnd.TEMPO);
+        assert.equal(repeat.mastery.achieved, false);
+        assert.deepEqual(errors, []);
+        console.log("PASS Live Mastery Meter, live target, page-exit persistence, restart and responsive display: " + new URL(url).pathname);
+    } finally { await context.close(); }
+}

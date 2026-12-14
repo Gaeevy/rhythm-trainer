@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Assessment } from "../src/assessment.js";
 import { completedBarCount, scorePractice } from "../src/analytics.js";
-import { TICKS_PER_BEAT } from "../src/music-time.js";
+import { TICKS_PER_BAR, TICKS_PER_BEAT } from "../src/music-time.js";
 import { activityLevel, calendarDate, indexPractice, lessonProgress, localDate,
     MINUTE_MS, offsetDays, PROGRESSION, recentDuration } from "../src/practice-progress.js";
 import { HISTORY_KEY, parseHistory, SessionEnd, SessionHistory } from "../src/session-history.js";
 import { summarizeSession } from "../src/session-summary.js";
 import { validateLesson } from "../src/lesson.js";
+import { MasteryMeter } from "../src/mastery-meter.js";
 
 const lesson = {
     version: 1, title: "Test", bpm: 120, bars: 1, time_signature: [4, 4], targetBpm: 120,
@@ -136,6 +137,97 @@ test("highest qualifying BPM persists across poor runs, and mastery is revision-
     assert.equal(PROGRESSION.dailyPracticeGoalMinutes, 25);
     assert.deepEqual([0, 1, 599999, 600000, 1199999, 1200000, 2399999, 2400000].map(activityLevel),
         [0, 1, 1, 2, 2, 3, 3, 4]);
+});
+
+test("mastery uses the score at each finalized bar and distinguishes rests, misses and incomplete scores", () => {
+    const sparse = {
+        ...lesson, bars: 3,
+        tracks: [{ instrument: "snare", notes: [0, TICKS_PER_BAR] }, { instrument: "kick", notes: [] }],
+    };
+    const assessment = new Assessment(sparse, { origin: 0, disabledInstruments: ["kick"] });
+    const meter = new MasteryMeter(assessment, sparse, entry, start);
+    for (let loop = 0; loop < 8; loop++) {
+        hit(assessment, loop * 6);
+        hit(assessment, loop * 6 + 2);
+    }
+    hit(assessment, 48);
+    hit(assessment, 52.5); // Extra during the notated rest.
+    assessment.advance(54.1);
+    const snapshots = [];
+    scorePractice(assessment, 27, 0, bar => {
+        snapshots.push(bar);
+        meter.recordBar(bar, start);
+    });
+    assert.equal(snapshots[0].score, 100);
+    assert.ok(snapshots[25].score >= 85, "A stale qualifying Score can coexist with a missed bar");
+    assert.equal(snapshots[25].matched, 0);
+    assert.equal(snapshots[26].expected, 0);
+    assert.equal(meter.state, "waiting");
+    assert.equal(meter.result.peakProgressSeconds, 34);
+    assert.equal(meter.result.finalProgressSeconds, 28);
+    assert.equal(meter.result.belowThresholdDurationSeconds, 2);
+    meter.recordBar({ expected: 1, matched: 1, score: null }, start);
+    assert.equal(meter.result.finalProgressSeconds, 28);
+    meter.recordBar({ expected: 1, matched: 1, score: 84.99 }, start);
+    assert.equal(meter.state, "losing");
+    assert.equal(meter.result.finalProgressSeconds, 22);
+    hit(assessment, 50); // Correct a miss after the meter has processed it.
+    scorePractice(assessment, 27, 27, () => assert.fail("Corrections must not replay processed bars"));
+    assert.equal(meter.result.finalProgressSeconds, 22);
+
+    const partial = new Assessment(lesson, { origin: 0, disabledInstruments: ["kick"] });
+    const disabled = new MasteryMeter(partial, lesson, entry, start);
+    disabled.recordBar({ expected: 1, matched: 1, score: 100 }, start);
+    assert.equal(disabled.result.eligible, false);
+    assert.equal(disabled.result.finalProgressSeconds, 0);
+});
+
+test("policy 2 latches at a fractional bar duration and remains authoritative in history", () => {
+    const bpm = 110; // 55 bars round just below 120 seconds in floating point.
+    const requiredBars = 55;
+    const assessment = new Assessment(lesson, { origin: 0, bpm });
+    const meter = new MasteryMeter(assessment, lesson, entry, start - 2000);
+    for (let bar = 0; bar < requiredBars; bar++) {
+        for (const instrument of assessment.tracks.keys()) hit(assessment, assessment.expected(instrument, bar, 0).time, instrument);
+    }
+    const barSeconds = 240 / bpm;
+    assessment.advance((requiredBars - 1) * barSeconds + 0.1);
+    scorePractice(assessment, requiredBars - 1, 0, bar => meter.recordBar(bar, start));
+    assert.equal(meter.result.achieved, false);
+    const legacy = summary(assessment, 121, { id: "legacy" });
+    const attempt = { ...legacy, id: "attempt", mastery: { ...meter.result } };
+    assert.ok(attempt.sessionScores.overall >= 85 && attempt.assessedDurationMs >= 120_000);
+    assert.equal(lessonProgress(indexPractice([attempt]), entry).masteredBpm, null);
+    const timestamp = start + 121_000;
+    scorePractice(assessment, requiredBars, requiredBars - 1, bar => meter.recordBar(bar, timestamp));
+    assert.deepEqual(meter.achievement, { lessonId: entry.id, lessonRevision: entry.lessonRevision, bpm, achievedAt: timestamp });
+    assert.equal(meter.result.finalProgressSeconds, 120);
+    const index = indexPractice([{ ...legacy, bpm: 100 }]);
+    const live = lessonProgress(index, entry, { liveAchievement: meter.achievement, currentBpm: bpm });
+    assert.equal(live.masteredBpm, bpm);
+    assert.equal(live.historicalBpm, 100);
+    assert.equal(live.previouslyMastered, false);
+    assert.equal(live.sessions, 1);
+    const elapsed = Math.ceil(100 * barSeconds) + 1;
+    assessment.advance(elapsed);
+    const completedBars = completedBarCount(assessment, elapsed);
+    scorePractice(assessment, completedBars, requiredBars, bar => meter.recordBar(bar, timestamp + 1));
+    const achieved = summary(assessment, elapsed, { id: "achieved", mastery: meter.result });
+    assert.ok(achieved.sessionScores.overall < 85);
+    assert.equal(achieved.mastery.achievedAt, timestamp);
+    assert.equal(achieved.mastery.finalProgressSeconds, 120);
+    assert.equal(achieved.mastery.peakProgressSeconds, 120);
+    assert.ok(achieved.mastery.belowThresholdDurationSeconds > 0);
+
+    const history = new SessionHistory(storage());
+    history.import(JSON.stringify({ version: 1, sessions: [legacy, attempt, achieved] }));
+    assert.deepEqual(parseHistory(history.export()), [legacy, attempt, achieved]);
+    const saved = indexPractice(history.sessions);
+    assert.equal(lessonProgress(saved, entry, { currentBpm: bpm }).previouslyMastered, true);
+    assert.equal(lessonProgress(saved, { ...entry, lessonRevision: "new" },
+        { liveAchievement: meter.achievement }).masteredBpm, null);
+    const invalid = { ...achieved, mastery: { ...achieved.mastery, finalProgressSeconds: 119 } };
+    assert.throws(() => parseHistory(JSON.stringify({ version: 1, sessions: [invalid] })), /Invalid/);
 });
 
 test("history round-trips, deduplicates and preserves data on conflicts, invalid imports or a failed write", () => {

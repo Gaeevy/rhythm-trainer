@@ -1,6 +1,8 @@
 import { isMidiVelocity, validDynamicsThresholds } from "./dynamics.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { MIN_BPM, MAX_BPM } from "./tempo.js";
+import { BEATS_PER_BAR } from "./music-time.js";
+import { MASTERY_POLICY_VERSION } from "./practice-progress.js";
 
 export const HISTORY_KEY = "rhythm-trainer.history.v1";
 const VERSION = 1;
@@ -53,6 +55,30 @@ function validInstrument(stats) {
         && sum(categories.map(key => velocities[key].count)) <= stats.counts.matched;
 }
 
+function validMastery(session) {
+    const { mastery } = session;
+    if (mastery === undefined) return true;
+    if (!record(mastery) || mastery.policyVersion !== MASTERY_POLICY_VERSION
+        || !score(mastery.threshold) || mastery.threshold === null
+        || ![mastery.requiredSeconds, mastery.decayMultiplier].every(value => Number.isFinite(value) && value > 0)
+        || mastery.eligible !== session.fullLessonConfiguration || typeof mastery.achieved !== "boolean") return false;
+
+    const { finalProgressSeconds, peakProgressSeconds, qualifyingDurationSeconds, belowThresholdDurationSeconds } = mastery;
+    const durations = [finalProgressSeconds, peakProgressSeconds, qualifyingDurationSeconds, belowThresholdDurationSeconds];
+    const barSeconds = BEATS_PER_BAR * 60 / session.bpm;
+    if (!durations.every(value => Number.isFinite(value) && value >= 0)
+        || finalProgressSeconds > peakProgressSeconds || peakProgressSeconds > mastery.requiredSeconds
+        || peakProgressSeconds > qualifyingDurationSeconds + 1e-9
+        || qualifyingDurationSeconds + belowThresholdDurationSeconds > session.completedBars * barSeconds + 1e-9
+        || (!mastery.eligible && durations.some(value => value > 0))
+        || (qualifyingDurationSeconds > 0 && !session.counts.matched)) return false;
+
+    return mastery.achieved
+        ? mastery.eligible && finalProgressSeconds === mastery.requiredSeconds
+            && count(mastery.achievedAt) && mastery.achievedAt >= session.startedAt && mastery.achievedAt <= session.endedAt
+        : mastery.achievedAt === null && peakProgressSeconds < mastery.requiredSeconds;
+}
+
 function validSession(session) {
     if (!record(session) || ![session.id, session.lessonId, session.lessonTitle, session.lessonRevision].every(nonempty)
         || ![session.startedAt, session.endedAt, session.activeDurationMs, session.assessedDurationMs, session.loggedDurationMs,
@@ -76,7 +102,7 @@ function validSession(session) {
         || !record(instruments) || Object.keys(instruments).length !== enabledInstruments.length
         || !record(assessment) || ![assessment.toleranceMs, assessment.matchingWindowMs, assessment.latencyOffsetMs].every(Number.isFinite)
         || assessment.matchingWindowMs <= 0 || assessment.toleranceMs < 0 || assessment.toleranceMs > assessment.matchingWindowMs
-        || !record(assessment.dynamicsByInstrument)) return false;
+        || !record(assessment.dynamicsByInstrument) || !validMastery(session)) return false;
 
     return enabledInstruments.length > 0 && enabledInstruments.every(instrument => Object.hasOwn(INSTRUMENTS, instrument)
         && validInstrument(instruments[instrument]) && validDynamicsThresholds(assessment.dynamicsByInstrument[instrument]))
