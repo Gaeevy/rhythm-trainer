@@ -101,14 +101,15 @@ export class LessonPicker {
         this.menu.append(panel);
     }
 
-    updateProgress(index) {
+    updateProgress(index, liveAchievement) {
         const totals = new Map([...this.folders.keys()].map(group => [group, { mastered: 0, targets: 0 }]));
         for (const { lesson, group, item, progress } of this.items.values()) {
-            const { masteredBpm, targetBpm, mastered, durationMs } = lessonProgress(index, lesson);
-            const state = mastered ? "Mastered" : durationMs ? "In progress" : "Not started";
+            const { masteredBpm, targetBpm, mastered, durationMs } = lessonProgress(index, lesson, { liveAchievement });
+            const practiced = durationMs > 0 || masteredBpm !== null;
+            const state = mastered ? "Mastered" : practiced ? "In progress" : "Not started";
             const bpm = targetBpm === null ? (masteredBpm === null ? "" : `${masteredBpm} BPM`)
                 : `${masteredBpm ?? "—"}/${targetBpm}`;
-            progress.textContent = `${mastered ? "✓" : durationMs ? "◌" : "○"} ${bpm}`.trimEnd();
+            progress.textContent = `${mastered ? "✓" : practiced ? "◌" : "○"} ${bpm}`.trimEnd();
             progress.hidden = false;
             item.dataset.mastered = String(mastered);
             item.setAttribute("aria-description", bpm ? `${state} · ${bpm}` : state);

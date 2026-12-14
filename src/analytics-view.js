@@ -1,11 +1,19 @@
 import { barClosingDelay, completedBarCount, resultBar, scorePractice, TREND_BARS } from "./analytics.js";
 import { INSTRUMENTS } from "./instruments.js";
+import { PROGRESSION } from "./practice-progress.js";
 
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 
-function showScore(row, metric) {
+function showScore(row, metric, threshold = Infinity) {
     const score = row.querySelector("output"), trend = row.querySelector(".analytics-trend");
-    text(score, metric?.score == null ? "—" : String(Math.round(metric.score)));
+    const value = metric?.score;
+    let display = "—";
+    if (value != null) {
+        const rounded = Math.round(value);
+        display = value < threshold && rounded >= threshold
+            ? (Math.floor(value * 10) / 10).toFixed(1) : String(rounded);
+    }
+    text(score, display);
     const symbols = { up: "↑", down: "↓", steady: "~" };
     text(trend, symbols[metric?.trend] ?? "");
     const label = metric?.change == null ? "Building trend"
@@ -19,8 +27,9 @@ function showScore(row, metric) {
 
 /** Display-only snapshot, gated on completed bars and canonical result changes. */
 export class AnalyticsView {
-    constructor(host) {
+    constructor(host, onBar) {
         this.host = host;
+        this.onBar = onBar;
         this.rows = new Map();
         this.assessment = null;
         this.savedSession = null;
@@ -79,12 +88,14 @@ export class AnalyticsView {
         }
         const completedBars = assessment ? completedBarCount(assessment, elapsedSeconds, this.closingDelay) : 0;
         if (completedBars === this.completedBars && !this.dirty) return;
+        const previousBars = this.completedBars ?? 0;
         this.completedBars = completedBars;
         this.dirty = false;
-        const report = assessment && completedBars > 0 ? scorePractice(assessment, completedBars) : null;
+        const report = assessment && completedBars > 0
+            ? scorePractice(assessment, completedBars, previousBars, this.onBar) : null;
         this.report = report;
         const overall = savedSession ? { score: savedSession.score } : report?.overall;
-        showScore(this.host.querySelector(".analytics-total"), overall);
+        showScore(this.host.querySelector(".analytics-total"), overall, PROGRESSION.masteryScoreThreshold);
         const consistency = this.host.querySelector(".analytics-consistency");
         const consistencyMetric = savedSession?.consistency != null ? { score: savedSession.consistency } : report?.consistency;
         const dynamicsMetric = savedSession?.dynamics != null ? { score: savedSession.dynamics } : report?.dynamics;

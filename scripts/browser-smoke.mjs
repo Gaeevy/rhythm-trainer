@@ -8,7 +8,7 @@ import { notationFeedbackFlow, noteheadMotionFlow, missedNoteFlow, severityMotio
 import { toolbarFlow } from "./browser/toolbar.mjs";
 import { analyticsFlow, dynamicsFlow, lastSessionFlow } from "./browser/analytics.mjs";
 
-import { practiceProgressFlow } from "./browser/progress.mjs";
+import { liveMasteryFlow, practiceProgressFlow } from "./browser/progress.mjs";
 
 let browser;
 try {
@@ -19,6 +19,7 @@ try {
         try {
             if (process.argv.includes("--progress-only")) {
                 await practiceProgressFlow(browser, server.url);
+                await liveMasteryFlow(browser, server.url);
                 continue;
             }
             if (process.argv.includes("--polish-only")) {
@@ -80,6 +81,7 @@ try {
             await lastSessionFlow(browser, server.url);
             await sheetLayoutFlow(browser, server.url);
             await practiceProgressFlow(browser, server.url);
+            await liveMasteryFlow(browser, server.url);
         } finally { await server.close(); }
     }
     console.log("Browser checks passed. Real-kit timing and audible sound quality still need manual checks.");

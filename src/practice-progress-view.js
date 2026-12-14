@@ -94,7 +94,7 @@ export class PracticeProgressView {
 
     update(message = "", warning = false) {
         this.index = indexPractice(this.history.sessions);
-        this.lessonPicker.updateProgress(this.index);
+        this.lessonPicker.updateProgress(this.index, this.currentLesson().masteryMeter?.achievement);
         this.renderLesson();
         this.renderDailyGoal();
         if (this.popover.matches(":popover-open")) this.renderActivity();
@@ -107,11 +107,13 @@ export class PracticeProgressView {
     }
 
     renderLesson() {
-        const { entry, lastSession, showingSaved } = this.currentLesson();
+        const { entry, lastSession, showingSaved, masteryMeter } = this.currentLesson();
+        this.renderMastery();
         const section = element("lesson-progress");
         section.hidden = !entry;
         if (!entry) return;
-        const { masteredBpm, targetBpm, mastered, durationMs, sessions, latest } = lessonProgress(this.index, entry);
+        const { masteredBpm, targetBpm, mastered, durationMs, sessions, latest } =
+            lessonProgress(this.index, entry, { liveAchievement: masteryMeter?.achievement });
         section.dataset.mastered = String(mastered);
         element("mastered-label").textContent = targetBpm === null ? "Mastered BPM" : "Mastered / Target BPM";
         element("mastered-bpm").textContent = targetBpm === null ? (masteredBpm === null ? "—" : `${masteredBpm} BPM`)
@@ -128,6 +130,48 @@ export class PracticeProgressView {
         const alreadyShown = showingSaved && lastSession && score === lastSession.score && bpm === lastSession.bpm;
         element("history-last").hidden = bpm == null || alreadyShown;
         element("history-last-score").textContent = bpm == null ? "" : `${score == null ? "—" : `${score}/100`} · ${bpm} BPM`;
+    }
+
+    announceMastery() {
+        const { entry, masteryMeter } = this.currentLesson();
+        const { achievement } = masteryMeter;
+        const { historicalBpm } = lessonProgress(this.index, entry);
+        this.newRecord = achievement.bpm > (historicalBpm ?? 0) ? achievement : null;
+        this.lessonPicker.updateProgress(this.index, achievement);
+        this.renderLesson();
+    }
+
+    renderMastery() {
+        const { entry, currentBpm, masteryMeter, masteryEligible } = this.currentLesson();
+        const meter = element("live-mastery");
+        meter.hidden = !entry;
+        if (!entry) return;
+
+        const required = masteryMeter?.result.requiredSeconds ?? PROGRESSION.minimumMasteryDurationSeconds;
+        const progress = masteryMeter?.result.finalProgressSeconds ?? 0;
+        const remaining = Math.ceil(required - progress - 1e-9);
+        const state = masteryEligible ? masteryMeter?.state ?? "waiting" : "ineligible";
+        const { previouslyMastered } = lessonProgress(this.index, entry, { currentBpm });
+        const decay = masteryMeter?.result.decayMultiplier ?? PROGRESSION.masteryDecayMultiplier;
+        const labels = {
+            waiting: masteryMeter ? "Waiting for score" : "Start to track mastery",
+            building: "+1× Building",
+            losing: `−${decay}× Losing progress`,
+            achieved: "Mastered this session",
+            ineligible: "Enable all lesson instruments to track mastery.",
+        };
+        meter.dataset.state = state;
+        element("live-mastery-bpm").textContent = `${currentBpm} BPM`;
+        const bar = element("live-mastery-bar");
+        bar.max = required;
+        bar.value = progress;
+        element("live-mastery-remaining").textContent =
+            `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")} remaining`;
+        element("live-mastery-state").textContent = labels[state];
+        const status = element("live-mastery-status");
+        const message = state === "achieved" && this.newRecord === masteryMeter.achievement ? "New record"
+            : state !== "achieved" && previouslyMastered ? "Previously mastered" : "";
+        if (status.textContent !== message) status.textContent = message;
     }
 
     renderDailyGoal() {

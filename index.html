@@ -103,6 +103,14 @@
       <p id="position" class="visually-hidden">Bar 1 / 1 · Beat 1 · Loop 1</p>
       </div>
       <aside class="practice-analytics" aria-label="Practice analytics">
+      <div class="practice-scores">
+      <section id="live-mastery" class="live-mastery" aria-labelledby="live-mastery-title" hidden>
+        <h2 id="live-mastery-title">Mastery <span id="live-mastery-bpm"></span></h2>
+        <progress id="live-mastery-bar" value="0" aria-labelledby="live-mastery-title" aria-describedby="live-mastery-remaining live-mastery-state"></progress>
+        <span id="live-mastery-remaining" class="live-mastery-remaining"></span>
+        <span id="live-mastery-state" class="live-mastery-state"></span>
+        <span id="live-mastery-status" class="live-mastery-status" role="status"></span>
+      </section>
       <section id="analytics" class="analytics" aria-label="Practice scores">
         <div class="analytics-headline">
           <div class="analytics-total"><span>Score</span><output aria-label="Overall score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
@@ -112,6 +120,7 @@
         <div class="analytics-pad analytics-dynamics" hidden><span title="Share of matched MIDI hits within the requested velocity range.">Dynamics</span><output aria-label="Dynamics score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
         <div class="analytics-pads" aria-label="Scores by pad"></div>
       </section>
+      </div>
       <section id="lesson-progress" class="lesson-progress" aria-labelledby="lesson-progress-title" hidden>
         <h2 id="lesson-progress-title">Lesson Progress</h2>
         <div class="lesson-progress-metrics">

@@ -2,8 +2,10 @@ export const PROGRESSION = Object.freeze({
     dailyPracticeGoalMinutes: 25,
     masteryScoreThreshold: 85,
     minimumMasteryDurationSeconds: 120,
+    masteryDecayMultiplier: 3,
 });
 
+export const MASTERY_POLICY_VERSION = 2;
 export const MINUTE_MS = 60_000;
 
 export function localDate(timestamp) {
@@ -45,11 +47,14 @@ export function indexPractice(sessions) {
             lesson.durationMs += loggedDurationMs;
             allTimeMs += loggedDurationMs;
         }
-        if (session.sessionScores.overall >= PROGRESSION.masteryScoreThreshold
+        const achieved = session.mastery === undefined
+            ? session.sessionScores.overall >= PROGRESSION.masteryScoreThreshold
             && session.assessedDurationMs >= PROGRESSION.minimumMasteryDurationSeconds * 1000
-            && session.fullLessonConfiguration && session.counts.matched > 0) {
-            const previousBpm = lesson.masteredByRevision.get(lessonRevision) ?? 0;
-            lesson.masteredByRevision.set(lessonRevision, Math.max(previousBpm, session.bpm));
+            && session.fullLessonConfiguration && session.counts.matched > 0
+            : session.mastery.policyVersion === MASTERY_POLICY_VERSION && session.mastery.achieved;
+        if (achieved) {
+            if (!lesson.masteredByRevision.has(lessonRevision)) lesson.masteredByRevision.set(lessonRevision, new Set());
+            lesson.masteredByRevision.get(lessonRevision).add(session.bpm);
         }
         for (const [date, durationMs] of Object.entries(durationByDate)) {
             if (!days.has(date)) days.set(date, { durationMs: 0, sessions: 0, lessons: new Map() });
@@ -67,13 +72,17 @@ export function indexPractice(sessions) {
     return { lessons, days, allTimeMs };
 }
 
-export function lessonProgress(index, entry) {
+export function lessonProgress(index, entry, { liveAchievement, currentBpm } = {}) {
     const totals = index.lessons.get(entry.id);
-    const masteredBpm = totals?.masteredByRevision.get(entry.lessonRevision) ?? null;
+    const tempos = totals?.masteredByRevision.get(entry.lessonRevision);
+    const historicalBpm = tempos ? Math.max(...tempos) : null;
+    const liveBpm = liveAchievement?.lessonId === entry.id && liveAchievement.lessonRevision === entry.lessonRevision
+        ? liveAchievement.bpm : null;
+    const masteredBpm = Math.max(historicalBpm ?? 0, liveBpm ?? 0) || null;
     const targetBpm = entry.targetBpm ?? null;
     const mastered = targetBpm !== null && masteredBpm !== null && masteredBpm >= targetBpm;
     return {
-        masteredBpm, targetBpm, mastered,
+        masteredBpm, targetBpm, mastered, historicalBpm, previouslyMastered: tempos?.has(currentBpm) ?? false,
         durationMs: totals?.durationMs ?? 0,
         sessions: totals?.sessions ?? 0,
         latest: totals?.latest ?? null,

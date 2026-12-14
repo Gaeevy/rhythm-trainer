@@ -104,7 +104,8 @@ function projectBars(assessment, completedBars) {
     }
     const hasConsistency = [...groups.values()].some(members => members.length > 1);
     const bars = Array.from({ length: completedBars }, (_, absoluteBar) => ({
-        absoluteBar, pads: Object.fromEntries(instruments.map(instrument => [instrument, emptySample()])),
+        absoluteBar, expected: 0, matched: 0,
+        pads: Object.fromEntries(instruments.map(instrument => [instrument, emptySample()])),
         consistency: emptySample(), dynamics: emptySample(),
     }));
     for (const bar of bars) {
@@ -119,7 +120,11 @@ function projectBars(assessment, completedBars) {
                 const error = result.status === TimingStatus.MISSED ? null : result.errorMs;
                 const sample = bar.pads[instrument];
                 sample.opportunities++;
-                if (error !== null) sample.quality += gaussianQuality(error, TIMING_WIDTH_MS);
+                bar.expected++;
+                if (error !== null) {
+                    bar.matched++;
+                    sample.quality += gaussianQuality(error, TIMING_WIDTH_MS);
+                }
                 if (result.dynamicsStatus) {
                     bar.dynamics.opportunities++;
                     if (result.dynamicsStatus === "on_target") bar.dynamics.quality++;
@@ -156,9 +161,16 @@ export function scoreWholeSession(assessment, completedBars) {
 }
 
 /** Rebuilding the projection incorporates delayed miss corrections. */
-export function scorePractice(assessment, completedBars) {
+export function scorePractice(assessment, completedBars, previousBars = completedBars, onBar) {
     const { bars, instruments, hasConsistency } = projectBars(assessment, completedBars);
     const current = summarize(bars, instruments, hasConsistency);
+    if (onBar) {
+        for (let index = previousBars; index < completedBars; index++) {
+            const { expected, matched } = bars[index];
+            const snapshot = index + 1 === completedBars ? current : summarize(bars.slice(0, index + 1), instruments, hasConsistency);
+            onBar({ expected, matched, score: snapshot.overall });
+        }
+    }
     const reference = summarize(bars.slice(0, Math.max(0, completedBars - TREND_BARS)), instruments, hasConsistency);
     return {
         timing: current.timing,

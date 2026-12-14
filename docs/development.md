@@ -130,6 +130,13 @@ bars. Unfinished-bar input waits for completion. Projection work scales with
 session length at refresh points. [Tests](../test/analytics.test.js) cover these
 boundaries and weighted examples.
 
+[MasteryMeter](../src/mastery-meter.js) consumes each newly completed bar in
+order. Scoring uses the same recency-weighted prefix that would have been
+visible when that bar closed. Late corrections can update the displayed Score.
+The meter uses the first assessment of each bar. It counts whole bars at the
+session BPM and converts to seconds on demand. See the [practice guide](practice.md#practice-progress)
+for qualification and the visible states.
+
 ## Packaging and release
 
 `npm run build` validates lessons and recreates `_site/` with runtime assets and
@@ -170,8 +177,12 @@ identity and revision, timestamps and local practice date, BPM, active,
 assessed and logged durations, date splits, completed bars and loops, track
 configuration, input mode, stop reason, scoring version and effective
 assessment settings. Performance fields are `liveScores`, `sessionScores`,
-`counts` and `instruments`. The catalog revision hashes loop length, meter,
-instruments, note ticks and effective dynamics. Titles, folder paths,
+`counts` and `instruments`. New records also store `mastery` with its policy
+version, eligibility, achievement timestamp, final and peak progress, and
+qualifying and losing bar durations. The losing duration includes bars with
+expected notes and zero matches. The history envelope stays at version 1 and
+accepts older records without `mastery`. The catalog revision hashes loop
+length, meter, instruments, note ticks and effective dynamics. Titles, folder paths,
 sticking, default BPM and Target BPM are independent of that revision.
 
 **Active duration** is elapsed audio time from the first practice bar to
@@ -187,6 +198,7 @@ zones later leaves the recorded practice dates intact. Sessions count once
 on each date with a nonzero contribution. Lesson totals and calendar totals
 use the same logged duration.
 
+The live achievement contributes to lesson progression before finalization.
 The app finalizes before changing assessment configuration and writes
 history once per session. A pending session remains in memory after a write
 failure and is included in exports. History imports validate before writing.

@@ -23,6 +23,7 @@ import { validDynamicsThresholds } from "./dynamics.js";
 import { HISTORY_KEY, SessionEnd, SessionHistory } from "./session-history.js";
 import { summarizeSession } from "./session-summary.js";
 import { PracticeProgressView } from "./practice-progress-view.js";
+import { fullLessonConfiguration, MasteryMeter } from "./mastery-meter.js";
 
 const element = id => document.getElementById(id);
 const lessonSelect = element("lesson");
@@ -55,9 +56,11 @@ let activeLessonId = null;
 let sessionElapsedSeconds = 0;
 let lastSession = null;
 let sessionIdentity = null;
+let masteryMeter = null;
+let masteryEligible = false;
 let summaryValues = [];
 const timingStates = Object.values(TimingStatus);
-const analyticsView = new AnalyticsView(element("analytics"));
+const analyticsView = new AnalyticsView(element("analytics"), bar => masteryMeter?.recordBar(bar, Date.now()));
 
 function setText(id, value) {
     const node = element(id);
@@ -93,6 +96,7 @@ const lessonPicker = new LessonPicker(lessonSelect, element("lesson-menu"), less
 const history = new SessionHistory(browserStorage);
 const progressView = new PracticeProgressView(history, lessonPicker, () => ({
     entry: bundledLesson(activeLessonId), lastSession, showingSaved: !assessment,
+    masteryMeter, masteryEligible, currentBpm,
 }));
 window.addEventListener("storage", event => {
     if (event.storageArea !== browserStorage || (event.key !== HISTORY_KEY && event.key !== null)) return;
@@ -156,6 +160,7 @@ function setTempo(value) {
     bpmInput.setAttribute("aria-valuetext", `${currentBpm} BPM`);
     element("bpm-level").textContent = currentBpm;
     updateTempoReset();
+    progressView.renderMastery();
 }
 
 function updateTempoReset() {
@@ -167,7 +172,11 @@ function updateTempoReset() {
 }
 
 function updateSummary() {
+    const previousBars = analyticsView.completedBars;
+    const previousAchievement = masteryMeter?.achievement;
     analyticsView.update(assessment, sessionElapsedSeconds, lastSession);
+    if (masteryMeter?.achievement && !previousAchievement) progressView.announceMastery();
+    else if (masteryMeter && analyticsView.completedBars !== previousBars) progressView.renderMastery();
     const loops = assessment ? Math.floor(sessionElapsedSeconds / assessment.loopSeconds) : 0;
     const meanError = assessment?.meanAbsoluteErrorMs;
     const counts = timingStates.map(state => assessment?.counts[state] ?? 0);
@@ -183,7 +192,8 @@ function updateSummary() {
 function updateAssessment() {
     if (assessment && playback?.running && assessment.origin === playback.origin) {
         const now = audioTimeForEvent(audio.context, performance.now());
-        sessionElapsedSeconds = Math.max(0, now - assessment.origin);
+        // A new output-clock anchor can briefly move back across a completed bar.
+        sessionElapsedSeconds = Math.max(sessionElapsedSeconds, now - assessment.origin);
         for (const result of assessment.advance(now)) showFeedback(result);
     }
     updateSummary();
@@ -212,9 +222,11 @@ function updateAccompaniment() {
 
 function updateAnalyticsInstruments() {
     const tracks = lesson.tracks.filter(track => !preferences.disabledInstruments.includes(track.instrument));
+    const instruments = tracks.map(track => track.instrument);
+    masteryEligible = fullLessonConfiguration(lesson, new Set(instruments));
     const hasDynamics = tracks.some(({ notes, dynamics }) => notes.length
         && (dynamics?.unmarked || dynamics?.accents?.length || dynamics?.ghosts?.length));
-    analyticsView.setInstruments(tracks.map(track => track.instrument), { hasDynamics });
+    analyticsView.setInstruments(instruments, { hasDynamics });
     const quietTracks = tracks.filter(track => track.notes.length && track.dynamics?.unmarked === "ghost")
         .map(track => INSTRUMENTS[track.instrument].label);
     const hint = element("notation-dynamics-hint");
@@ -277,6 +289,8 @@ function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
     sessionIdentity = null;
     updateAssessment();
     playback?.stop();
+    const mastery = masteryMeter?.result;
+    masteryMeter = null;
     const report = analyticsView.report;
     if (identity && report?.overall.score != null && assessment.hits.some(hit =>
         hit.expected && resultBar(assessment, hit) < analyticsView.completedBars)) {
@@ -292,12 +306,14 @@ function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
     if (identity) {
         const session = summarizeSession(assessment, {
             ...identity, entry: bundledLesson(activeLessonId), lesson,
-            endedAt: Math.max(identity.startedAt, Date.now()), elapsedSeconds: sessionElapsedSeconds,
-            completedBars: analyticsView.completedBars, liveReport: report, terminationReason,
+            endedAt: Math.max(identity.startedAt, mastery?.achievedAt ?? 0, Date.now()), elapsedSeconds: sessionElapsedSeconds,
+            completedBars: analyticsView.completedBars, liveReport: report, terminationReason, mastery,
         });
         if (session) {
             history.save(session);
             progressView.update();
+        } else {
+            progressView.renderMastery();
         }
     }
     if (animation !== null) cancelAnimationFrame(animation);
@@ -431,6 +447,7 @@ startButton.addEventListener("click", async () => {
             startedAt,
             originAt: startedAt + Math.round((assessment.origin - now) * 1000),
         };
+        masteryMeter = new MasteryMeter(assessment, lesson, bundledLesson(activeLessonId), startedAt);
         sessionElapsedSeconds = 0;
         progressView.renderLesson();
         element("notation-panel").focus({ preventScroll: true });
