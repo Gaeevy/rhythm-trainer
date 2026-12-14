@@ -3,6 +3,7 @@
   "title": "02.07 · Offbeat Accents II",
   "bpm": 60,
   "targetBpm": 95,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

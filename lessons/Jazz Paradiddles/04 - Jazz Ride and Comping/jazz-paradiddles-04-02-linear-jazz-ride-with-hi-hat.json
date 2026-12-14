@@ -3,6 +3,7 @@
   "title": "04.02 · Linear Jazz Ride + Hi-hat",
   "bpm": 65,
   "targetBpm": 110,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

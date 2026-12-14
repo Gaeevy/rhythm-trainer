@@ -3,6 +3,7 @@
   "title": "05.03 · Accent Displacement I",
   "bpm": 55,
   "targetBpm": 90,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

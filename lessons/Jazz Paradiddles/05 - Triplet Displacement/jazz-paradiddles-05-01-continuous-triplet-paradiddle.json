@@ -3,6 +3,7 @@
   "title": "05.01 · Continuous Triplet Paradiddle",
   "bpm": 60,
   "targetBpm": 110,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

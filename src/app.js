@@ -226,7 +226,8 @@ function updateAnalyticsInstruments() {
     masteryEligible = fullLessonConfiguration(lesson, new Set(instruments));
     const hasDynamics = tracks.some(({ notes, dynamics }) => notes.length
         && (dynamics?.unmarked || dynamics?.accents?.length || dynamics?.ghosts?.length));
-    analyticsView.setInstruments(instruments, { hasDynamics });
+    const stabilityTracks = (lesson.stabilityTracks ?? []).filter(instrument => instruments.includes(instrument));
+    analyticsView.setInstruments(instruments, { hasDynamics, stabilityTracks });
     const quietTracks = tracks.filter(track => track.notes.length && track.dynamics?.unmarked === "ghost")
         .map(track => INSTRUMENTS[track.instrument].label);
     const hint = element("notation-dynamics-hint");
@@ -298,6 +299,9 @@ function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
             score: Math.round(report.overall.score),
             consistency: report.consistency?.score == null ? null : Math.round(report.consistency.score),
             dynamics: report.dynamics?.score == null ? null : Math.round(report.dynamics.score),
+            stability: report.stability?.score == null ? null : Math.round(report.stability.score),
+            stabilityPads: Object.fromEntries(report.pads.filter(pad => pad.stability !== null).map(pad =>
+                [pad.instrument, Math.round(pad.stability)])),
             durationSeconds: Math.floor(sessionElapsedSeconds),
             bpm: assessment.bpm,
         };

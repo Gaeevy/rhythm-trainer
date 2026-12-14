@@ -3,6 +3,7 @@
   "title": "03.08 · Moving Triplet Accents",
   "bpm": 50,
   "targetBpm": 80,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

@@ -380,3 +380,76 @@ export async function lastSessionFlow(browser, url) {
         console.log("PASS last session per lesson, live timer, reload, failed Start, empty restart and replacement: " + new URL(url).pathname);
     } finally { await context.close(); }
 }
+
+export async function stabilityFlow(browser, url) {
+    const context = await browser.newContext({ viewport: { width: 1680, height: 1000 } });
+    await mockMidi(context, { ports: ["kit"] });
+    try {
+        const page = await context.newPage();
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await page.goto(url);
+        await ready(page);
+        const lesson = "jazz-paradiddles-02-13-four-limb-swing-paradiddle";
+        await selectLesson(page, lesson);
+        await waitForLesson(page, lesson);
+        await setBpm(page, 300);
+        await page.locator("#practice-panel > summary").click();
+        await page.locator("#count-in").uncheck();
+        await page.locator("#practice-panel > summary").click();
+        const panel = page.locator("#analytics");
+        const stability = panel.locator(".analytics-stability output");
+        const pad = instrument => panel.locator(`[data-instrument="${instrument}"] .analytics-pad-stability`);
+        assert.equal(await stability.textContent(), "—");
+        assert.match(await panel.locator(".analytics-stability > span").first().getAttribute("title"), /Waiting for comparable MIDI strokes/);
+        await observePlayback(page);
+        await page.locator("#start-stop").click();
+        await playing(page);
+        await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
+        await page.evaluate(() => {
+            for (let loop = 0; loop < 3; loop++) {
+                for (const [index, tick] of [0, 64, 96, 160, 192, 256, 288, 352].entries()) {
+                    if (loop || index < 4) window.midiTest.sendData("kit", [0x99, 38, index % 2 ? 80 : 65], window.smoke.stamp(loop * 4 + tick / 96));
+                }
+                for (let beat = 0; beat < 4; beat++) {
+                    window.midiTest.sendData("kit", [0x99, 36, 32], window.smoke.stamp(loop * 4 + beat));
+                }
+                for (const beat of [1, 3]) {
+                    window.midiTest.sendData("kit", [0x99, 44, 80], window.smoke.stamp(loop * 4 + beat));
+                }
+            }
+        });
+        await page.waitForFunction(() => document.querySelector("#analytics").dataset.completedBars === "1");
+        assert.equal(await stability.textContent(), "—");
+        await page.waitForFunction(() => document.querySelector(".analytics-stability output").textContent === "77");
+        assert.equal(await pad("snare").textContent(), "61");
+        assert.equal(await pad("kick").textContent(), "—", "Seven kick pairs are insufficient for a per-instrument score");
+        assert.equal(await pad("hi_hat_pedal").textContent(), "—");
+        await page.waitForFunction(() => document.querySelector('[data-instrument="kick"] .analytics-pad-stability').textContent === "100");
+        assert.equal(await stability.textContent(), "75");
+        await page.locator("#start-stop").click();
+        await stopped(page);
+        const history = await page.evaluate(() => JSON.parse(localStorage.getItem("rhythm-trainer.history.v1")).sessions.at(-1));
+        assert.equal(history.stability.pairCount, 29);
+        assert.equal(history.stability.pads.kick.pairCount, 11);
+        assert.equal(history.scoringVersion, 2);
+        if (new URL(url).pathname === "/") {
+            await page.locator(".practice-body").screenshot({ path: "/tmp/rhythm-stability-desktop.png" });
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+        if (new URL(url).pathname === "/") {
+            await panel.screenshot({ path: "/tmp/rhythm-stability-mobile.png" });
+        }
+        await page.reload();
+        await waitForLesson(page, lesson);
+        assert.equal(await stability.textContent(), "75");
+        assert.equal(await pad("snare").textContent(), "61");
+        assert.equal(await pad("kick").textContent(), "100");
+        await selectLesson(page, "jazz-paradiddle-01");
+        await waitForLesson(page, "jazz-paradiddle-01");
+        assert.equal(await stability.isVisible(), false);
+        assert.deepEqual(errors, []);
+        console.log("PASS Stability warm-up, per-instrument scores, history and mobile layout: " + new URL(url).pathname);
+    } finally { await context.close(); }
+}

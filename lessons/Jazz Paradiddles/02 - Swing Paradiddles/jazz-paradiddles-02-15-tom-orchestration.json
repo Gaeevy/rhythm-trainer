@@ -3,6 +3,7 @@
   "title": "02.15 · Tom Orchestration",
   "bpm": 65,
   "targetBpm": 90,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

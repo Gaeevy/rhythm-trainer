@@ -3,6 +3,7 @@
   "title": "05.12 · Melodic Tom Accents",
   "bpm": 55,
   "targetBpm": 75,
+  "stabilityTracks": ["snare", "tom_1", "tom_3"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

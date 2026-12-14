@@ -3,6 +3,7 @@
   "title": "05.11 · Displaced Phrase Entry",
   "bpm": 55,
   "targetBpm": 85,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {

@@ -11,7 +11,7 @@ import { midiFlow } from "./browser/midi.mjs";
 import { notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationCoverageFlow, sheetLayoutFlow } from "./browser/notation.mjs";
 import { notationFeedbackFlow, noteheadMotionFlow, missedNoteFlow, severityMotionFlow, renderUpdatesFlow } from "./browser/notation-feedback.mjs";
 import { toolbarFlow } from "./browser/toolbar.mjs";
-import { analyticsFlow, dynamicsFlow, lastSessionFlow } from "./browser/analytics.mjs";
+import { analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow } from "./browser/analytics.mjs";
 import { liveMasteryFlow, practiceProgressFlow } from "./browser/progress.mjs";
 
 const mounts = ["/", "/rhythm-trainer/"];
@@ -19,12 +19,13 @@ const fullSuite = [
     catalogFlow, lessonMenuFlow, practiceFlow, backingFlow, trackFlow, failureRecovery, midiFlow,
     notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationFeedbackFlow, noteheadMotionFlow,
     missedNoteFlow, severityMotionFlow, notationCoverageFlow, cacheFlow, renderUpdatesFlow, toolbarFlow,
-    analyticsFlow, dynamicsFlow, lastSessionFlow, sheetLayoutFlow, practiceProgressFlow, liveMasteryFlow,
+    analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, sheetLayoutFlow, practiceProgressFlow, liveMasteryFlow,
 ];
 const focusedSuites = {
     "progress-only": [practiceProgressFlow, liveMasteryFlow],
     "polish-only": [analyticsFlow, severityMotionFlow],
-    "analytics-only": [analyticsFlow, dynamicsFlow, lastSessionFlow],
+    "stability-only": [stabilityFlow],
+    "analytics-only": [analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow],
     "cleanup-only": [failureRecovery, notationLifecycleFlow, toolbarFlow],
     "notehead-motion-only": [noteheadMotionFlow, missedNoteFlow],
     "notation-feedback-only": [notationFeedbackFlow],

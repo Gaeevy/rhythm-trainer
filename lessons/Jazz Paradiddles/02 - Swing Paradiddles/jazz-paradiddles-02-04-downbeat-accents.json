@@ -3,6 +3,7 @@
   "title": "02.04 · Downbeat Accents",
   "bpm": 70,
   "targetBpm": 105,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

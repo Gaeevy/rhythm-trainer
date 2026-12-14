@@ -3,6 +3,7 @@
   "title": "03.16 · Four-limb Shifted Paradiddle-diddle",
   "bpm": 55,
   "targetBpm": 80,
+  "stabilityTracks": ["snare", "kick"],
   "time_signature": [4, 4],
   "bars": 3,
   "notation": {

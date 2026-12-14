@@ -40,6 +40,7 @@ run after branch switches. Integrate an existing custom hook before installing.
 | Code or lessons | `npm test` generates the catalog and runs Node unit and integration tests. To rerun one file after generating the catalog, use `node --test test/practice-progress.test.js`. |
 | Fast verification before a push | `npm run check:fast` runs the linters and Node tests. |
 | Python tooling, catalog or packaging | `npm run test:tools` runs Python tests, including a real HTTP server on `127.0.0.1`. |
+| Dynamic Stability UI | `npm run test:browser -- --stability-only` checks the Score card, storage and narrow layout. |
 | Practice Progress or Live Mastery Meter UI | `npm run test:browser -- --progress-only` runs the focused suite. Other browser suites are listed by `npm run test:browser -- --list`. |
 | Browser regression or release | `npm run test:browser` runs the full suite on both mounts. Allow about seven minutes. |
 | Docs only | Check links and examples. |
@@ -141,6 +142,23 @@ score is 80% of the existing timing/consistency blend plus 20% dynamics.
 Trends compare against the history excluding the last eight bars, require 16
 completed bars and use a ±3-point threshold.
 
+[Dynamic Stability](../src/stability.js) uses the matched MIDI velocity
+of consecutive expected notes per instrument and prescribed dynamic.
+For velocity difference `d`, pair quality is `exp(-0.5 * (d / 15)**2)`.
+Each eligible pair belongs to the bar of its second note, including across
+loops. A miss or unavailable velocity breaks the chain. Start creates a new
+Assessment, and assessment configuration changes end the current session.
+The Stability projection caches finalized bar sums and pair counts and
+extends weighted prefixes as bars close. A delayed correction can affect
+the pair ending at the corrected note and the pair ending at its next
+comparable note. The projection updates the affected bars and their prefixes.
+
+Live Stability uses the same eight-bar half-life, applied to quality sums
+and pair counts. Session Stability weights each pair equally. Both require
+eight actual pairs for the requested score, either pooled or per instrument.
+Available Stability gives `0.90 * priorOverall + 0.10 * stability`. The
+weight, width and minimum are experimental defaults in `DEFAULT_STABILITY`.
+
 `completedBarCount()` uses elapsed audio time, latency offset and a cached
 `barClosingDelay()` for late windows crossing bar ends, with an inclusive late
 boundary. Advance assessment before computing scores. `resultBar()` assigns
@@ -189,7 +207,10 @@ pad quality before the consistency and dynamics blends. Unavailable scores
 are `null`. Per-instrument timing errors include the signed sum, absolute
 sum, squared sum and match count. Matched MIDI hits contribute velocity
 counts, sums, squared sums and extrema by their expected dynamic. Keyboard
-hits and extras have no velocity category.
+hits and extras have no velocity category. Scoring version 2 adds live and
+whole-session Stability scores and effective configuration, pair counts
+and quality sums. The aggregates retain totals by instrument and prescribed
+dynamic. Older records load with `null` Stability scores.
 
 [History](../src/session-history.js) stores `{ version: 1, sessions: [...] }`
 under `rhythm-trainer.history.v1`. Each record has a session ID, lesson
@@ -203,7 +224,8 @@ qualifying and losing bar durations. The losing duration includes bars with
 expected notes and zero matches. The history envelope stays at version 1 and
 accepts older records without `mastery`. The catalog revision hashes loop
 length, meter, instruments, note ticks and effective dynamics. Titles, folder paths,
-sticking, default BPM and Target BPM are independent of that revision.
+sticking, default BPM, Target BPM and `stabilityTracks` are independent of
+that revision.
 
 **Active duration** is elapsed audio time from the first practice bar to
 Stop, rounded to milliseconds. **Assessed duration** is the number of

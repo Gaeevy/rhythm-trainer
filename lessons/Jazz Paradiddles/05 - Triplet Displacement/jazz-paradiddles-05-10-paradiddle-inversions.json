@@ -3,6 +3,7 @@
   "title": "05.10 · Paradiddle Inversions",
   "bpm": 55,
   "targetBpm": 90,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 8,
   "notation": {

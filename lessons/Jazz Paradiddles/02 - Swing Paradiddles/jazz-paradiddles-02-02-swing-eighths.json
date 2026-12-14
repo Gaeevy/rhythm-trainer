@@ -3,6 +3,7 @@
   "title": "02.02 · Swing Eighths",
   "bpm": 70,
   "targetBpm": 110,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 1,
   "notation": {

@@ -3,6 +3,7 @@
   "title": "03.12 · Shifted Paradiddle-diddle Dynamics",
   "bpm": 55,
   "targetBpm": 85,
+  "stabilityTracks": ["snare"],
   "time_signature": [4, 4],
   "bars": 2,
   "notation": {

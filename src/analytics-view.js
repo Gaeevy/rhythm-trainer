@@ -2,6 +2,9 @@ import { barClosingDelay, completedBarCount, resultBar, scorePractice, TREND_BAR
 import { INSTRUMENTS } from "./instruments.js";
 import { PROGRESSION } from "./practice-progress.js";
 
+const stabilityHelp = "Dynamic Stability measures how consistently you reproduce the velocity of comparable strokes on the same instrument.";
+const stabilityTitle = value => value == null ? `${stabilityHelp} Waiting for comparable MIDI strokes.` : stabilityHelp;
+
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 
 function showScore(row, metric, threshold = Infinity) {
@@ -35,14 +38,25 @@ export class AnalyticsView {
         this.savedSession = null;
         this.report = null;
         this.hasDynamics = false;
+        this.stabilityTracks = new Set();
         this.completedBars = null;
         this.dirty = false;
         this.duration = host.querySelector("#session-duration");
         this.durationLabel = host.querySelector("#session-duration-label");
     }
 
-    setInstruments(instruments, { hasDynamics = false } = {}) {
+    setInstruments(instruments, { hasDynamics = false, stabilityTracks = [] } = {}) {
         this.hasDynamics = hasDynamics;
+        this.stabilityTracks = new Set(stabilityTracks);
+        const pads = this.host.querySelector(".analytics-pads");
+        pads.classList.toggle("analytics-pads-with-stability", this.stabilityTracks.size > 0);
+        const header = document.createElement("div");
+        header.className = "analytics-pad analytics-pad-header";
+        for (const label of ["", "Timing", "", "Stability"]) {
+            const cell = document.createElement("span");
+            cell.textContent = label;
+            header.append(cell);
+        }
         this.rows.clear();
         for (const instrument of instruments) {
             const row = document.createElement("div");
@@ -51,14 +65,20 @@ export class AnalyticsView {
             const name = document.createElement("span");
             name.textContent = INSTRUMENTS[instrument].label;
             const score = document.createElement("output");
-            score.setAttribute("aria-label", `${INSTRUMENTS[instrument].label} score out of 100`);
+            score.setAttribute("aria-label", `${INSTRUMENTS[instrument].label} timing score out of 100`);
             const trend = document.createElement("span");
             trend.className = "analytics-trend";
             row.append(name, score, trend);
+            if (this.stabilityTracks.size) {
+                const stability = document.createElement("output");
+                stability.className = "analytics-pad-stability";
+                stability.setAttribute("aria-label", `${INSTRUMENTS[instrument].label} Stability score out of 100`);
+                row.append(stability);
+            }
             this.rows.set(instrument, row);
             showScore(row, null);
         }
-        this.host.querySelector(".analytics-pads").replaceChildren(...this.rows.values());
+        pads.replaceChildren(...(this.stabilityTracks.size ? [header] : []), ...this.rows.values());
         this.completedBars = null;
     }
 
@@ -105,7 +125,22 @@ export class AnalyticsView {
         if (savedSession) dynamics.hidden = !dynamicsMetric;
         else dynamics.hidden = !this.hasDynamics;
         showScore(dynamics, dynamicsMetric);
-        for (const [instrument, row] of this.rows) showScore(row, report?.pads.find(pad => pad.instrument === instrument));
+        const stability = this.host.querySelector(".analytics-stability");
+        const stabilityMetric = savedSession ? { score: savedSession.stability } : report?.stability;
+        stability.hidden = !this.stabilityTracks.size;
+        stability.firstElementChild.title = stabilityTitle(stabilityMetric?.score);
+        showScore(stability, stabilityMetric);
+        for (const [instrument, row] of this.rows) {
+            const pad = report?.pads.find(pad => pad.instrument === instrument);
+            showScore(row, pad);
+            const output = row.querySelector(".analytics-pad-stability");
+            if (output) {
+                const available = this.stabilityTracks.has(instrument);
+                const value = available ? savedSession ? savedSession.stabilityPads?.[instrument] : pad?.stability : null;
+                text(output, value == null ? "—" : String(Math.round(value)));
+                output.title = available ? stabilityTitle(value) : "Stability is unavailable for this instrument.";
+            }
+        }
         this.host.dataset.completedBars = String(completedBars);
     }
 }

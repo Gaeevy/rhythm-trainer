@@ -3,6 +3,7 @@
   "title": "05.09 · Four-limb Polyrhythm",
   "bpm": 50,
   "targetBpm": 70,
+  "stabilityTracks": ["snare", "kick"],
   "time_signature": [4, 4],
   "bars": 4,
   "notation": {
