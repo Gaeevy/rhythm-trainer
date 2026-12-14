@@ -6,17 +6,17 @@ library. The application uses the prepared WAV files; this tool is optional.
 
 from __future__ import annotations
 
-from array import array
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
-from io import BytesIO
-import struct
 import json
+import struct
 import subprocess
 import sys
 import tempfile
-from urllib.request import urlopen
 import wave
+from array import array
+from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
+from pathlib import Path
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "assets" / "drums"

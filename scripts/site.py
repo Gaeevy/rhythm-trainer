@@ -8,10 +8,10 @@ import json
 import re
 import shutil
 from functools import partial
-from io import BytesIO
-from typing import BinaryIO
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
+from typing import BinaryIO
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,8 +84,16 @@ def write_catalog(root: Path) -> None:
     target.write_text(source, encoding="utf-8")
 
 
-def build_site(root: Path) -> Path:
-    """Package runtime files only, without source compilation or dependencies."""
+def build_site(root: Path, *, output: Path | None = None) -> Path:
+    """Package runtime files, replacing only the default Pages output.
+
+    Args:
+        root: Repository root containing the runtime files.
+        output: New directory for an isolated build. Defaults to `root/_site`.
+
+    Returns:
+        Directory containing the built site.
+    """
     source = catalog_source(root)
     names = ("index.html", "style.css", "src", "lessons", "config", "assets")
     # Pages artifacts cannot contain links. Check before replacing an old build.
@@ -98,11 +106,14 @@ def build_site(root: Path) -> Path:
     html = (root / "index.html").read_text(encoding="utf-8")
     if "<head>" not in html or "<base " in html:
         raise ValueError("index.html must have a head and no existing base URL")
-    output = root / "_site"
-    if output.is_symlink():
-        raise ValueError("_site must not be a symbolic link")
-    if output.exists():
-        shutil.rmtree(output)
+    if output is None:
+        output = root / "_site"
+        if output.is_symlink():
+            raise ValueError("_site must not be a symbolic link")
+        if output.exists():
+            shutil.rmtree(output)
+    elif any(output.resolve().is_relative_to((root / name).resolve()) for name in names):
+        raise ValueError("Build output must be outside the runtime sources")
     output.mkdir()
     runtime = output / "runtime" / "staging"
     runtime.mkdir(parents=True)
@@ -166,12 +177,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", nargs="?", choices=("serve", "catalog", "build"), default="serve")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--output", type=Path, help="new directory for build output")
     args = parser.parse_args()
+    if args.output is not None and args.command != "build":
+        parser.error("--output requires build")
     try:
         if args.command == "catalog":
             write_catalog(ROOT)
         elif args.command == "build":
-            print(build_site(ROOT))
+            print(build_site(ROOT, output=args.output))
         else:
             catalog_source(ROOT)
             with create_server(ROOT, args.port) as server:

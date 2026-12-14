@@ -9,14 +9,23 @@ if [ "$branch" = main ]; then
 fi
 
 git diff --cached --check
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/rhythm-trainer-commit.XXXXXX")
+trap 'rm -rf "$scratch"' EXIT
+trap 'exit 1' HUP INT TERM
+git diff --cached --name-only --diff-filter=ACMRT -z -- '*.js' '*.mjs' '*.py' '*.json' > "$scratch/paths"
 
-git diff --cached --name-only --diff-filter=ACMRT -z -- '*.js' '*.mjs' |
-    xargs -0 sh -c '
-        for path do
-            source=$(git show ":$path") || exit 1
-            if ! printf "%s\n" "$source" | node --input-type=module --check; then
-                printf "JavaScript syntax check failed for %s\n" "$path" >&2
-                exit 1
-            fi
-        done
-    ' sh
+xargs -0 sh -c '
+    staged=$1
+    shift
+    for path do
+        git show ":$path" > "$staged" || exit 1
+        case "$path" in
+            *.js|*.mjs) node --input-type=module --check < "$staged" ;;
+            *.py) python3 -c "import sys; compile(sys.stdin.buffer.read(), sys.argv[1], \"exec\")" "$path" < "$staged" ;;
+            *.json) node -e "JSON.parse(require(\"node:fs\").readFileSync(0, \"utf8\"))" < "$staged" ;;
+        esac || {
+            printf "Syntax check failed for staged file %s\n" "$path" >&2
+            exit 1
+        }
+    done
+' sh "$scratch/staged" < "$scratch/paths"

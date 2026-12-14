@@ -3,8 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { FIXTURE_LESSONS } from "../fixtures/lessons.js";
 import { lessonNotation } from "../../src/notation/model.js";
-import { BUNDLED_LESSONS } from "../../generated/lesson-catalog.js";
-import { runtimeRoot } from "./server.mjs";
+import { BUNDLED_LESSONS, runtimeRoot } from "./server.mjs";
 import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, oneScoreColumn, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
 
 export async function notationFlow(browser, url) {

@@ -1,14 +1,26 @@
 #!/bin/sh
 set -eu
 
-cd "$(git rev-parse --show-toplevel)"
-hook=$(git rev-parse --git-path hooks/pre-commit)
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+hooks=$(git rev-parse --path-format=absolute --git-path hooks)
 
-if [ -L "$hook" ] || { [ -e "$hook" ] && ! grep -Fxq "# Managed by Rhythm Trainer's scripts/install-hooks.sh." "$hook"; }; then
-    printf 'An existing hook needs to be integrated first: %s\n' "$hook" >&2
-    exit 1
-fi
+# Check both destinations before replacing either installed hook.
+for name in pre-commit pre-push; do
+    destination="$hooks/$name"
+    [ "$destination" != "$root/.githooks/$name" ] || continue
+    if [ -L "$destination" ] || { [ -e "$destination" ] && ! grep -Fxq "# Managed by Rhythm Trainer's scripts/install-hooks.sh." "$destination"; }; then
+        printf 'An existing hook needs to be integrated first: %s\n' "$destination" >&2
+        exit 1
+    fi
+done
 
-mkdir -p "$(dirname "$hook")"
-install -m 755 .githooks/pre-commit "$hook"
-printf 'Installed pre-commit hook in %s\n' "$hook"
+mkdir -p "$hooks"
+for name in pre-commit pre-push; do
+    if [ "$hooks/$name" = "$root/.githooks/$name" ]; then
+        printf 'Using tracked hook %s\n' "$hooks/$name"
+    else
+        install -m 755 ".githooks/$name" "$hooks/$name"
+        printf 'Installed %s in %s\n' "$name" "$hooks"
+    fi
+done

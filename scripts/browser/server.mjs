@@ -1,15 +1,24 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { dirname, extname, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { extname, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+
+export let releasePath;
+export let runtimeRoot;
+export let BUNDLED_LESSONS;
+
+export async function loadArtifact(root) {
+    const html = await readFile(resolve(root, "index.html"), "utf8");
+    releasePath = html.match(/<base href="\.\/(runtime\/[a-f0-9]{16}\/)"/)?.[1];
+    if (!releasePath) throw new Error(`No versioned runtime found in ${root}`);
+    runtimeRoot = resolve(root, releasePath);
+    ({ BUNDLED_LESSONS } = await import(pathToFileURL(resolve(runtimeRoot, "generated/lesson-catalog.js")).href));
+}
+
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wav": "audio/wav", ".mid": "audio/midi" };
 
 // Serve only the selected mount. A root-relative asset fails in the subpath run.
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../_site");
-const artifactHtml = await readFile(resolve(root, "index.html"), "utf8");
-export const releasePath = artifactHtml.match(/<base href="\.\/(runtime\/[a-f0-9]{16}\/)"/)[1];
-export const runtimeRoot = resolve(root, releasePath);
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wav": "audio/wav", ".mid": "audio/midi" };
-export async function serve(mount) {
+export async function serve(root, mount) {
     const server = createServer(async (request, response) => {
         try {
             const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);

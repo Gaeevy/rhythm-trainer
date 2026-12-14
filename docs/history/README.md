@@ -25,3 +25,4 @@ Git and merged PRs retain detailed plans, intermediate reviews and release check
 | 2026-12-13 | [Jazz Paradiddles, MIDI dynamics and session summaries](2026-12-13-jazz-paradiddles-curriculum.md) |
 | 2026-12-14 | [Practice Progress MVP](2026-12-14-practice-progress.md) |
 | 2026-12-14 | [Live Mastery Meter](2026-12-14-live-mastery-meter.md) |
+| 2026-12-14 | [Development checks](2026-12-14-development-checks.md) |

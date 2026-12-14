@@ -3,8 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { VOLUME_MAX, positionFromVolume } from "../../src/volume.js";
 import { FIXTURE_LESSONS } from "../fixtures/lessons.js";
-import { BUNDLED_LESSONS } from "../../generated/lesson-catalog.js";
-import { runtimeRoot } from "./server.mjs";
+import { BUNDLED_LESSONS, runtimeRoot } from "./server.mjs";
 import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
 
 export async function backingFlow(browser, url) {

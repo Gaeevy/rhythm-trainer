@@ -7,15 +7,20 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "lint": "npm run lint:js && npm run lint:python",
+    "lint:js": "eslint .",
+    "lint:python": "PATH=\".venv/bin:$PATH\" python3 -m ruff check scripts test",
+    "check:fast": "npm run lint && npm test",
     "test": "node --test",
     "test:browser": "node scripts/browser-smoke.mjs",
     "pretest": "python3 scripts/site.py catalog",
     "test:tools": "python3 -m unittest discover -s test -p 'test_*.py'",
-    "pretest:browser": "python3 scripts/site.py catalog && python3 scripts/site.py build",
     "build": "npm test && python3 scripts/site.py build"
   },
   "private": true,
   "devDependencies": {
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
     "playwright": "1.62.1"
   }
 }

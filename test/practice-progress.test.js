@@ -4,7 +4,7 @@ import { Assessment } from "../src/assessment.js";
 import { completedBarCount, scorePractice } from "../src/analytics.js";
 import { TICKS_PER_BAR, TICKS_PER_BEAT } from "../src/music-time.js";
 import { activityLevel, calendarDate, indexPractice, lessonProgress, localDate,
-    MINUTE_MS, offsetDays, PROGRESSION, recentDuration } from "../src/practice-progress.js";
+    offsetDays, PROGRESSION, recentDuration } from "../src/practice-progress.js";
 import { HISTORY_KEY, parseHistory, SessionEnd, SessionHistory } from "../src/session-history.js";
 import { summarizeSession } from "../src/session-summary.js";
 import { validateLesson } from "../src/lesson.js";

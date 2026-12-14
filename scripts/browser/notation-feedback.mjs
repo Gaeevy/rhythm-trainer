@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
 import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, oneScoreColumn, ready, playing, stopped, observePlayback, timedKey, prepareNotationPractice, startPlayback } from "./helpers.mjs";
 
 export async function notationFeedbackFlow(browser, url) {
