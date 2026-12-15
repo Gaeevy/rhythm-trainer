@@ -52,9 +52,8 @@ extras briefly appear as hollow heads. Hover for the timing error. Reduced
 motion keeps the static feedback.
 
 The jazz exercises assume Crash 1 is on the left and Crash 2 is on the right.
-Check the pad names in **MIDI setup**. In the paradiddle-diddle exercises,
-accent the first **R** in **R L R · R L L** and play the other five softly.
-The app scores pad and timing. For the Jazz fills Tom 1 and Tom 3 move,
+Check the pad names in **MIDI setup**. In an accented paradiddle-diddle, follow the written accents and keep
+unmarked strokes at a comfortable, even level. The app scores pad and timing. For the Jazz fills Tom 1 and Tom 3 move,
 see the [lesson 03 demonstration at 10:51](https://www.youtube.com/watch?v=PFtjy_PYPS8&t=651s).
 
 ## Scores and trends
@@ -77,43 +76,56 @@ that result after it ends with a matched hit in a completed, scored bar.
 
 ### Dynamics
 
-In Jazz paradiddles 01, accent the first stroke of each four-note group and
-play the other snare strokes softly. The guide drums demonstrate the contrast.
-Jazz paradiddles 02 practices the same sticking in continuous triplets.
+Read an unmarked note as a normal stroke, an accent mark as an emphasized
+stroke, and a notehead in parentheses as a ghost note. In Jazz Paradiddles
+02.04, accent beats 1 and 3 above the ordinary snare strokes. In 04.03,
+play the parenthesized snare notes softly under the ride.
 
-**Dynamics** and each pad’s **Dyn** score show how often matched MIDI hits
-meet the requested velocity. Each pad meter holds the last MIDI hit’s
-velocity, including extra hits. The two markers show its effective ghost
-maximum and accent minimum. Hits flash briefly, and a matched hit that
-misses its dynamic target flashes red. Hover over the meter for the last
-velocity and target result. The hi-hat pedal shows closure activity as a dot.
-Keyboard hits contribute timing and leave the velocity display unchanged.
-Under **Practice settings → Dynamics thresholds**, start with ghost notes up
-to **45** and accents from **75**. Try quiet strokes and comfortable accents
-while watching velocity in **MIDI setup**. Choose a **Pad** to save its own
-thresholds, for example a quieter maximum for bass drum feathering. Other
-pads use **All pads (default)**. **Use default thresholds** clears a pad's
-override. Both limits are inclusive. Changes stop the loop and apply on the next Start.
+**Dynamics** and each pad’s **Dyn** score measure how much accents stand
+out against normal strokes on the same pad. If the pad has only accents
+and ghosts, the ghost strokes serve as the reference. The score also checks
+absolute targets for ghost notes and for pads that have only accents.
+Aim for comfortable contrast. Both quiet and loud accent strokes can achieve
+full contrast credit.
 
-The [Jazz Paradiddles curriculum](jazz-paradiddles.md) gives the lesson order
-and practice targets.
+The pad meter holds the last MIDI velocity, including extra hits. A marker
+appears for a prescribed ghost maximum or an accent-only minimum. An
+individual hit flashes red if it misses an absolute target. Hover over the
+meter to read the velocity and the result. A relative accent has no
+per-hit velocity verdict. The hi-hat pedal shows closure activity as a dot.
+Keyboard hits contribute timing.
+
+Under **Practice settings → Dynamics thresholds**, choose **Snare** to check
+its effective limits. Fresh settings use an introductory snare ghost
+maximum of **65**, a ghost maximum of **45** for other pads and an
+accent-only minimum of **75**. Existing saved limits stay in effect. To try
+65 on an existing setup, select **Snare** and enter **65** as the ghost note
+maximum. Set the accent minimum above it. **Use default thresholds** clears
+the pad override, and editing **All pads (default)** sets the shared limits
+for pads without overrides. Both limits are inclusive. Changes stop the loop
+and apply on the next Start.
+
+MIDI velocity depends on the drum module’s sensitivity, trigger thresholds
+and velocity curves. The snare limit of 65 is an introductory target.
+Use your ears and **MIDI setup** to check the response of your kit.
 
 ### Dynamic Stability
 
 **Stability** measures how evenly you repeat strokes on the same instrument
-at the same prescribed dynamic. It compares neutral strokes, accents and
-ghost notes within their own groups. Both hands contribute to the same group.
-**Dynamics** still measures whether each hit met its velocity target.
+at the same prescribed dynamic. Normal strokes, accents and ghost notes each
+have their own rolling window. Both hands contribute to the same group.
 
-Selected lessons show per-pad Dynamic Stability under **Stab**.
-**—** shows while the score collects eight comparable MIDI pairs. Each instrument also needs eight pairs for its own score.
-A miss or a hit without valid MIDI velocity breaks the comparison for that
-instrument and dynamic. Only enabled, configured instruments contribute.
-Keyboard practice and the hi-hat pedal do not supply Stability pairs.
+In selected lessons, each group starts scoring after eight matched MIDI
+strokes and uses up to 12 recent strokes. It responds to gradual drift as
+well as alternating loud and soft strokes. Misses, extra hits, keyboard
+hits and pedal closures supply no velocity to the calculation. Restarting
+clears the windows.
 
-Once available, Stability contributes **10%** of **Score**, including the
-score used by the Live Mastery Meter. MIDI velocity measures the electronic
-drum module's output. Use your ears to judge acoustic loudness.
+Dynamics and Stability react to recent playing with a two-bar half-life.
+**—** can mean that the lesson has no target for the metric, that it needs
+more MIDI strokes, or that four bars have passed without a new evaluation.
+Hover over the score label or pad score for its state. Available Stability
+contributes **10%** of **Score**, including the Live Mastery Meter’s score.
 
 ## Timing and saved settings
 

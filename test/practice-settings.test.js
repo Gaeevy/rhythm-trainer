@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { defaultPracticeSettings, loadPracticeSettings, savePracticeSettings, validPracticeSettings, PRACTICE_SETTINGS_KEY } from "../src/practice-settings.js";
 import { remapKey, DEFAULT_KEY_BINDINGS } from "../src/input.js";
+import { effectiveDynamicsThresholds } from "../src/dynamics.js";
 
 test("defaults are valid and do not share mutable bindings or tempo overrides", () => {
     const first = defaultPracticeSettings();
@@ -11,6 +12,26 @@ test("defaults are valid and do not share mutable bindings or tempo overrides", 
     delete first.keyBindings.KeyF;
     assert.deepEqual(second.tempos, {});
     assert.equal(second.keyBindings.KeyF, "snare");
+});
+
+test("the introductory snare target preserves older global and per-pad calibration", () => {
+    const defaults = defaultPracticeSettings();
+    const effective = (instrument, settings) => effectiveDynamicsThresholds(instrument, settings, settings.dynamicsByInstrument);
+    assert.deepEqual(effective("snare", defaults), { ghostMaxVelocity: 65, accentMinVelocity: 75 });
+    assert.deepEqual(effective("kick", defaults), { ghostMaxVelocity: 45, accentMinVelocity: 75 });
+    const { useSnareGhostDefault: _omitted, ...legacy } = defaults;
+    for (const [ghostMaxVelocity, accentMinVelocity] of [[45, 75], [38, 70]]) {
+        const { settings, warning } = loadPracticeSettings({ getItem: () =>
+            JSON.stringify({ ...legacy, ghostMaxVelocity, accentMinVelocity }) });
+        assert.equal(warning, "");
+        assert.deepEqual(effective("snare", settings), { ghostMaxVelocity, accentMinVelocity });
+    }
+    const custom = { ghostMaxVelocity: 32, accentMinVelocity: 62 };
+    for (const settings of [defaults, legacy]) {
+        const restored = loadPracticeSettings({ getItem: () =>
+            JSON.stringify({ ...settings, dynamicsByInstrument: { snare: custom } }) });
+        assert.deepEqual(effective("snare", restored.settings), custom);
+    }
 });
 
 test("practice controls and per-lesson tempo overrides survive storage without touching MIDI", () => {

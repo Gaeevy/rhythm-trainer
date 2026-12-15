@@ -74,15 +74,18 @@ export function indexPractice(sessions) {
 
 export function lessonProgress(index, entry, { liveAchievement, currentBpm } = {}) {
     const totals = index.lessons.get(entry.id);
-    const tempos = totals?.masteredByRevision.get(entry.lessonRevision);
-    const historicalBpm = tempos ? Math.max(...tempos) : null;
+    const tempos = new Set(totals?.masteredByRevision.get(entry.lessonRevision));
+    if (entry.previousDynamicsRevision) {
+        for (const bpm of totals?.masteredByRevision.get(entry.previousDynamicsRevision) ?? []) tempos.add(bpm);
+    }
+    const historicalBpm = tempos.size ? Math.max(...tempos) : null;
     const liveBpm = liveAchievement?.lessonId === entry.id && liveAchievement.lessonRevision === entry.lessonRevision
         ? liveAchievement.bpm : null;
     const masteredBpm = Math.max(historicalBpm ?? 0, liveBpm ?? 0) || null;
     const targetBpm = entry.targetBpm ?? null;
     const mastered = targetBpm !== null && masteredBpm !== null && masteredBpm >= targetBpm;
     return {
-        masteredBpm, targetBpm, mastered, historicalBpm, previouslyMastered: tempos?.has(currentBpm) ?? false,
+        masteredBpm, targetBpm, mastered, historicalBpm, previouslyMastered: tempos.has(currentBpm),
         durationMs: totals?.durationMs ?? 0,
         sessions: totals?.sessions ?? 0,
         latest: totals?.latest ?? null,

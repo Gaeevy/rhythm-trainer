@@ -1,7 +1,7 @@
 export const HALF_LIFE_BARS = 8;
 
-export function barWeight(age) {
-    return 2 ** (-age / HALF_LIFE_BARS);
+export function barWeight(age, halfLife = HALF_LIFE_BARS) {
+    return 2 ** (-age / halfLife);
 }
 
 export function gaussianQuality(difference, width) {

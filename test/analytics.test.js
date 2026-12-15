@@ -32,7 +32,7 @@ test("dynamics scores matched MIDI targets independently of timing and consisten
     const midi = (audioTime, velocity) => assessment.recordHit({
         instrument: "snare", source: "midi", velocity, audioTime, originalTimeStamp: audioTime * 1000,
     });
-    assert.equal(midi(10, 79).dynamicsStatus, "too_soft");
+    assert.equal(midi(10, 79).dynamicsStatus, undefined);
     assert.equal(midi(10, 100).dynamicsStatus, undefined);
     assert.equal(midi(11, 40).dynamicsStatus, "on_target");
     assert.equal(hit(assessment, "snare", 192).dynamicsStatus, undefined);
@@ -40,10 +40,10 @@ test("dynamics scores matched MIDI targets independently of timing and consisten
     hit(assessment, "kick", 0);
     const report = finish(assessment, 1);
     assert.equal(report.consistency.score, 100);
-    assert.equal(report.dynamics.score, 50);
-    assert.equal(pad(report).dynamics, 50);
+    assert.equal(report.dynamics.score, 100);
+    assert.equal(pad(report).dynamics, 100);
     assert.equal(pad(report, "kick").dynamics, null);
-    close(report.overall.score, 0.8 * (0.7 * (500 / 6) + 0.3 * 100) + 0.2 * 50);
+    close(report.overall.score, 0.8 * (0.7 * (500 / 6) + 0.3 * 100) + 0.2 * 100);
 });
 
 test("Gaussian quality is symmetric, smooth inside the on-time band, and matches reviewed examples", () => {

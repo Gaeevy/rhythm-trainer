@@ -24,8 +24,8 @@ function releaseInput(input) {
 
 /** Treat every connected input as an MPS-850, using the repository config only. */
 export class MidiInput {
-    constructor({ requestAccess, loadProfile = loadKitProfile, onHit = () => {}, onChange = () => {}, onActivity = () => {}, onDisconnect = () => {} }) {
-        Object.assign(this, { requestAccess, loadProfile, onHit, onChange, onActivity, onDisconnect });
+    constructor({ requestAccess, loadProfile = loadKitProfile, onHit = () => {}, onChange = () => {}, onActivity = () => {}, onConnect = () => {}, onDisconnect = () => {} }) {
+        Object.assign(this, { requestAccess, loadProfile, onHit, onChange, onActivity, onConnect, onDisconnect });
         this.access = null;
         this.profile = null;
         this.mappings = new Map();
@@ -79,9 +79,11 @@ export class MidiInput {
             this.onDisconnect();
         }
         for (const id of this.failedInputs.keys()) if (!connected.has(id)) this.failedInputs.delete(id);
+        let added = false;
         for (const [id, input] of connected) {
             if (this.inputs.has(id) || this.failedInputs.has(id)) continue;
             this.inputs.set(id, input);
+            added = true;
             input.onmidimessage = message => {
                 if (this.inputs.get(id) === input && input.state === "connected") this.handleMessage(message);
             };
@@ -94,6 +96,7 @@ export class MidiInput {
                 this.updateStatus();
             });
         }
+        if (added) this.onConnect();
         this.updateStatus();
     }
 

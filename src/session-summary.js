@@ -1,11 +1,11 @@
 import { resultBar, scorePractice, scoreWholeSession } from "./analytics.js";
 import { TimingStatus } from "./assessment.js";
-import { isMidiVelocity } from "./dynamics.js";
+import { dynamicsTarget, isMidiVelocity } from "./dynamics.js";
 import { BEATS_PER_BAR, TICKS_PER_BAR } from "./music-time.js";
 import { localDate } from "./practice-progress.js";
 import { fullLessonConfiguration } from "./mastery-meter.js";
 
-const SCORING_VERSION = 2;
+const SCORING_VERSION = 3;
 
 function velocitySample() {
     return { count: 0, sum: 0, sumSquares: 0, min: null, max: null };
@@ -27,7 +27,7 @@ function instrumentStats(track, completedBars, barsPerLoop, timing) {
     for (const note of track.notes) {
         const occurrences = loops + Number(note.tick < remainingBars * TICKS_PER_BAR);
         counts.expected += occurrences;
-        if (note.dynamic) counts.dynamicsTargeted += occurrences;
+        if (dynamicsTarget(note.dynamic, track.objectives)) counts.dynamicsTargeted += occurrences;
     }
     return {
         counts, timing,
@@ -56,10 +56,13 @@ export function summarizeSession(assessment, {
     const activeDurationMs = Math.round(elapsedSeconds * 1000);
     const assessedDurationMs = Math.min(activeDurationMs, Math.round(completedBars * barMs));
     const finalReport = liveReport ?? (completedBars ? scorePractice(assessment, completedBars) : null);
-    const { pads, stabilityPads, stabilityStats, simultaneousGroups, ...sessionScores } = scoreWholeSession(assessment, completedBars);
+    const {
+        pads, dynamicsPads, dynamicsStats, stabilityPads, stabilityStats, simultaneousGroups, ...sessionScores
+    } = scoreWholeSession(assessment, completedBars);
     const instruments = Object.fromEntries([...assessment.tracks.entries()].map(([instrument, track]) =>
         [instrument, {
             ...instrumentStats(track, completedBars, barsPerLoop, pads[instrument]),
+            dynamics: dynamicsPads[instrument],
             stability: stabilityPads[instrument] ?? null,
         }]));
     const participation = new Set(), sources = new Set();
@@ -120,7 +123,7 @@ export function summarizeSession(assessment, {
             dynamics: finalReport?.dynamics?.score ?? null,
             stability: finalReport?.stability?.score ?? null,
         },
-        sessionScores, counts, instruments, stability: stabilityStats,
+        sessionScores, counts, instruments, dynamics: dynamicsStats, stability: stabilityStats,
         ...(mastery && { mastery }),
     };
 }

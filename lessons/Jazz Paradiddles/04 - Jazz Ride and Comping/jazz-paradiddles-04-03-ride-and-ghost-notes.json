@@ -33,7 +33,7 @@
       "notes": [32, 64, 128, 224, 256, 320],
       "sticking": "LLLLLL",
       "dynamics": {
-        "unmarked": "ghost"
+        "ghosts": [32, 64, 128, 224, 256, 320]
       }
     }
   ]

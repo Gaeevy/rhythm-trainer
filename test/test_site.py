@@ -97,6 +97,26 @@ class SiteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "targetBpm"):
             catalog_source(self.root)
 
+    def test_dynamics_migration_applies_only_to_the_reviewed_destination_revision(self) -> None:
+        lesson = {"title": "Swing", "bars": 1, "time_signature": [4, 4], "tracks": [
+            {"instrument": "snare", "notes": [0, 64], "dynamics": {"accents": [0]}},
+        ]}
+        path = self.root / "lessons/swing-01.json"
+        path.write_text(json.dumps(lesson))
+        migration = self.root / "config/dynamics-v2-lesson-revisions.json"
+        migration.parent.mkdir()
+        original = assessment_revision({**lesson, "tracks": [
+            {**lesson["tracks"][0], "dynamics": {"accents": [0], "unmarked": "ghost"}},
+        ]})
+        migration.write_text(json.dumps({"swing-01": {"from": original, "to": assessment_revision(lesson)}}))
+
+        def swing_entry() -> dict:
+            return json.loads(catalog_source(self.root).split("Object.freeze(")[1].removesuffix(");\n"))[0]
+
+        self.assertEqual(swing_entry()["previousDynamicsRevision"], original)
+        path.write_text(json.dumps({**lesson, "bars": 2}))
+        self.assertNotIn("previousDynamicsRevision", swing_entry())
+
     def test_invalid_filename_empty_directory_and_symlinks_fail(self) -> None:
         self.add_lesson("Unsafe Name", "Unsafe")
         with self.assertRaisesRegex(ValueError, "lowercase"):

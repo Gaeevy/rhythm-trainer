@@ -22,8 +22,7 @@
       "notes": [1152, 1216, 1248, 1312, 1344, 1408, 1440, 1504],
       "sticking": "RLRRLRLL",
       "dynamics": {
-        "accents": [1152, 1344],
-        "unmarked": "ghost"
+        "accents": [1152, 1344]
       }
     }
   ]

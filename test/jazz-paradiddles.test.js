@@ -52,7 +52,7 @@ test("all 16 Jazz Paradiddles lessons match the Stage 02 order, rhythms, stickin
             assert.deepEqual(hands.map(note => note.tick - start), groove ? [] : ticks, id);
             assert.equal(hands.map(note => note.hand).join(""), groove ? "" : "RLRRLRLL", id);
             for (const [position, note] of hands.entries()) {
-                const expectedDynamic = barAccents?.includes(position) ? "accent" : barAccents ? "ghost" : undefined;
+                const expectedDynamic = barAccents?.includes(position) ? "accent" : number === 15 ? "ghost" : "neutral";
                 const expectedPad = number === 15 && expectedDynamic === "accent"
                     ? (note.hand === "R" ? "tom_3" : "tom_1") : "snare";
                 assert.equal(note.instrument, expectedPad, id);
@@ -87,11 +87,12 @@ test("the fill returns to the ride at the exact loop boundary", async () => {
             const audioTime = assessment.origin + loop * assessment.loopSeconds + event.offset;
             const result = assessment.recordHit({
                 instrument: event.instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi",
-                velocity: event.dynamic === "ghost" ? 30 : 85,
+                velocity: event.dynamic === "accent" ? 85 : 30,
             });
             assert.equal(result.status, "on_time");
             assert.equal(result.expected.iteration, loop);
-            if (event.dynamic) assert.equal(result.dynamicsStatus, "on_target");
+            assert.equal(result.expected.dynamic, event.dynamic);
+            if (result.dynamicsStatus) assert.equal(result.dynamicsStatus, "on_target");
             results.push(result);
         }
     }
@@ -169,7 +170,7 @@ test("all 16 Stage 03 lessons preserve triplet grids, rests, sticking, accents a
             for (const instrument of expectedPads) {
                 for (const tick of relative(instrument)) {
                     const dynamic = instrument === "kick" ? "ghost" : instrument === "snare" && accents[bar]
-                        ? (accents[bar].includes(tick) ? "accent" : "ghost") : undefined;
+                        ? (accents[bar].includes(tick) ? "accent" : "neutral") : "neutral";
                     assert.equal(noteDynamic(tracks.get(instrument).dynamics, start + tick), dynamic, id);
                     expectedEvents.push([ticksToSeconds(start + tick, bpm), instrument, dynamic]);
                 }
@@ -198,11 +199,11 @@ test("Switching Lead rests stay empty across loops and Four-limb dynamics do not
     const dynamics = new Assessment(fourLimb, { origin: 1 });
     for (const [instrument, tick, velocity, expectedDynamics] of [
         ["snare", 0, 95, undefined],
-        ["snare", 384, 30, "too_soft"],
-        ["snare", 416, 90, "too_loud"],
+        ["snare", 384, 30, undefined],
+        ["snare", 416, 90, undefined],
         ["kick", 384, 30, "on_target"],
-        ["snare", 768, 30, "on_target"],
-        ["snare", 800, 95, "on_target"],
+        ["snare", 768, 30, undefined],
+        ["snare", 800, 95, undefined],
         ["snare", 1152, 95, undefined],
     ]) {
         const result = record(dynamics, instrument, tick, velocity);
@@ -262,8 +263,8 @@ test("all 16 Stage 04 lessons preserve ride time, the comping phrases and the su
                 assert.ok(snare.every(tick => !kick.includes(tick)), id);
                 assert.deepEqual([...snare, ...kick].sort((a, b) => a - b), full, id);
             }
-            const quietSnare = (number >= 3 && number <= 7) || (number === 8 && bar % 2 === 0)
-                || (number === 13 && bar === 2) || number === 14;
+            const quietSnare = (number === 3 || number === 4) || (number === 8 && bar % 2 === 0)
+                || (number === 13 && bar === 2);
             const writtenPositions = new Map();
             for (const note of notation.bars[bar].voices.flatMap(voice => voice.notes)) {
                 for (const { instrument, performanceTick } of note.refs) {
@@ -278,7 +279,7 @@ test("all 16 Stage 04 lessons preserve ride time, the comping phrases and the su
                     : instrument === "snare" ? accentBars[number]?.[bar] ?? [] : [];
                 const quiet = (instrument === "snare" && quietSnare) || (instrument === "kick" && number === 13);
                 for (const tick of relative(instrument)) {
-                    const dynamic = marked.includes(tick) ? "accent" : quiet ? "ghost" : undefined;
+                    const dynamic = marked.includes(tick) ? "accent" : quiet ? "ghost" : "neutral";
                     assert.equal(noteDynamic(tracks.get(instrument).dynamics, start + tick), dynamic, id);
                     expectedEvents.push([ticksToSeconds(start + tick, bpm), instrument, dynamic]);
                 }
@@ -298,7 +299,7 @@ test("quiet comping, simultaneous pads and the eight-bar return score independen
         const audioTime = assessment.origin + ticksToSeconds(tick, assessment.bpm);
         return assessment.recordHit({ instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi", velocity });
     };
-    for (const [tick, velocity, dynamic] of [[32, 1, "on_target"], [64, 46, "too_loud"]]) {
+    for (const [tick, velocity, dynamic] of [[32, 1, "on_target"], [64, 66, "too_loud"]]) {
         const result = hit(soft, "snare", tick, velocity);
         assert.equal(result.status, "on_time");
         assert.equal(result.dynamicsStatus, dynamic);
@@ -394,7 +395,7 @@ test("all 16 Stage 05 lessons preserve global sticking, phases, phrase starts an
                 const tom = accent && (number === 12 || number === 15 || (number === 16 && bar.index >= 5));
                 assert.equal(note.hand, expectedHand, id);
                 assert.equal(note.instrument, tom ? (expectedHand === "R" ? "tom_3" : "tom_1") : "snare", id);
-                assert.equal(note.dynamic, accent ? "accent" : accentedBar ? "ghost" : undefined, id + " " + relativeTick);
+                assert.equal(note.dynamic, accent ? "accent" : number === 12 ? "ghost" : "neutral", id + " " + relativeTick);
             }
             const written = bar.voices.flatMap(voice => voice.notes);
             for (const note of written) {
@@ -420,15 +421,15 @@ test("displaced rests, tom dynamics and the Trading Fours return use exact asses
         return assessment.recordHit({ instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi", velocity });
     };
     for (const [tick, status, dynamic] of [
-        [0, "extra", undefined], [32, "on_time", "on_target"], [64, "on_time", "too_loud"],
-        [512, "on_time", "too_loud"], [544, "extra", undefined], [800, "extra", undefined], [832, "on_time", "on_target"],
+        [0, "extra", undefined], [32, "on_time", undefined], [64, "on_time", undefined],
+        [512, "on_time", undefined], [544, "extra", undefined], [800, "extra", undefined], [832, "on_time", undefined],
     ]) {
         const result = hit(entry, "snare", tick, 90);
         assert.equal(result.status, status);
         assert.equal(result.dynamicsStatus, dynamic);
     }
     for (const [instrument, tick, iteration, dynamic] of [
-        ["ride", 1504, 0, undefined], ["snare", 1536, 0, "on_target"], ["tom_1", 1920, 0, "on_target"],
+        ["ride", 1504, 0, undefined], ["snare", 1536, 0, undefined], ["tom_1", 1920, 0, "on_target"],
         ["tom_1", 3040, 0, "on_target"], ["ride", 3072, 1, undefined],
     ]) {
         const result = hit(trading, instrument, tick, 90);
@@ -454,16 +455,16 @@ test("all 16 Stage 06 lessons preserve their fills, dynamics, orchestration and 
         f5: [triplet, "RLRRLLRLRRLL", [0, 96, 192, 288]],
         f6: [swing, "RLRRLRLL", [0, 192]],
     };
-    const pad = (instrument, ticks, dynamic) => ticks.map(tick => ({ instrument, tick, hand: undefined, dynamic }));
-    const snare = (ticks, hands = "L".repeat(ticks.length), dynamic) => ticks.map((tick, index) =>
+    const pad = (instrument, ticks, dynamic = "neutral") => ticks.map(tick => ({ instrument, tick, hand: undefined, dynamic }));
+    const snare = (ticks, hands = "L".repeat(ticks.length), dynamic = "neutral") => ticks.map((tick, index) =>
         ({ instrument: "snare", tick, hand: hands[index], dynamic }));
-    const fill = (name, start = 0, toms = false) => {
+    const fill = (name, start = 0, toms = false, unaccented = "neutral") => {
         const [ticks, hands, accents] = specifications[name];
         return ticks.map((tick, index) => {
             const hand = hands[index];
             const accent = accents.includes(tick);
             const instrument = accent && toms ? (hand === "R" ? "tom_3" : "tom_1") : "snare";
-            return { instrument, tick: start + tick, hand, dynamic: accent ? "accent" : "ghost" };
+            return { instrument, tick: start + tick, hand, dynamic: accent ? "accent" : unaccented };
         });
     };
     const g = (snareTicks = [], kicks = [], feather = false) => [
@@ -490,7 +491,7 @@ test("all 16 Stage 06 lessons preserve their fills, dynamics, orchestration and 
         [...tradingTime, ...solo.map(name => fill(name))],
         [...tradingTime, ...solo.map(name => fill(name, 0, true))],
         [g(), g([64]), g(offbeats), g(), snare([0, 64, 192, 256], "RLRL", "ghost"),
-            fill("f3", 0, true), fill("f4", 0, true), [...fill("f2", 0, true), ...fill("f1", 192)]],
+            fill("f3", 0, true), fill("f4", 0, true), [...fill("f2", 0, true, "ghost"), ...fill("f1", 192, false, "ghost")]],
         [g(), g(offbeats), g(motif), half("f1"), g(offbeats, [192]), g([128, 320], [160]), half("f2"), fill("f4", 0, true)],
         [g(), g(offbeats), g(motif), half("f1"), g(offbeats, [0, 192]), g([128, 320]), g(offbeats), half("f2"),
             g([160, 352]), g([64, 128, 256, 320]), g(), fill("f4", 0, true)],
@@ -552,11 +553,12 @@ test("the 32-bar AABA chorus scores and loops twice at its 100 BPM default", asy
             const audioTime = assessment.origin + iteration * assessment.loopSeconds + event.offset;
             const result = assessment.recordHit({
                 instrument: event.instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi",
-                velocity: event.dynamic === "ghost" ? 30 : 85,
+                velocity: event.dynamic === "accent" ? 85 : 30,
             });
             assert.equal(result.status, "on_time");
             assert.equal(result.expected.iteration, iteration);
-            if (event.dynamic) assert.equal(result.dynamicsStatus, "on_target");
+            assert.equal(result.expected.dynamic, event.dynamic);
+            if (result.dynamicsStatus) assert.equal(result.dynamicsStatus, "on_target");
         }
     }
     assert.equal(scorePractice(assessment, 64).overall.score, 100);
