@@ -4,7 +4,7 @@ import { writtenNote } from "./rhythm.js";
 
 function splitPadBeams(notes, beams) {
     return beams.flatMap(indices => {
-        if (indices.every(index => notes[index].triplet && !notes[index].rest)) return [indices];
+        if (indices.every(index => notes[index].triplet)) return [indices];
         const groups = [];
         let group = [], sharedPads = [];
         const flush = () => { if (group.filter(index => !notes[index].rest).length >= 2) groups.push(group); };
@@ -110,7 +110,7 @@ function articulationNoteIds(voices) {
 }
 
 function topTupletTicks(voices) {
-    const ranges = voices.flatMap(voice => voice.tuplets.map(indices => ({
+    const ranges = voices.flatMap(voice => voice.tuplets.filter(indices => !voice.hiddenTuplets?.has(indices[0])).map(indices => ({
         start: voice.notes[indices[0]].writtenTick,
         end: endTick(voice.notes[indices.at(-1)]),
     })));
@@ -119,11 +119,31 @@ function topTupletTicks(voices) {
         && overlaps(range.start, range.end, other.start, other.end))).map(range => range.start);
 }
 
+function markSharedFootTuplets({ voices }) {
+    const feet = voices.find(voice => voice.id === VOICE.FEET);
+    if (!feet?.tuplets.length) return;
+    const handGroups = voices.filter(voice => voice !== feet).flatMap(voice =>
+        voice.tuplets.map(group => group.map(index => voice.notes[index])));
+    feet.hiddenTuplets = new Set();
+    for (const group of feet.tuplets) {
+        const notes = group.map(index => feet.notes[index]);
+        const hand = handGroups.find(other => other[0].writtenTick === notes[0].writtenTick
+            && other[0].durationTicks === notes[0].durationTicks);
+        if (!hand) continue;
+        feet.hiddenTuplets.add(group[0]);
+        for (const [slot, note] of notes.entries()) {
+            if (note.rest) note.hidden = true;
+            if (!note.rest && hand[slot].rest) hand[slot].hidden = true;
+        }
+    }
+}
+
 export function applyEngravingRules(model) {
     const swing = model.feel === "swing";
     for (const bar of model.bars) {
         if (swing) {
             for (const voice of bar.voices) voice.beams = splitPadBeams(voice.notes, voice.beams);
+            markSharedFootTuplets(bar);
         }
         markRests(bar, swing);
         bar.engraving = {

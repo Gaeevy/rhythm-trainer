@@ -5,12 +5,76 @@ import { readFile } from "node:fs/promises";
 import { validateLesson } from "../src/lesson.js";
 import { lessonNotation, NotationError } from "../src/notation/model.js";
 import { lessonEvents } from "../src/playback.js";
+import { FIXTURE_LESSONS } from "../scripts/fixtures/lessons.js";
 
 const example = (notes = [0, 48], notation = { feel: "straight" }) => ({
     version: 2, title: "Notation test", bpm: 80, time_signature: [4, 4], bars: 1,
     tracks: [{ instrument: "snare", notes }], notation,
 });
 const references = model => model.bars.flatMap(bar => bar.voices.flatMap(voice => voice.notes.flatMap(note => note.refs)));
+
+test("the middle position changes only its beat, with one shared hand beam and aligned simultaneous hits", () => {
+    const ordinary = lessonNotation(FIXTURE_LESSONS["notation-ordinary-swing"]).bars[0].voices[0];
+    assert.deepEqual(ordinary.notes.slice(0, 3).map(note => [note.writtenTick, note.durationTicks]), [[0, 48], [48, 48], [96, 96]]);
+    assert.deepEqual(ordinary.tuplets, []);
+    for (const id of ["notation-middle-triplet", "notation-simultaneous-triplet"]) {
+        const [bar] = lessonNotation(FIXTURE_LESSONS[id]).bars;
+        const hand = bar.voices.find(voice => voice.notes.some(note => note.refs.some(ref => ref.id === "snare:32")));
+        assert.deepEqual(hand.beams, [[0, 1, 2]]);
+        assert.deepEqual(hand.tuplets[0].map(index => hand.notes[index]).map(note => [note.writtenTick, note.durationTicks]),
+            [[0, 32], [32, 32], [64, 32]]);
+        assert.ok(hand.notes[0].refs.some(ref => ref.id === "ride:0"));
+        assert.deepEqual(bar.engraving.topTupletTicks, [0]);
+        for (const voice of bar.voices) {
+            assert.equal(voice.notes.reduce((sum, note) => sum + note.durationTicks, 0), 384);
+        }
+        assert.equal(bar.voices.flatMap(voice => voice.notes).find(note => note.refs.some(ref => ref.id === "ride:96")).duration, "4");
+        if (id === "notation-simultaneous-triplet") {
+            const feet = bar.voices.find(voice => voice.id === "feet");
+            assert.deepEqual([...feet.hiddenTuplets], [0]);
+            assert.ok(feet.notes[1].rest && feet.notes[1].hidden);
+            assert.deepEqual(feet.notes[0].refs.map(ref => ref.id), ["kick:0", "hi_hat_pedal:0"]);
+        }
+    }
+});
+
+test("independent straight subdivisions stay binary beside explicit triplets", () => {
+    const [bar] = lessonNotation(FIXTURE_LESSONS["notation-independent-grids"]).bars;
+    const ride = bar.voices.find(voice => voice.id === "cymbals");
+    assert.deepEqual(ride.notes.slice(0, 3).map(note => [note.writtenTick, note.durationTicks]), [[0, 24], [24, 24], [48, 48]]);
+    assert.deepEqual(ride.tuplets, []);
+    assert.equal(bar.voices.find(voice => voice.id === "drums").tuplets.length, 1);
+
+    const sameVoice = example([0, 48], { feel: "swing" });
+    sameVoice.tracks.push({ instrument: "tom_1", notes: [0, 32, 64] });
+    const [separate] = lessonNotation(sameVoice).bars;
+    assert.deepEqual(separate.voices.find(voice => voice.id === "drums").notes.slice(0, 2).map(note => note.durationTicks), [48, 48]);
+    assert.equal(separate.voices.find(voice => voice.id === "tom_1").tuplets.length, 1);
+});
+
+test("a quarter-note hand voice stays independent of another hand's triplet", () => {
+    const lesson = example([0], { feel: "swing" });
+    lesson.tracks.push({ instrument: "ride", notes: [0, 32, 64] });
+    const [bar] = lessonNotation(lesson).bars;
+    assert.equal(bar.voices.find(voice => voice.id === "drums").notes[0].durationTicks, 96);
+    assert.equal(bar.voices.find(voice => voice.id === "cymbals").tuplets.length, 1);
+});
+
+test("Trading Fours bar 3 keeps original ticks and a quarter pedal under one beamed hand triplet", async () => {
+    const entry = BUNDLED_LESSONS.find(lesson => lesson.id === "jazz-paradiddles-05-16-trading-fours");
+    const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
+    const model = lessonNotation(lesson);
+    const { voices, engraving } = model.bars[2];
+    const drums = voices.find(voice => voice.id === "drums");
+    assert.deepEqual(drums.tuplets, [[1, 2, 3]]);
+    assert.deepEqual(drums.beams, drums.tuplets);
+    assert.deepEqual(drums.notes.slice(1, 4).map(note => [note.refs[0].id, note.writtenTick, note.durationTicks]),
+        [["ride:864", 864, 32], ["snare:896", 896, 32], ["ride:928", 928, 32]]);
+    assert.equal(voices.find(voice => voice.id === "feet").notes.find(note => note.writtenTick === 864).duration, "4");
+    assert.deepEqual(engraving.topTupletTicks, [864]);
+    assert.deepEqual(references(model).map(ref => ref.id).sort(),
+        lesson.tracks.flatMap(track => track.notes.map(tick => `${track.instrument}:${tick}`)).sort());
+});
 
 test("version 1 remains unchanged and version 2 metadata is strict", () => {
     const lesson = example(); delete lesson.notation; lesson.version = 1;
@@ -41,7 +105,7 @@ test("literal triplets are not mistaken for swing and explicit hints preserve th
     assert.equal(voice.notes[0].rest, true);
     assert.deepEqual(voice.notes.slice(0, 3).map(note => note.durationTicks), [32, 32, 32]);
     assert.deepEqual(references(lessonNotation(lesson)).map(ref => ref.writtenTick), [32, 64]);
-    assert.throws(() => lessonNotation(example([32, 64], { feel: "swing" })), /triplet hint/);
+    assert.deepEqual(lessonNotation(example([32, 64], { feel: "swing" })).bars[0].voices[0].tuplets, [[0, 1, 2]]);
 });
 
 test("invalid, duplicate and incompatible triplet references fail before playback", () => {
@@ -288,7 +352,7 @@ test("Swing beams a complete triplet across pads and keeps an empty slot visible
     assert.deepEqual(voice.beams, [[0, 1, 2]]);
     assert.equal(voice.notes[1].rest, true);
     assert.ok(!voice.notes[1].hidden);
-    lesson.tracks.push({ instrument: "kick", notes: [32] });
+    lesson.tracks.push({ instrument: "tom_1", notes: [32] });
     voice = lessonNotation(lesson).bars[0].voices[0];
     assert.deepEqual(voice.beams, [[0, 1, 2]]);
     assert.deepEqual(voice.tuplets, [[0, 1, 2]]);
@@ -304,10 +368,12 @@ test("a Swing fill joins complementary triplets and preserves independent ride q
     assert.deepEqual(ride.tuplets, []);
     assert.deepEqual(drums.beams, drums.tuplets);
     assert.equal(drums.tuplets.length, 3);
-    assert.deepEqual(drums.notes.filter(note => note.rest && !note.hidden), []);
+    assert.deepEqual(drums.notes.filter(note => note.rest && !note.hidden).map(note => note.writtenTick), [480]);
     const lastTriplet = drums.tuplets.at(-1).map(index => drums.notes[index].refs);
     assert.deepEqual(lastTriplet.map(refs => refs.map(ref => ref.instrument)),
-        [["hi_hat_pedal", "snare"], ["snare"], ["crash_1"]]);
+        [["snare"], ["snare"], ["crash_1"]]);
+    assert.deepEqual(model.bars[1].voices.find(voice => voice.id === "feet").notes.filter(note => !note.rest)
+        .map(note => note.duration), ["4", "4"]);
     assert.deepEqual(lastTriplet.flat().map(ref => ref.sticking).filter(Boolean), ["R", "L", "L"]);
     for (const voice of model.bars[1].voices) {
         assert.equal(voice.notes.reduce((sum, note) => sum + note.durationTicks, 0), 384);
@@ -337,9 +403,9 @@ test("the bar marks only non-overlapping swing triplets for top alignment", () =
     const lesson = example([0, 64, 96, 128], { feel: "swing", triplets: [
         { instrument: "snare", tick: 0 },
         { instrument: "snare", tick: 96 },
-        { instrument: "crash_1", tick: 0 },
+        { instrument: "crash_1", tick: 0, unit: 16 },
     ] });
-    lesson.tracks.push({ instrument: "crash_1", notes: [0, 32] }, { instrument: "ride", notes: [192] });
+    lesson.tracks.push({ instrument: "crash_1", notes: [0, 16] }, { instrument: "ride", notes: [192] });
     const [bar] = lessonNotation(lesson).bars;
     assert.equal(bar.voices.reduce((count, voice) => count + voice.tuplets.length, 0), 3);
     assert.deepEqual(bar.engraving.topTupletTicks, [96]);

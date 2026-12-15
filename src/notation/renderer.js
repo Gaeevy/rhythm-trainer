@@ -89,7 +89,10 @@ export function renderScoreBar(host, bar, {
     const beams = [], tuplets = [], engravedParts = [];
     const voices = parts.map(part => {
         const notes = part.notes.map(note => {
-            const engraved = new StaveNote({ ...note, stemDirection: part.stem });
+            const engraved = new StaveNote({ ...note, stemDirection: note.stem ?? part.stem });
+            // Padding and suppressed rests still take time in the voice. Leave
+            // them out of VexFlow's collision adjustments for visible notes.
+            if (note.hidden) engraved.renderOptions.draw = false;
             for (const [index, ref] of note.refs.entries()) {
                 if (articulationIds.has(ref.id)) addHiHatMark(engraved, index, DRUM_KEY[ref.instrument]);
                 if (ref.dynamicMark) addDynamicMark(engraved, index, ref.dynamicMark);
@@ -111,13 +114,18 @@ export function renderScoreBar(host, bar, {
                 numNotes: TRIPLET_NOTES, notesOccupied: TRIPLET_NOTES_OCCUPIED, bracketed: true,
                 location: top ? Tuplet.LOCATION_TOP : part.stem,
             });
-            tuplets.push({ tuplet, top });
+            if (!part.hiddenTuplets?.has(indices[0])) tuplets.push({ tuplet, top });
         }
         engravedParts.push({ part, notes });
         // Tuplet multipliers must be applied before the strict voice totals its ticks.
         return new Voice({ numBeats: BEATS_PER_BAR, beatValue: BEAT_NOTE_VALUE }).addTickables(notes);
     });
     new Formatter().joinVoices(voices).formatToStave(voices, stave);
+    for (const { part, notes } of engravedParts) {
+        for (const [index, note] of part.notes.entries()) {
+            if (note.hidden) notes[index].renderOptions.draw = true;
+        }
+    }
     for (const voice of voices) voice.draw(context, stave);
     for (const { part, notes } of engravedParts) {
         for (const [index, note] of part.notes.entries()) {

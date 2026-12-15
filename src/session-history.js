@@ -327,8 +327,9 @@ export class SessionHistory {
         this.warning = "";
     }
 
-    export() {
-        return serialize(this.sessions);
+    export(date) {
+        const sessions = this.sessions;
+        return serialize(date === undefined ? sessions : sessions.filter(session => session.durationByDate[date] > 0));
     }
 
     import(text) {

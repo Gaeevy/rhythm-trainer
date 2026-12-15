@@ -106,6 +106,8 @@ export async function practiceProgressFlow(browser, url) {
 
         const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#history-export").click()]);
         assert.equal(parseHistory(await readFile(await download.path(), "utf8")).length, 5);
+        const overnight = await sample(first, today.getTime() - 1000, 120, 1, "overnight");
+        await importSessions([overnight], 1);
         await page.locator("#practice-panel > summary").click();
         if (new URL(url).pathname === "/") {
             await page.screenshot({ path: "/tmp/rhythm-practice-progress-main.png", fullPage: true });
@@ -129,16 +131,30 @@ export async function practiceProgressFlow(browser, url) {
         const calendar = page.locator("#activity-calendar");
         assert.equal(await calendar.locator("button").count(), 90);
         const todayCell = calendar.locator('[aria-current="date"]');
+        const exportLink = page.getByRole("link", { name: "Download practice details" });
+        const readDailyExport = async date => {
+            const [file] = await Promise.all([page.waitForEvent("download"), exportLink.click()]);
+            assert.equal(file.suggestedFilename(), `rhythm-trainer-practice-${date}.json`);
+            return parseHistory(await readFile(await file.path(), "utf8"));
+        };
+        assert.equal(await todayCell.getAttribute("aria-pressed"), "true");
+        assert.deepEqual((await readDailyExport(localDate(today))).map(session => session.id).sort(),
+            [played.id, "example-1", "example-2", "example-4", "overnight"].sort());
         assert.equal(await todayCell.getAttribute("data-level"), "3");
         assert.equal(await page.locator("#activity-week").textContent(), "44 min");
         const yesterday = calendar.locator(`[data-date="${localDate(offsetDays(today, -1))}"]`);
         const empty = calendar.locator(`[data-date="${localDate(offsetDays(today, -2))}"]`);
         await empty.hover();
         assert.equal(await page.locator("#activity-detail").textContent(), "No logged practice");
+        await empty.tap();
+        assert.equal(await exportLink.isVisible(), false);
         await todayCell.focus();
         await page.keyboard.press("ArrowUp");
         assert.equal(await yesterday.evaluate(node => document.activeElement === node), true);
         assert.match(await page.locator("#activity-detail").textContent(), /12 min practiced/);
+        await yesterday.tap();
+        const previousDayExport = await readDailyExport(localDate(offsetDays(today, -1)));
+        assert.deepEqual(previousDayExport, [sessions[2], overnight]);
         await todayCell.tap();
         assert.equal(await page.locator("#activity-lessons li").count(), 2);
         if (new URL(url).pathname === "/") {
@@ -162,6 +178,7 @@ export async function practiceProgressFlow(browser, url) {
         await page.keyboard.press("Escape");
 
         await page.locator("#practice-panel > summary").click();
+        await importSessions(previousDayExport, 0);
         page.once("dialog", dialog => dialog.dismiss());
         await page.locator("#history-clear").click();
         assert.equal(await page.locator("#daily-time").textContent(), "32 / 25 min");

@@ -16,7 +16,7 @@ an accepted requirement.
 | `convertLesson()` strategy | Result | Selection |
 | --- | --- | --- |
 | `default` | Cymbals up; drums/pedal down | Try first |
-| `separateTuplets` | Hinted instruments use independent voices | Default grids conflict |
+| `separateTuplets` | Instruments with explicit or inferred triplets use independent voices | Default grids conflict |
 | `combined` | One downward-stem voice | Default succeeds and all played cymbal notes are eighths or shorter |
 
 Keep a combined candidate only if it converts and adds no rests. A played
@@ -24,11 +24,13 @@ quarter-note cymbal anywhere protects the entire lesson from combining, keeping
 ride and offbeat snare rhythms independent. Silent rests do not trigger that
 protection. Layout depends on rhythm. Keep policy in `lessonNotation()`.
 
-In a Swing lesson that uses the default two voices, a cymbal triplet can join
-the drums on the same grid when their hits occupy complementary slots and
-together fill the group. The resulting triplet has one beam and one number.
-The cymbal voice keeps an invisible rest for that interval and retains its
-independent rhythm elsewhere.
+In Swing, the expected hits across instruments determine each beat's grid.
+A hit at the middle eighth-note triplet position makes compatible swung eighths
+explicit. Compatible hand voices share the triplet and can beam across pads.
+An independent voice that plays only on the beat keeps its quarter note.
+When feet need their own voice on a shared grid, one triplet indication serves
+both voices. Explicit sixteenth-note triplets and independent straight
+subdivisions keep their grids. The rule applies only to the current beat.
 
 Every strategy preserves original performance ticks and note identities.
 Only `NotationError` permits another layout attempt. Other errors propagate.
@@ -46,7 +48,7 @@ rests. Explicit triplet slots stay literal. After writing the beats,
 Beams group by beat or tuplet. Shared voices use lighter downward stems and beams.
 VexFlow's `beamWidth` sets thickness.
 
-In Swing, complete triplets keep one beam across pad changes. Other beam groups
+In Swing, triplets keep one beam across pad changes. Other beam groups
 keep a pad in common across their hits, so a simultaneous hit on an extra pad
 can share the beam. Simultaneous hits in one voice share a stem. Triplet brackets
 and numbers align above the staff. Overlapping triplets keep their voice
@@ -60,7 +62,8 @@ quarter rests before a crash in an upper voice. Eighth rests before a crash sit
 higher to clear the lower voice. In Swing, a rest of at least one beat also
 hides when another voice plays through its entire duration. A swung eighth
 rest before an offbeat entrance hides if another voice plays on the beat. A
-rest shared by all voices appears once. Empty triplet slots remain visible.
+rest shared by all voices appears once. A shared hand and foot triplet shows
+a rest where both voices leave a slot empty.
 Hidden rests retain their durations and engraving anchors to preserve bar
 totals and marker timing. Layout selection compares rests before hiding.
 

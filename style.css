@@ -286,6 +286,9 @@ output { font-variant-numeric: tabular-nums; }
 .activity-day ul { list-style: none; padding: 0; }
 .activity-day li { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; }
 .activity-day li span:last-child { white-space: nowrap; }
+#activity-export { display: inline-flex; align-items: center; gap: 5px; margin-top: 9px; color: var(--muted); }
+#activity-export:is(:hover, :focus-visible) { color: var(--accent); }
+#activity-export[hidden] { display: none; }
 .history-settings { margin-top: 12px; font-size: 12px; }
 .history-settings summary { cursor: pointer; }
 .history-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
