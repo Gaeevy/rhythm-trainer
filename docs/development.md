@@ -41,7 +41,7 @@ run after branch switches. Integrate an existing custom hook before installing.
 | Fast verification before a push | `npm run check:fast` runs the linters and Node tests. |
 | Python tooling, catalog or packaging | `npm run test:tools` runs Python tests, including a real HTTP server on `127.0.0.1`. |
 | Dynamic Stability UI | `npm run test:browser -- --stability-only` checks the Score card, storage and narrow layout. |
-| Compact practice panel and velocity feedback | `npm run test:browser -- --compact-panel-only` checks the 300px and narrow layouts, MIDI feedback and resets. |
+| Practice panel and velocity feedback | `npm run test:browser -- --compact-panel-only` checks sidebar and stacked layouts, pad score alignment, full-width meters, MIDI feedback and resets. |
 | Practice Progress or Live Mastery Meter UI | `npm run test:browser -- --progress-only` runs the focused suite. Other browser suites are listed by `npm run test:browser -- --list`. |
 | Browser regression or release | `npm run test:browser` runs the full suite on both mounts. Allow about seven minutes. |
 | Docs only | Check links and examples. |
