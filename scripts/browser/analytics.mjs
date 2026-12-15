@@ -22,7 +22,7 @@ export async function analyticsFlow(browser, url) {
         assert.equal(await total.textContent(), "—");
         assert.match(await page.locator(".analytics-total").textContent(), /Score/);
         assert.equal(await page.locator(".analytics-blend, .analytics-groups, .analytics-progress").count(), 0);
-        assert.equal(await total.evaluate(node => parseFloat(getComputedStyle(node).fontSize)), 64);
+        assert.ok(await total.evaluate(node => parseFloat(getComputedStyle(node).fontSize) >= 72));
         assert.equal(await page.locator(".analytics-pads").evaluate(node => getComputedStyle(node).borderTopWidth), "1px");
         await observePlayback(page);
         await page.locator("#start-stop").click();
@@ -42,7 +42,7 @@ export async function analyticsFlow(browser, url) {
         await page.waitForFunction(() => document.querySelector("#analytics").dataset.completedBars === "1");
         assert.equal(await total.textContent(), "35", "Pad score 50 plus incomplete-group consistency 0 gives overall 35");
         assert.equal(await page.locator(".analytics-consistency output").textContent(), "0");
-        assert.equal(await page.locator('.analytics-pad[data-instrument="ride"] output').textContent(), "—");
+        assert.equal(await page.locator('.analytics-pad-feedback[data-instrument="ride"] output').textContent(), "—");
         await page.evaluate(() => window.midiTest.sendData("kit", [0x99, 36, 90], window.smoke.stamp(0)));
         await page.waitForFunction(() => document.querySelector(".analytics-total output").textContent === "100");
         assert.equal(await page.locator(".analytics-consistency output").textContent(), "100");
@@ -108,7 +108,8 @@ export async function analyticsFlow(browser, url) {
                 readable: view.width > 1000, sidebarWidth: panel.width, toolbarAbove: toolbar.bottom <= view.top,
                 overflow: document.documentElement.scrollWidth > innerWidth };
         });
-        assert.deepEqual(wide, { sideBySide: true, readable: true, sidebarWidth: 300, toolbarAbove: true, overflow: false });
+        assert.deepEqual(wide, { sideBySide: true, readable: true, sidebarWidth: 420, toolbarAbove: true, overflow: false });
+        assert.equal(await total.evaluate(node => getComputedStyle(node).fontSize), "84px");
         assert.equal(await page.locator("#analytics").count(), 1, "Sidebar uses the same panel, not duplicated stats");
         assert.equal(await page.locator("#analytics").textContent(), frozen);
         await page.locator(".session-details > summary").click();
@@ -119,9 +120,10 @@ export async function analyticsFlow(browser, url) {
 
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-analytics-wide.png", fullPage: true });
         await page.setViewportSize({ width: 1440, height: 1100 });
-        assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".practice-body")).display), "block");
+        assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".practice-body")).display), "grid");
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-analytics-desktop.png", fullPage: true });
         await page.setViewportSize({ width: 390, height: 844 });
+        assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".practice-body")).display), "block");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-analytics-narrow.png", fullPage: true });
         await page.setViewportSize({ width: 1440, height: 1100 });
@@ -131,7 +133,7 @@ export async function analyticsFlow(browser, url) {
         assert.equal(await page.locator(".analytics-consistency output").textContent(), "—");
         await page.locator("#start-stop").click();
         await page.getByRole("button", { name: "Disable Kick in notation", exact: true }).click();
-        assert.equal(await page.locator('.analytics-pad[data-instrument="kick"]').count(), 0);
+        assert.equal(await page.locator('.analytics-pad-feedback[data-instrument="kick"]').count(), 0);
         assert.equal(await total.textContent(), frozenScore);
         assert.match(await page.locator("#session-duration-label").textContent(), /^Last session/);
         await page.locator("#start-stop").click();

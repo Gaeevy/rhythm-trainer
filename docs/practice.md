@@ -67,7 +67,9 @@ score before the [Stability blend](#dynamic-stability). Misses and extras lower 
 **Score** trend arrow to see the change. [Scoring rules](development.md#practice-analytics)
 describe the calculation.
 
-The pad rows show **Timing** and, where applicable, **Dyn** and **Stab**.
+The score panel sits beside notation on desktop and below it on smaller
+screens. Each pad shows **Timing** and, where applicable, **Dyn** and
+**Stab** in an aligned row. Its velocity meter spans the row below.
 Open **Session totals** for hit counts and session time. The timer excludes
 count-in. When you reopen a lesson, **Score** shows the last saved result,
 and **Session totals** shows its duration and BPM. A new session replaces
@@ -84,7 +86,7 @@ meet the requested velocity. Each pad meter holds the last MIDI hit’s
 velocity, including extra hits. The two markers show its effective ghost
 maximum and accent minimum. Hits flash briefly, and a matched hit that
 misses its dynamic target flashes red. Hover over the meter for the last
-velocity and target result. The hi-hat pedal shows closure activity.
+velocity and target result. The hi-hat pedal shows closure activity as a dot.
 Keyboard hits contribute timing and leave the velocity display unchanged.
 Under **Practice settings → Dynamics thresholds**, start with ghost notes up
 to **45** and accents from **75**. Try quiet strokes and comfortable accents

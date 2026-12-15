@@ -51,10 +51,10 @@ export class AnalyticsView {
         this.clearVelocity();
         this.stabilityTracks = new Set(stabilityTracks);
         const pads = this.host.querySelector(".analytics-pads");
-        const columns = [{ heading: "Timing", metric: "score", label: "Timing", width: "40px" }];
-        if (hasDynamics) columns.push({ heading: "Dyn", metric: "dynamics", label: "Dynamics", width: "34px" });
-        if (this.stabilityTracks.size) columns.push({ heading: "Stab", metric: "stability", label: "Dynamic Stability", width: "34px" });
-        pads.style.setProperty("--analytics-columns", `minmax(0, 1fr) ${columns.map(column => column.width).join(" ")}`);
+        const columns = [{ heading: "Timing", metric: "score", label: "Timing" }];
+        if (hasDynamics) columns.push({ heading: "Dyn", metric: "dynamics", label: "Dynamics" });
+        if (this.stabilityTracks.size) columns.push({ heading: "Stab", metric: "stability", label: "Dynamic Stability" });
+        pads.style.setProperty("--analytics-metrics", columns.length);
         const header = padRow();
         header.classList.add("analytics-pad-header");
         for (const [heading, label] of [["Pad", "Pad"], ...columns.map(column => [column.heading, column.label])]) {
@@ -69,8 +69,11 @@ export class AnalyticsView {
         pads.replaceChildren();
         if (instruments.length) pads.append(header);
         for (const instrument of instruments) {
+            const feedback = document.createElement("div");
+            feedback.className = "analytics-pad-feedback";
+            feedback.dataset.instrument = instrument;
+            feedback.setAttribute("role", "rowgroup");
             const row = padRow();
-            row.dataset.instrument = instrument;
             const label = INSTRUMENTS[instrument].label;
             const pad = document.createElement("div");
             pad.setAttribute("role", "rowheader");
@@ -78,8 +81,7 @@ export class AnalyticsView {
             const name = document.createElement("span");
             name.textContent = INSTRUMENTS[instrument].compactLabel ?? label;
             name.title = label;
-            const velocity = new PadVelocityView(instrument, label);
-            pad.append(name, velocity.element);
+            pad.append(name);
             row.append(pad);
 
             const scores = new Map();
@@ -94,8 +96,17 @@ export class AnalyticsView {
                 row.append(cell);
                 scores.set(metric, output);
             }
+            const velocity = new PadVelocityView(instrument, label);
+            const velocityRow = document.createElement("div");
+            velocityRow.setAttribute("role", "row");
+            const velocityCell = document.createElement("div");
+            velocityCell.setAttribute("role", "cell");
+            velocityCell.setAttribute("aria-colspan", columns.length + 1);
+            velocityCell.append(velocity.element);
+            velocityRow.append(velocityCell);
+            feedback.append(row, velocityRow);
             this.rows.set(instrument, { scores, velocity });
-            pads.append(row);
+            pads.append(feedback);
         }
         this.completedBars = null;
     }

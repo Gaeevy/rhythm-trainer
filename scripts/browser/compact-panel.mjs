@@ -6,11 +6,27 @@ async function assertGrid(page) {
         const rows = [...panel.querySelectorAll(".analytics-pad")];
         const positions = row => [...row.children].map(cell => cell.getBoundingClientRect().left);
         const first = positions(rows[0]);
+        const headline = panel.querySelector(".analytics-headline");
+        const score = headline.querySelector(".analytics-total").getBoundingClientRect();
+        const history = headline.querySelector(".analytics-history").getBoundingClientRect();
+        const notation = document.querySelector(".practice-view").getBoundingClientRect();
+        const fits = node => node.scrollWidth <= node.clientWidth;
         return {
             aligned: rows.every(row => positions(row).every((left, index) => left === first[index])),
-            overflow: [panel, ...rows, ...rows.flatMap(row => [...row.children])]
-                .filter(node => node.scrollWidth > node.clientWidth)
+            overflow: [panel, headline, ...panel.querySelectorAll(".analytics-secondary > div"),
+                ...rows, ...rows.flatMap(row => [...row.children])]
+                .filter(node => !fits(node))
                 .map(node => [node.className, node.textContent, node.clientWidth, node.scrollWidth]),
+            metersFit: [...panel.querySelectorAll(".analytics-pad-feedback")].every(feedback => {
+                const row = feedback.querySelector(".analytics-pad").getBoundingClientRect();
+                const element = feedback.querySelector(".pad-velocity");
+                const meter = element.getBoundingClientRect();
+                const pedal = element.classList.contains("pad-velocity--pedal");
+                return meter.top > row.bottom && meter.left === row.left
+                    && (pedal ? meter.width === meter.height : meter.width === row.width && meter.height === 8);
+            }),
+            headlineFits: !history.width || score.right <= history.left,
+            notationFits: notation.top < panel.getBoundingClientRect().top || notation.width >= 870,
             railWidth: panel.querySelector("#live-mastery-bar").getBoundingClientRect().width,
             railBottom: panel.querySelector("#live-mastery-bar").getBoundingClientRect().bottom,
             panelBottom: panel.getBoundingClientRect().bottom,
@@ -19,13 +35,31 @@ async function assertGrid(page) {
     });
     assert.equal(layout.aligned, true);
     assert.deepEqual(layout.overflow, []);
+    assert.equal(layout.metersFit, true);
+    assert.equal(layout.headlineFits, true);
+    assert.equal(layout.notationFits, true);
     assert.equal(layout.railWidth, 8);
     assert.equal(layout.railBottom, layout.panelBottom);
     assert.equal(layout.documentFits, true);
 }
 
+async function playMidiBars(page, count) {
+    await startPlayback(page);
+    await page.evaluate(count => {
+        const notes = { ride: 51, hi_hat_pedal: 44, snare: 38, kick: 36, tom_3: 43, tom_1: 48 };
+        for (const [instrument, track] of window.smoke.assessment.tracks) {
+            for (const { tick, dynamic } of track.notes) {
+                if (tick >= 384 * count) continue;
+                const velocity = dynamic === "accent" ? 92 : dynamic === "ghost" ? 27 : 71;
+                window.midiTest.sendData("kit", [0x99, notes[instrument], velocity], window.smoke.stamp(tick / 96));
+            }
+        }
+    }, count);
+    await page.waitForFunction(count => Number(document.querySelector("#analytics").dataset.completedBars) >= count, count);
+}
+
 export async function compactPanelFlow(browser, url) {
-    const context = await browser.newContext({ viewport: { width: 1680, height: 1000 } });
+    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     await mockMidi(context, { ports: ["kit"] });
     try {
         const page = await context.newPage();
@@ -41,14 +75,9 @@ export async function compactPanelFlow(browser, url) {
         const fill = node => node.evaluate(element => element.style.getPropertyValue("--velocity"));
         const screenshot = async name => {
             if (new URL(url).pathname !== "/") return;
-            const clip = await panel.evaluate(node => {
-                const { left, top, width } = node.getBoundingClientRect();
-                const bottom = node.querySelector(".session-details").getBoundingClientRect().bottom;
-                return { x: left + scrollX, y: top + scrollY, width, height: bottom - top };
-            });
-            await page.screenshot({ path: `/tmp/rhythm-compact-${name}.png`, fullPage: true, clip });
+            await page.screenshot({ path: `/tmp/rhythm-panel-v2-${name}.png`, fullPage: true });
         };
-        assert.equal(await panel.evaluate(node => node.getBoundingClientRect().width), 300);
+        assert.equal(await panel.evaluate(node => node.getBoundingClientRect().width), 420);
         assert.equal(await panel.locator(".session-details").getAttribute("open"), null);
         assert.equal(await panel.locator("#session-duration").isVisible(), false);
         assert.equal(await panel.locator(".lesson-progress, #mastery-progress, #live-mastery-remaining").count(), 0);
@@ -123,37 +152,42 @@ export async function compactPanelFlow(browser, url) {
         assert.equal(await fill(snare), "");
         await page.evaluate(() => window.midiTest.connect("kit", true));
 
-        const complex = "jazz-paradiddles-06-13-eight-bar-musical-study";
-        await selectLesson(page, complex);
-        await waitForLesson(page, complex);
+        const sixPads = "jazz-paradiddles-06-13-eight-bar-musical-study";
+        await selectLesson(page, sixPads);
+        await waitForLesson(page, sixPads);
         assert.equal(await row("snare").locator(".pad-velocity").getAttribute("aria-label"), "Snare: No MIDI velocity");
-        assert.equal(await panel.locator(".analytics-pad[data-instrument]").count(), 6);
+        assert.equal(await panel.locator(".analytics-pad-feedback[data-instrument]").count(), 6);
         await setBpm(page, 300);
-        await startPlayback(page);
-        await page.evaluate(() => {
-            const notes = { ride: 51, hi_hat_pedal: 44, snare: 38, kick: 36, tom_3: 43, tom_1: 48 };
-            for (const [instrument, track] of window.smoke.assessment.tracks) {
-                for (const { tick, dynamic } of track.notes) {
-                    if (tick >= 384 * 4) continue;
-                    const velocity = dynamic === "accent" ? 92 : dynamic === "ghost" ? 27 : 71;
-                    window.midiTest.sendData("kit", [0x99, notes[instrument], velocity], window.smoke.stamp(tick / 96));
-                }
-            }
-        });
-        await page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) >= 4);
-        await page.locator("#start-stop").click();
+        await playMidiBars(page, 8);
         await assertGrid(page);
         await screenshot("six-instruments");
-        await page.setViewportSize({ width: 320, height: 800 });
-        await assertGrid(page);
-        await screenshot("narrow");
-        await page.setViewportSize({ width: 1680, height: 1000 });
+        await page.locator("#start-stop").click();
         await startPlayback(page);
         assert.equal(await fill(snare), "", "Starting clears held velocities");
         await page.evaluate(() => window.midiTest.sendData("kit", [0x99, 38, 110]));
         assert.equal(await fill(snare), `${100 * 110 / 127}%`);
         await page.getByRole("button", { name: "Disable Kick in notation", exact: true }).click();
         assert.equal(await fill(snare), "", "Changing enabled tracks clears held velocities");
+        await page.getByRole("button", { name: "Enable Kick in notation", exact: true }).click();
+
+        const complex = "jazz-paradiddles-04-13-feathering-the-bass-drum";
+        await selectLesson(page, complex);
+        await waitForLesson(page, complex);
+        await setBpm(page, 300);
+        await playMidiBars(page, 4);
+        assert.equal(await panel.locator(".analytics-pad-header").textContent(), "PadTimingDynStab");
+        assert.equal(await row("kick").locator(".analytics-pad-score").textContent(), "100");
+        for (const [width, height, sidebarWidth] of [
+            [1920, 1080, 420], [1600, 900, 352], [1440, 900, 340], [1280, 800, 340],
+            [1279, 800, 1213], [800, 900, 766], [390, 844, 356], [320, 800, 286],
+        ]) {
+            await page.setViewportSize({ width, height });
+            assert.equal(await panel.evaluate(node => node.getBoundingClientRect().width), sidebarWidth);
+            await assertGrid(page);
+            assert.equal(await panel.locator(".analytics-pad-header").textContent(), "PadTimingDynStab");
+            if (width === 1440) await screenshot("complex-1440");
+            if (width === 390) await screenshot("mobile");
+        }
         await selectLesson(page, "straight-exercise-01");
         await waitForLesson(page, "straight-exercise-01");
         await page.setViewportSize({ width: 320, height: 800 });

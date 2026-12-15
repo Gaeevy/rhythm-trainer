@@ -194,7 +194,7 @@ export async function practiceProgressFlow(browser, url) {
 
 export async function liveMasteryFlow(browser, url) {
     const first = BUNDLED_LESSONS.find(entry => entry.id === FIRST_LESSON);
-    const context = await browser.newContext({ viewport: { width: 1680, height: 1000 } });
+    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     await mockMidi(context, { ports: ["kit"] });
     try {
         const page = await context.newPage();
@@ -209,6 +209,11 @@ export async function liveMasteryFlow(browser, url) {
         const bar = page.locator("#live-mastery-bar");
         const progress = () => bar.evaluate(node => node.value);
         const saved = () => page.evaluate(key => localStorage.getItem(key), HISTORY_KEY);
+        const screenshot = async name => {
+            if (new URL(url).pathname === "/") {
+                await page.screenshot({ path: `/tmp/rhythm-panel-v2-${name}.png`, fullPage: true });
+            }
+        };
         assert.deepEqual(await bar.evaluate(node => [getComputedStyle(node).writingMode, getComputedStyle(node).direction]),
             ["vertical-lr", "rtl"]);
 
@@ -247,6 +252,8 @@ export async function liveMasteryFlow(browser, url) {
         assert.equal(await progress(), 32);
         assert.match(await bar.getAttribute("aria-valuetext"), /32 \/ 120 seconds · Score ≥ 85/);
         assert.equal(await meter.getAttribute("data-state"), "building");
+        assert.equal(await page.locator(".analytics-total output").textContent(), "100");
+        await screenshot("single-pad-partial-mastery");
         await complete(17);
         assert.ok(Number(await page.locator(".analytics-total output").textContent()) >= 85);
         assert.equal(await progress(), 26);
@@ -262,13 +269,7 @@ export async function liveMasteryFlow(browser, url) {
         assert.equal(await page.locator(`[data-lesson-id="${first.id}"]`).getAttribute("data-mastered"), "true");
         assert.equal(await page.locator("#lesson-practice-time").textContent(), "0m");
         assert.equal(await saved(), null);
-        if (new URL(url).pathname === "/") {
-            const clip = await page.locator("#analytics").evaluate(node => {
-                const { left, top, width, height } = node.getBoundingClientRect();
-                return { x: left + scrollX, y: top + scrollY, width, height };
-            });
-            await page.screenshot({ path: "/tmp/rhythm-compact-mastery.png", fullPage: true, clip });
-        }
+        await screenshot("mastery-achieved");
         await complete(100);
         assert.ok(Number(await page.locator(".analytics-total output").textContent()) < 85);
         assert.equal(await progress(), 120);
