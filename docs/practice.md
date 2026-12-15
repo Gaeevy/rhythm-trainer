@@ -63,16 +63,15 @@ see the [lesson 03 demonstration at 10:51](https://www.youtube.com/watch?v=PFtjy
 of simultaneous hits. When the app evaluates the velocity of matched MIDI
 hits with a dynamics target, **Dynamics** contributes **20%** of the overall
 score before the [Stability blend](#dynamic-stability). Misses and extras lower the score. Scores update after the bar closes.
-**—** means results are still insufficient. Arrows show the trend, and hovering
-gives the change. [Scoring rules](development.md#practice-analytics) describe
-the calculation.
+**—** means a metric is unavailable or needs more results. Hover over the
+**Score** trend arrow to see the change. [Scoring rules](development.md#practice-analytics)
+describe the calculation.
 
-The **Score** card also shows elapsed practice time. The timer starts at
-**0:00** at the start of each session and excludes the count-in. When you
-reopen a lesson, **Last session** shows its saved duration, BPM and scores.
-A failed audio start leaves that result visible. A new session replaces the
-saved result once it ends with a matched hit in a completed, scored bar.
-The browser saves it when playback stops, including when you leave the page.
+The pad rows show **Timing** and, where applicable, **Dyn** and **Stab**.
+Open **Session totals** for hit counts and session time. The timer excludes
+count-in. When you reopen a lesson, **Score** shows the last saved result,
+and **Session totals** shows its duration and BPM. A new session replaces
+that result after it ends with a matched hit in a completed, scored bar.
 
 ### Dynamics
 
@@ -80,9 +79,13 @@ In Jazz paradiddles 01, accent the first stroke of each four-note group and
 play the other snare strokes softly. The guide drums demonstrate the contrast.
 Jazz paradiddles 02 practices the same sticking in continuous triplets.
 
-The **Dynamics** score shows how often matched MIDI hits meet the requested
-velocity. Hover a played note for its timing and dynamics feedback.
-Keyboard hits contribute timing only.
+**Dynamics** and each pad’s **Dyn** score show how often matched MIDI hits
+meet the requested velocity. Each pad meter holds the last MIDI hit’s
+velocity, including extra hits. The two markers show its effective ghost
+maximum and accent minimum. Hits flash briefly, and a matched hit that
+misses its dynamic target flashes red. Hover over the meter for the last
+velocity and target result. The hi-hat pedal shows closure activity.
+Keyboard hits contribute timing and leave the velocity display unchanged.
 Under **Practice settings → Dynamics thresholds**, start with ghost notes up
 to **45** and accents from **75**. Try quiet strokes and comfortable accents
 while watching velocity in **MIDI setup**. Choose a **Pad** to save its own
@@ -100,9 +103,8 @@ at the same prescribed dynamic. It compares neutral strokes, accents and
 ghost notes within their own groups. Both hands contribute to the same group.
 **Dynamics** still measures whether each hit met its velocity target.
 
-Selected lessons show **Stability** in the **Score** card and beside **Timing**
-in the instrument rows. **—** shows while the score collects eight comparable
-MIDI pairs. Each instrument also needs eight pairs for its own score.
+Selected lessons show per-pad Dynamic Stability under **Stab**.
+**—** shows while the score collects eight comparable MIDI pairs. Each instrument also needs eight pairs for its own score.
 A miss or a hit without valid MIDI velocity breaks the comparison for that
 instrument and dynamic. Only enabled, configured instruments contribute.
 Keyboard practice and the hi-hat pedal do not supply Stability pairs.
@@ -121,29 +123,32 @@ For a real-kit check, compare marker and audio alignment, play simultaneous
 hits over several loops, test reconnecting the kit and adjust latency. Check
 the listening balance and score readability at your practice tempo. For
 Stability, compare even strokes with deliberate left–right differences and
-check quiet kick feathering on the MPS-850.
+check quiet kick feathering on the MPS-850. Verify the velocity meters at
+your playing distance, including pedal closures, soft strokes, accents and
+clearing the display after a disconnect.
 
 ## Practice Progress
 
-**Lesson Progress** shows Mastered BPM, practice time, the number of saved
-sessions and the latest result. A lesson with a **Target BPM** is mastered when
-Mastered BPM reaches its target. The **lesson dropdown** marks mastered,
-practiced and unstarted lessons. Folder counts include descendant lessons with
-targets. Lessons without targets still get practice time and Mastered BPM.
+The BPM beside **Score** shows historical **Mastered BPM** and, when set,
+**Target BPM**. The checkmark applies to the selected BPM. Hover over it
+to see whether you mastered that BPM in a prior session or in this one.
+The clock shows total logged time across saved sessions for this lesson.
 
-The **Mastery Meter** beside **Score** shows your current BPM, remaining time
-and whether progress is building or falling. Enable every lesson instrument
-that has notes to track mastery. Each assessed bar with a matched hit and a
-live Score of at least **85** adds its duration. A Score below 85 or a bar
-with expected notes and zero matches subtracts three times the bar duration.
-Count-in and empty musical bars leave progress unchanged.
+The **lesson dropdown** marks mastered, practiced and unstarted lessons.
+Folder counts include descendant lessons whose Mastered BPM reaches Target BPM.
+Lessons without targets still get practice time and Mastered BPM.
 
-At **120 seconds** the meter shows **Mastered this session** and immediately
-updates Lesson Progress and the lesson dropdown. Playback continues at the
-same BPM. Further practice leaves the achievement in place. The browser
-saves it when the session ends, including on Stop or page exit. Each Start
-begins a fresh attempt, and **Previously mastered** marks tempos already
-achieved on the same lesson revision.
+The **Mastery Meter** fills from the bottom along the left edge of the
+practice panel. Enable every lesson instrument that has notes to track
+mastery. Each assessed bar with a matched hit and a live Score of at least
+**85** adds its duration. A Score below 85 or a bar with expected notes and
+zero matches subtracts three times the bar duration. Count-in and empty
+musical bars leave progress unchanged.
+
+At **120 seconds** the meter stays full and the checkmark appears for the
+selected BPM. The lesson dropdown updates immediately. Playback continues
+at the same BPM. The browser saves mastery when the session ends, including
+on Stop or page exit. Each Start begins a fresh attempt.
 
 **Mastered BPM** is the highest qualified tempo for that revision. Older
 sessions still qualify with a whole-session score of at least 85, 120 seconds

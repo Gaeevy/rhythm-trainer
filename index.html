@@ -103,36 +103,31 @@
       <p id="position" class="visually-hidden">Bar 1 / 1 · Beat 1 · Loop 1</p>
       </div>
       <aside class="practice-analytics" aria-label="Practice analytics">
-      <div class="practice-scores">
-      <section id="live-mastery" class="live-mastery" aria-labelledby="live-mastery-title" hidden>
-        <h2 id="live-mastery-title">Mastery <span id="live-mastery-bpm"></span></h2>
-        <progress id="live-mastery-bar" value="0" aria-labelledby="live-mastery-title" aria-describedby="live-mastery-remaining live-mastery-state"></progress>
-        <span id="live-mastery-remaining" class="live-mastery-remaining"></span>
-        <span id="live-mastery-state" class="live-mastery-state"></span>
-        <span id="live-mastery-status" class="live-mastery-status" role="status"></span>
-      </section>
-      <section id="analytics" class="analytics" aria-label="Practice scores">
-        <div class="analytics-headline">
-          <div class="analytics-total"><span>Score</span><output aria-label="Overall score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
-          <div class="analytics-consistency" hidden><span title="How tightly simultaneous hits land together. Incomplete groups receive zero points.">Consistency</span><output aria-label="Consistency score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
-        </div>
-        <p class="analytics-session"><span id="session-duration-label">Session</span> <time id="session-duration" datetime="PT0S">0:00</time></p>
-        <div class="analytics-pad analytics-dynamics" hidden><span title="Share of matched MIDI hits within the requested velocity range.">Dynamics</span><output aria-label="Dynamics score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
-        <div class="analytics-pad analytics-stability" hidden><span>Stability</span><output aria-label="Dynamic Stability score out of 100">—</output><span class="analytics-trend" aria-label="Building trend" title="Building trend"></span></div>
-        <div class="analytics-pads" aria-label="Scores by pad"></div>
-      </section>
-      </div>
-      <section id="lesson-progress" class="lesson-progress" aria-labelledby="lesson-progress-title" hidden>
-        <h2 id="lesson-progress-title">Lesson Progress</h2>
-        <div class="lesson-progress-metrics">
-          <div><span id="mastered-label">Mastered / Target BPM</span>
-            <strong id="mastered-bpm"></strong>
-            <progress id="mastery-progress" max="1" value="0" aria-labelledby="mastered-label"></progress>
+        <section id="analytics" class="analytics" aria-label="Practice scores">
+          <div id="live-mastery" class="live-mastery" hidden>
+            <progress id="live-mastery-bar" value="0" aria-label="Live mastery progress" tabindex="0"></progress>
           </div>
-          <div><span>Practice</span><strong id="lesson-practice-time"></strong><small id="lesson-session-count"></small></div>
-          <div id="history-last" hidden><span>Last session</span><strong id="history-last-score"></strong></div>
-        </div>
-      </section>
+          <span id="live-mastery-status" class="visually-hidden" role="status"></span>
+          <div class="analytics-headline">
+            <div class="analytics-total">
+              <span>Score</span>
+              <div><output aria-label="Overall score out of 100">—</output><span class="analytics-trend" role="img"></span></div>
+            </div>
+            <div id="lesson-history" class="analytics-history" hidden>
+              <div>
+                <span id="mastered-bpm" role="img"></span>
+                <span id="selected-bpm-mastery" class="analytics-mastery-check" role="img" tabindex="0" hidden>✓</span>
+              </div>
+              <div><span aria-hidden="true">◷</span> <time id="lesson-practice-time" datetime="PT0S">0m</time></div>
+            </div>
+          </div>
+          <div class="analytics-secondary">
+            <div class="analytics-consistency"><span title="How tightly simultaneous hits land together. Incomplete groups receive zero points.">Consistency</span><output aria-label="Consistency score out of 100">—</output></div>
+            <div class="analytics-dynamics"><span title="Share of matched MIDI hits within the requested velocity range.">Dynamics</span><output aria-label="Dynamics score out of 100">—</output></div>
+            <div class="analytics-stability"><span>Stability</span><output aria-label="Dynamic Stability score out of 100">—</output></div>
+          </div>
+          <div class="analytics-pads" role="table" aria-label="Scores by pad"></div>
+        </section>
       <details class="session-details"><summary>Session totals</summary>
       <div class="session-summary" aria-label="Session totals">
         <div><span>On time</span><output id="score-on_time">0</output></div>
@@ -143,6 +138,8 @@
         <div><span>Mean absolute error</span><output id="mean-error">—</output></div>
       </div>
       <p class="session-meta"><output id="session-loops">0</output> <span id="session-loop-label">loops completed</span></p>
+      <p class="session-meta"><span id="session-duration-label">Session</span> <time id="session-duration" datetime="PT0S">0:00</time></p>
+      <p id="history-last" class="session-meta" hidden>Last session <strong id="history-last-score"></strong></p>
       </details>
       </aside>
       </div>

@@ -1,31 +1,34 @@
 import { barClosingDelay, completedBarCount, resultBar, scorePractice, TREND_BARS } from "./analytics.js";
 import { INSTRUMENTS } from "./instruments.js";
+import { PadVelocityView } from "./pad-velocity-view.js";
 import { PROGRESSION } from "./practice-progress.js";
 
 const stabilityHelp = "Dynamic Stability measures how consistently you reproduce the velocity of comparable strokes on the same instrument.";
 const stabilityTitle = value => value == null ? `${stabilityHelp} Waiting for comparable MIDI strokes.` : stabilityHelp;
-
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 
-function showScore(row, metric, threshold = Infinity) {
-    const score = row.querySelector("output"), trend = row.querySelector(".analytics-trend");
-    const value = metric?.score;
-    let display = "—";
-    if (value != null) {
-        const rounded = Math.round(value);
-        display = value < threshold && rounded >= threshold
-            ? (Math.floor(value * 10) / 10).toFixed(1) : String(rounded);
-    }
-    text(score, display);
+function showScore(output, value, threshold = Infinity) {
+    const rounded = Math.round(value);
+    const display = value < threshold && rounded >= threshold
+        ? (Math.floor(value * 10) / 10).toFixed(1) : String(rounded);
+    text(output, value == null ? "—" : display);
+}
+
+function showTrend(trend, metric) {
     const symbols = { up: "↑", down: "↓", steady: "~" };
     text(trend, symbols[metric?.trend] ?? "");
     const label = metric?.change == null ? "Building trend"
-        : `${metric.trend === "steady" ? "Approximately unchanged" : metric.trend === "up" ? "Improving" : "Declining"}; `
+        : `${metric.trend === "steady" ? "Approximately unchanged" : metric.trend === "up" ? "Improving" : "Declining"}. `
             + `${Math.abs(metric.change).toFixed(1)} points ${metric.change < 0 ? "lower" : "higher"} than ${TREND_BARS} bars ago`;
-    if (trend.title !== label) {
-        trend.title = label;
-        trend.setAttribute("aria-label", label);
-    }
+    trend.title = label;
+    trend.setAttribute("aria-label", label);
+}
+
+function padRow() {
+    const row = document.createElement("div");
+    row.className = "analytics-pad";
+    row.setAttribute("role", "row");
+    return row;
 }
 
 /** Display-only snapshot, gated on completed bars and canonical result changes. */
@@ -37,54 +40,84 @@ export class AnalyticsView {
         this.assessment = null;
         this.savedSession = null;
         this.report = null;
-        this.hasDynamics = false;
         this.stabilityTracks = new Set();
         this.completedBars = null;
         this.dirty = false;
-        this.duration = host.querySelector("#session-duration");
-        this.durationLabel = host.querySelector("#session-duration-label");
+        this.duration = document.getElementById("session-duration");
+        this.durationLabel = document.getElementById("session-duration-label");
     }
 
-    setInstruments(instruments, { hasDynamics = false, stabilityTracks = [] } = {}) {
-        this.hasDynamics = hasDynamics;
+    setInstruments(instruments, { hasDynamics, stabilityTracks }) {
+        this.clearVelocity();
         this.stabilityTracks = new Set(stabilityTracks);
         const pads = this.host.querySelector(".analytics-pads");
-        pads.classList.toggle("analytics-pads-with-stability", this.stabilityTracks.size > 0);
-        const header = document.createElement("div");
-        header.className = "analytics-pad analytics-pad-header";
-        for (const label of ["", "Timing", "", "Stability"]) {
+        const columns = [{ heading: "Timing", metric: "score", label: "Timing", width: "40px" }];
+        if (hasDynamics) columns.push({ heading: "Dyn", metric: "dynamics", label: "Dynamics", width: "34px" });
+        if (this.stabilityTracks.size) columns.push({ heading: "Stab", metric: "stability", label: "Dynamic Stability", width: "34px" });
+        pads.style.setProperty("--analytics-columns", `minmax(0, 1fr) ${columns.map(column => column.width).join(" ")}`);
+        const header = padRow();
+        header.classList.add("analytics-pad-header");
+        for (const [heading, label] of [["Pad", "Pad"], ...columns.map(column => [column.heading, column.label])]) {
             const cell = document.createElement("span");
-            cell.textContent = label;
+            cell.setAttribute("role", "columnheader");
+            cell.textContent = heading;
+            cell.title = label;
             header.append(cell);
         }
+
         this.rows.clear();
+        pads.replaceChildren();
+        if (instruments.length) pads.append(header);
         for (const instrument of instruments) {
-            const row = document.createElement("div");
-            row.className = "analytics-pad";
+            const row = padRow();
             row.dataset.instrument = instrument;
+            const label = INSTRUMENTS[instrument].label;
+            const pad = document.createElement("div");
+            pad.setAttribute("role", "rowheader");
+            pad.className = "analytics-pad-input";
             const name = document.createElement("span");
-            name.textContent = INSTRUMENTS[instrument].label;
-            const score = document.createElement("output");
-            score.setAttribute("aria-label", `${INSTRUMENTS[instrument].label} timing score out of 100`);
-            const trend = document.createElement("span");
-            trend.className = "analytics-trend";
-            row.append(name, score, trend);
-            if (this.stabilityTracks.size) {
-                const stability = document.createElement("output");
-                stability.className = "analytics-pad-stability";
-                stability.setAttribute("aria-label", `${INSTRUMENTS[instrument].label} Stability score out of 100`);
-                row.append(stability);
+            name.textContent = INSTRUMENTS[instrument].compactLabel ?? label;
+            name.title = label;
+            const velocity = new PadVelocityView(instrument, label);
+            pad.append(name, velocity.element);
+            row.append(pad);
+
+            const scores = new Map();
+            for (const { metric, label: scoreLabel } of columns) {
+                const cell = document.createElement("div");
+                cell.setAttribute("role", "cell");
+                const output = document.createElement("output");
+                output.className = `analytics-pad-${metric}`;
+                output.setAttribute("aria-label", `${label} ${scoreLabel} score out of 100`);
+                showScore(output, null);
+                cell.append(output);
+                row.append(cell);
+                scores.set(metric, output);
             }
-            this.rows.set(instrument, row);
-            showScore(row, null);
+            this.rows.set(instrument, { scores, velocity });
+            pads.append(row);
         }
-        pads.replaceChildren(...(this.stabilityTracks.size ? [header] : []), ...this.rows.values());
         this.completedBars = null;
     }
 
+    setVelocityThresholds(defaults, overrides) {
+        for (const [instrument, { velocity }] of this.rows) velocity.setThresholds(overrides[instrument] ?? defaults);
+    }
+
+    clearVelocity() {
+        for (const { velocity } of this.rows.values()) velocity.clear();
+    }
+
+    showHit(hit) {
+        this.rows.get(hit.instrument)?.velocity.showHit(hit);
+    }
+
+    showHitResult(hit, result) {
+        this.rows.get(hit.instrument)?.velocity.showResult(hit, result);
+    }
+
     onResult(result) {
-        // An unfinished bar cannot affect displayed scores. Late corrections
-        // and extras in completed bars can, even when no new bar has elapsed.
+        // Late corrections and extras in completed bars can change displayed scores.
         if (this.assessment && this.completedBars > 0 && resultBar(this.assessment, result) < this.completedBars) {
             this.dirty = true;
         }
@@ -114,31 +147,23 @@ export class AnalyticsView {
         const report = assessment && completedBars > 0
             ? scorePractice(assessment, completedBars, previousBars, this.onBar) : null;
         this.report = report;
-        const overall = savedSession ? { score: savedSession.score } : report?.overall;
-        showScore(this.host.querySelector(".analytics-total"), overall, PROGRESSION.masteryScoreThreshold);
-        const consistency = this.host.querySelector(".analytics-consistency");
-        const consistencyMetric = savedSession?.consistency != null ? { score: savedSession.consistency } : report?.consistency;
-        const dynamicsMetric = savedSession?.dynamics != null ? { score: savedSession.dynamics } : report?.dynamics;
-        consistency.hidden = !consistencyMetric;
-        showScore(consistency, consistencyMetric);
-        const dynamics = this.host.querySelector(".analytics-dynamics");
-        if (savedSession) dynamics.hidden = !dynamicsMetric;
-        else dynamics.hidden = !this.hasDynamics;
-        showScore(dynamics, dynamicsMetric);
-        const stability = this.host.querySelector(".analytics-stability");
-        const stabilityMetric = savedSession ? { score: savedSession.stability } : report?.stability;
-        stability.hidden = !this.stabilityTracks.size;
-        stability.firstElementChild.title = stabilityTitle(stabilityMetric?.score);
-        showScore(stability, stabilityMetric);
-        for (const [instrument, row] of this.rows) {
+        showScore(this.host.querySelector(".analytics-total output"), savedSession?.score ?? report?.overall.score,
+            PROGRESSION.masteryScoreThreshold);
+        showTrend(this.host.querySelector(".analytics-trend"), report?.overall);
+        for (const metric of ["consistency", "dynamics", "stability"]) {
+            const row = this.host.querySelector(`.analytics-${metric}`);
+            const value = savedSession?.[metric] ?? report?.[metric]?.score;
+            showScore(row.querySelector("output"), value);
+            if (metric === "stability") row.firstElementChild.title = stabilityTitle(value);
+        }
+        for (const [instrument, { scores }] of this.rows) {
             const pad = report?.pads.find(pad => pad.instrument === instrument);
-            showScore(row, pad);
-            const output = row.querySelector(".analytics-pad-stability");
-            if (output) {
-                const available = this.stabilityTracks.has(instrument);
-                const value = available ? savedSession ? savedSession.stabilityPads?.[instrument] : pad?.stability : null;
-                text(output, value == null ? "—" : String(Math.round(value)));
-                output.title = available ? stabilityTitle(value) : "Stability is unavailable for this instrument.";
+            for (const [metric, output] of scores) {
+                const value = metric === "stability" && savedSession && this.stabilityTracks.has(instrument)
+                    ? savedSession.stabilityPads?.[instrument] : pad?.[metric];
+                showScore(output, value);
+                if (metric === "stability") output.title = this.stabilityTracks.has(instrument)
+                    ? stabilityTitle(value) : "Stability is unavailable for this instrument.";
             }
         }
         this.host.dataset.completedBars = String(completedBars);

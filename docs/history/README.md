@@ -27,3 +27,4 @@ Git and merged PRs retain detailed plans, intermediate reviews and release check
 | 2026-12-14 | [Live Mastery Meter](2026-12-14-live-mastery-meter.md) |
 | 2026-12-14 | [Development checks](2026-12-14-development-checks.md) |
 | 2026-12-14 | [Dynamic Stability](2026-12-14-dynamic-stability.md) |
+| 2026-12-15 | [Compact practice panel and live velocity feedback](2026-12-15-compact-practice-panel.md) |

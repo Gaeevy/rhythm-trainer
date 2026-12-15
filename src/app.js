@@ -74,12 +74,14 @@ function showFeedback(result) {
 }
 
 function recordInputHit(hit) {
+    analyticsView.showHit(hit);
     if (!playback?.running || !assessment) return;
     const instrument = hit.instrument;
     if (!assessment.tracks.has(instrument)) return;
     const result = assessment.recordHit({
         ...hit, instrument, audioTime: audioTimeForEvent(audio.context, hit.originalTimeStamp),
     });
+    analyticsView.showHitResult(hit, result);
     if (result) showFeedback(result);
     updateSummary();
 }
@@ -112,7 +114,10 @@ const midi = new MidiInput({
     onHit: recordInputHit,
     onChange: () => renderMidi(midi),
     onActivity: () => renderMidiActivity(midi),
-    onDisconnect: () => stop("MIDI disconnected · Loop stopped", SessionEnd.MIDI),
+    onDisconnect: () => {
+        stop("MIDI disconnected · Loop stopped", SessionEnd.MIDI);
+        analyticsView.clearVelocity();
+    },
 });
 
 function persistPractice() {
@@ -160,7 +165,7 @@ function setTempo(value) {
     bpmInput.setAttribute("aria-valuetext", `${currentBpm} BPM`);
     element("bpm-level").textContent = currentBpm;
     updateTempoReset();
-    progressView.renderMastery();
+    progressView.renderLesson();
 }
 
 function updateTempoReset() {
@@ -228,11 +233,16 @@ function updateAnalyticsInstruments() {
         && (dynamics?.unmarked || dynamics?.accents?.length || dynamics?.ghosts?.length));
     const stabilityTracks = (lesson.stabilityTracks ?? []).filter(instrument => instruments.includes(instrument));
     analyticsView.setInstruments(instruments, { hasDynamics, stabilityTracks });
+    updateVelocityThresholds();
     const quietTracks = tracks.filter(track => track.notes.length && track.dynamics?.unmarked === "ghost")
         .map(track => INSTRUMENTS[track.instrument].label);
     const hint = element("notation-dynamics-hint");
     hint.hidden = quietTracks.length === 0;
     hint.textContent = quietTracks.length ? `Play unmarked notes softly (${quietTracks.join(", ")}).` : "";
+}
+
+function updateVelocityThresholds() {
+    analyticsView.setVelocityThresholds(preferences, preferences.dynamicsByInstrument);
 }
 
 function toggleTrack(instrument) {
@@ -317,7 +327,7 @@ function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
             history.save(session);
             progressView.update();
         } else {
-            progressView.renderMastery();
+            progressView.renderLesson();
         }
     }
     if (animation !== null) cancelAnimationFrame(animation);
@@ -352,7 +362,6 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
         lessonSelect.dataset.loadedId = id;
         const requestedTempo = Object.hasOwn(preferences.tempos, id) ? preferences.tempos[id] : lesson.bpm;
         setTempo(requestedTempo);
-        progressView.renderLesson();
         if (!initial) persistPractice();
         showStatus(currentBpm === requestedTempo ? "Ready"
             : `Tempo set to ${currentBpm} BPM (integer range ${MIN_BPM}–${MAX_BPM})`);
@@ -428,6 +437,7 @@ startButton.addEventListener("click", async () => {
             if (audio.context.state !== "running") throw new Error("Audio is unavailable. Try Start again.");
         }
         updateVolumes(false);
+        analyticsView.clearVelocity();
         playback.start(lesson, {
             bpm: currentBpm, countIn: countInInput.checked, disabledInstruments: preferences.disabledInstruments,
             backing, preparedBacking,
@@ -528,6 +538,8 @@ for (const input of Object.values(dynamicsInputs)) {
         } else {
             Object.assign(preferences, thresholds);
         }
+        analyticsView.clearVelocity();
+        updateVelocityThresholds();
         persistPractice();
     });
 }
@@ -535,6 +547,8 @@ dynamicsInstrument.addEventListener("change", showDynamicsThresholds);
 useDefaultThresholds.addEventListener("click", () => {
     stop("Dynamics thresholds changed · Press Start to restart", SessionEnd.SETTINGS);
     delete preferences.dynamicsByInstrument[dynamicsInstrument.value];
+    analyticsView.clearVelocity();
+    updateVelocityThresholds();
     showDynamicsThresholds();
     dynamicsInstrument.focus();
     persistPractice();
