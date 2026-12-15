@@ -37,6 +37,8 @@ def assessment_revision(lesson: dict) -> str:
 def catalog_source(root: Path) -> str:
     """Read catalog metadata. Full lesson validation belongs to src/lesson.js."""
     lessons = []
+    migration_path = root / "config/dynamics-v2-lesson-revisions.json"
+    dynamics_migration = json.loads(migration_path.read_text(encoding="utf-8")) if migration_path.exists() else {}
     ids: set[str] = set()
     lesson_root = root / "lessons"
     if lesson_root.is_symlink() or any(path.is_symlink() for path in lesson_root.rglob("*")):
@@ -66,6 +68,9 @@ def catalog_source(root: Path) -> str:
             "id": path.stem, "title": title, "path": relative.as_posix(), "group": group,
             "lessonRevision": revision,
         }
+        migration = dynamics_migration.get(path.stem)
+        if migration and migration["to"] == revision:
+            entry["previousDynamicsRevision"] = migration["from"]
         if "targetBpm" in lesson:
             target_bpm = lesson["targetBpm"]
             if type(target_bpm) is not int or not 20 <= target_bpm <= 300:

@@ -12,12 +12,14 @@ function prepareNotation(lesson) {
     const tracks = new Map();
     for (const { instrument, notes, sticking, dynamics } of lesson.tracks) {
         const staff = DRUM_KEY[instrument];
-        const refs = notes.map((performanceTick, noteIndex) => ({
-            instrument, performanceTick, noteIndex, sticking: sticking?.[noteIndex],
-            dynamicMark: noteDynamic(dynamics, performanceTick) === "accent" ? "accent"
-                : dynamics?.ghosts?.includes(performanceTick) ? "ghost" : undefined,
-            id: `${instrument}:${performanceTick}`, key: staff.key,
-        }));
+        const refs = notes.map((performanceTick, noteIndex) => {
+            const dynamic = noteDynamic(dynamics, performanceTick);
+            return {
+                instrument, performanceTick, noteIndex, sticking: sticking?.[noteIndex],
+                dynamicMark: dynamic === "neutral" ? undefined : dynamic,
+                id: `${instrument}:${performanceTick}`, key: staff.key,
+            };
+        });
         tracks.set(instrument, { staff, refs, hints: [] });
         noteCount += refs.length;
     }

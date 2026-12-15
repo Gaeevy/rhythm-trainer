@@ -196,8 +196,9 @@ export async function dynamicsFlow(browser, url) {
         const glyphCount = glyph => bar.locator("text").evaluateAll((nodes, char) =>
             nodes.filter(node => node.textContent === char).length, glyph);
         assert.equal(await glyphCount("\uE4A0"), 2);
-        assert.equal(await glyphCount("\uE0F5"), 0);
-        assert.match(await page.locator("#notation-dynamics-hint").textContent(), /unmarked notes softly/);
+        assert.equal(await glyphCount("\uE0F5"), 6);
+        assert.deepEqual(await page.locator('[data-instrument="snare"] .pad-velocity-mark').evaluateAll(nodes =>
+            nodes.map(node => node.dataset.threshold)), ["ghostMaxVelocity"]);
         assert.equal(await page.locator(".analytics-dynamics output").textContent(), "—");
         await page.locator("#practice-panel > summary").click();
         await page.locator(".dynamics-settings > summary").click();
@@ -224,11 +225,30 @@ export async function dynamicsFlow(browser, url) {
         });
         assert.deepEqual(results.map(([timing]) => timing), Array(10).fill("on_time"));
         assert.deepEqual(results.map(([, dynamics]) => dynamics), [
-            "on_target", "too_loud", "on_target", "on_target", "too_soft", "on_target", "on_target", "on_target", null, null,
+            null, "too_loud", "on_target", "on_target", null, "on_target", "on_target", "on_target", null, null,
         ]);
-        await page.waitForFunction(() => document.querySelector(".analytics-dynamics output").textContent === "75");
-        assert.equal(await page.locator(".analytics-total output").textContent(), "95");
+        await page.waitForFunction(() => document.querySelector(".analytics-dynamics output").textContent === "100");
+        assert.equal(await page.locator(".analytics-total output").textContent(), "100");
         assert.match(await bar.locator('[data-note-id="snare:64"] title').textContent(), /Too loud/);
+        await page.evaluate(() => {
+            const send = (tick, velocity) =>
+                window.midiTest.sendData("kit", [0x99, 38, velocity], window.smoke.stamp(4 + tick / 96));
+            const meter = document.querySelector('[data-instrument="snare"] .pad-velocity');
+            const assessment = window.smoke.assessment, original = assessment.recordHit;
+            assessment.recordHit = function (hit) {
+                const result = original.call(this, hit);
+                if (hit.velocity === 100) send(64, 37); // Newer extra replaces the meter's active hit.
+                return result;
+            };
+            send(64, 100);
+            assessment.recordHit = original;
+            if (meter.dataset.target) throw new Error("Delayed ghost feedback recolored a newer hit");
+            for (const [tick, velocity] of [[0, 68], [96, 38], [160, 38], [192, 68], [256, 38], [288, 38], [352, 38]]) {
+                send(tick, velocity);
+            }
+        });
+        await page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) >= 2);
+        assert.equal(await page.locator(".analytics-dynamics output").textContent(), "95");
         await page.locator("#start-stop").click();
         if (new URL(url).pathname === "/") await page.locator(".practice-body").screenshot({ path: "/tmp/rhythm-dynamics-swing.png" });
         await selectLesson(page, "jazz-paradiddle-01a");
@@ -243,7 +263,6 @@ export async function dynamicsFlow(browser, url) {
         assert.equal(await glyphCount("\uE0F5"), 1);
         assert.equal(await glyphCount("\uE0F6"), 1);
         assert.equal(await glyphCount("\uE4A0"), 1);
-        assert.equal(await page.locator("#notation-dynamics-hint").isVisible(), false);
         if (new URL(url).pathname === "/") await page.locator("#notation-paper").screenshot({ path: "/tmp/rhythm-dynamics-straight.png" });
 
         const orchestration = "jazz-paradiddles-02-15-tom-orchestration";
@@ -265,6 +284,8 @@ export async function dynamicsFlow(browser, url) {
         await page.locator("#start-stop").click();
         await playing(page);
         await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
+        assert.equal(await page.locator('[data-instrument="tom_3"] .pad-velocity-mark').getAttribute("data-threshold"),
+            "accentMinVelocity");
         const toms = await page.evaluate(() => {
             window.midiTest.sendData("kit", [0x99, 43, 65], window.smoke.stamp(0));
             window.midiTest.sendData("kit", [0x99, 48, 65], window.smoke.stamp(2));
@@ -422,18 +443,18 @@ export async function stabilityFlow(browser, url) {
         });
         await page.waitForFunction(() => document.querySelector("#analytics").dataset.completedBars === "1");
         assert.equal(await stability.textContent(), "—");
-        await page.waitForFunction(() => document.querySelector(".analytics-stability output").textContent === "77");
-        assert.equal(await pad("snare").textContent(), "61");
-        assert.equal(await pad("kick").textContent(), "—", "Seven kick pairs are insufficient for a per-instrument score");
+        await page.waitForFunction(() => document.querySelector(".analytics-stability output").textContent === "70");
+        assert.equal(await pad("snare").textContent(), "65");
+        assert.equal(await pad("kick").textContent(), "100");
         assert.equal(await pad("hi_hat_pedal").textContent(), "—");
-        await page.waitForFunction(() => document.querySelector('[data-instrument="kick"] .analytics-pad-stability').textContent === "100");
+        await page.waitForFunction(() => document.querySelector(".analytics-stability output").textContent === "75");
         assert.equal(await stability.textContent(), "75");
         await page.locator("#start-stop").click();
         await stopped(page);
         const history = await page.evaluate(() => JSON.parse(localStorage.getItem("rhythm-trainer.history.v1")).sessions.at(-1));
-        assert.equal(history.stability.pairCount, 29);
-        assert.equal(history.stability.pads.kick.pairCount, 11);
-        assert.equal(history.scoringVersion, 2);
+        assert.equal(history.stability.evaluationCount, 18);
+        assert.equal(history.stability.pads.kick.evaluationCount, 5);
+        assert.equal(history.scoringVersion, 3);
         if (new URL(url).pathname === "/") {
             await page.locator(".practice-body").screenshot({ path: "/tmp/rhythm-stability-desktop.png" });
         }
@@ -445,8 +466,22 @@ export async function stabilityFlow(browser, url) {
         await page.reload();
         await waitForLesson(page, lesson);
         assert.equal(await stability.textContent(), "75");
-        assert.equal(await pad("snare").textContent(), "61");
+        assert.equal(await pad("snare").textContent(), "64");
         assert.equal(await pad("kick").textContent(), "100");
+        await observePlayback(page);
+        await page.locator("#start-stop").click();
+        await playing(page);
+        await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
+        await page.evaluate(() => {
+            for (const tick of [0, 64, 96, 160, 192, 256, 288, 352]) {
+                window.midiTest.sendData("kit", [0x99, 38, 70], window.smoke.stamp(tick / 96));
+            }
+        });
+        await page.waitForFunction(() => document.querySelector(".analytics-stability output").textContent === "100");
+        await page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) >= 5);
+        assert.equal(await stability.textContent(), "—");
+        assert.match(await pad("snare").getAttribute("title"), /No recent MIDI evaluations/);
+        assert.match(await pad("kick").getAttribute("title"), /Waiting for comparable MIDI strokes/);
         await selectLesson(page, "jazz-paradiddle-01");
         await waitForLesson(page, "jazz-paradiddle-01");
         assert.equal(await panel.locator('.analytics-pad-header [title="Dynamic Stability"]').count(), 0);

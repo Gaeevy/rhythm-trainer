@@ -1,4 +1,25 @@
+import { gaussianQuality } from "./score-quality.js";
+
 export const DEFAULT_DYNAMICS = Object.freeze({ ghostMaxVelocity: 45, accentMinVelocity: 75 });
+export const SNARE_GHOST_DEFAULT = 65;
+export const DYNAMIC_CATEGORIES = Object.freeze(["neutral", "accent", "ghost"]);
+export const DYNAMICS_OBJECTIVES = Object.freeze(["contrast", "ghost", "accentFallback"]);
+export const DYNAMICS_ALGORITHM_VERSION = 2;
+export const STABILITY_ALGORITHM_VERSION = 2;
+export const DYNAMIC_SCORING = Object.freeze({
+    contrastTarget: 25,
+    penaltyWidth: 10,
+    dynamicsWindowSize: 12,
+    dynamicsMinimumCategorySamples: 4,
+    stabilityWindowSize: 12,
+    stabilityMinimumSamples: 8,
+    stabilityVelocityWidth: 8,
+    stabilityWeight: 0.10,
+    dynamicsHalfLifeBars: 2,
+    stabilityHalfLifeBars: 2,
+    observationExpiryBars: 8,
+    scoreStaleAfterBars: 4,
+});
 
 export function isMidiVelocity(value) {
     return Number.isInteger(value) && value >= 1 && value <= 127;
@@ -11,15 +32,42 @@ export function validDynamicsThresholds(thresholds) {
         && ghostMaxVelocity < accentMinVelocity;
 }
 
+export function effectiveDynamicsThresholds(instrument, defaults = DEFAULT_DYNAMICS, overrides = {}) {
+    const { ghostMaxVelocity, accentMinVelocity, useSnareGhostDefault = defaults === DEFAULT_DYNAMICS } = defaults;
+    return overrides[instrument] ?? {
+        ghostMaxVelocity: instrument === "snare" && useSnareGhostDefault ? SNARE_GHOST_DEFAULT : ghostMaxVelocity,
+        accentMinVelocity,
+    };
+}
+
 export function noteDynamic(dynamics, tick) {
     if (dynamics?.accents?.includes(tick)) return "accent";
     if (dynamics?.ghosts?.includes(tick)) return "ghost";
-    return dynamics?.unmarked;
+    return dynamics?.unmarked ?? "neutral";
 }
 
-export function assessDynamic(dynamic, velocity, { ghostMaxVelocity, accentMinVelocity }) {
-    if (!dynamic || !isMidiVelocity(velocity)) return null;
-    if (dynamic === "ghost" && velocity > ghostMaxVelocity) return "too_loud";
-    if (dynamic === "accent" && velocity < accentMinVelocity) return "too_soft";
-    return "on_target";
+export function dynamicsObjectives(instrument, categories) {
+    const ghost = instrument !== "hi_hat_pedal" && categories.has("ghost");
+    const accent = instrument !== "hi_hat_pedal" && categories.has("accent");
+    const reference = categories.has("neutral") ? "neutral" : ghost ? "ghost" : null;
+    return { contrast: accent ? reference : null, ghost, accentFallback: accent && !reference };
+}
+
+export function dynamicsTarget(dynamic, objectives) {
+    if (dynamic === "ghost" && objectives.ghost) return "ghost";
+    if (dynamic === "accent" && objectives.accentFallback) return "accentFallback";
+    return null;
+}
+
+export function matchedMidiVelocity(result) {
+    return result?.expected && result.instrument !== "hi_hat_pedal"
+        && result.source === "midi" && isMidiVelocity(result.velocity) ? result.velocity : null;
+}
+
+export function targetError(target, velocity, { ghostMaxVelocity, accentMinVelocity }) {
+    return target === "ghost" ? velocity - ghostMaxVelocity : accentMinVelocity - velocity;
+}
+
+export function dynamicsQuality(error) {
+    return gaussianQuality(Math.max(0, error), DYNAMIC_SCORING.penaltyWidth);
 }

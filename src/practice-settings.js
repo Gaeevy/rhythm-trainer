@@ -3,7 +3,7 @@ import { MIN_BPM, MAX_BPM } from "./tempo.js";
 import { DEFAULT_KEY_BINDINGS, KEY_CODES } from "./input.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { bundledLesson, defaultLessonId } from "./lesson-catalog.js";
-import { DEFAULT_DYNAMICS, validDynamicsThresholds } from "./dynamics.js";
+import { DEFAULT_DYNAMICS, SNARE_GHOST_DEFAULT, validDynamicsThresholds } from "./dynamics.js";
 
 export const PRACTICE_SETTINGS_KEY = "rhythm-trainer.practice.v1";
 const BACKING_DEFAULTS = { accompaniment: "metronome", backingVolume: 55, backingMuted: false };
@@ -14,6 +14,7 @@ export function defaultPracticeSettings() {
         guideVolume: 55, guideMuted: false, metronomeVolume: 35, metronomeMuted: false,
         ...BACKING_DEFAULTS,
         ...DEFAULT_DYNAMICS,
+        useSnareGhostDefault: true,
         dynamicsByInstrument: {},
         keyBindings: { ...DEFAULT_KEY_BINDINGS }, tempos: {}, disabledInstruments: [],
         lastBundledLessonId: defaultLessonId,
@@ -32,6 +33,8 @@ export function validPracticeSettings(settings) {
         || !inRange(settings.guideVolume, 0, VOLUME_MAX.guide) || !inRange(settings.metronomeVolume, 0, VOLUME_MAX.metronome)
         || !inRange(settings.backingVolume, 0, VOLUME_MAX.backing)
         || !bundledLesson(settings.lastBundledLessonId) || !validDynamicsThresholds(settings)) return false;
+    if (typeof settings.useSnareGhostDefault !== "boolean"
+        || (settings.useSnareGhostDefault && settings.accentMinVelocity <= SNARE_GHOST_DEFAULT)) return false;
     if (!settings.dynamicsByInstrument || typeof settings.dynamicsByInstrument !== "object"
         || Array.isArray(settings.dynamicsByInstrument)
         || Object.entries(settings.dynamicsByInstrument).some(([instrument, thresholds]) =>
@@ -58,6 +61,8 @@ export function loadPracticeSettings(storage) {
         if (settings?.version === 1) {
             delete settings.view;
             for (const [key, value] of Object.entries(BACKING_DEFAULTS)) settings[key] ??= value;
+            // Older saves can contain an explicit adjustment to the global thresholds.
+            settings.useSnareGhostDefault ??= !Object.keys(DEFAULT_DYNAMICS).some(key => Object.hasOwn(settings, key));
             for (const [key, value] of Object.entries(DEFAULT_DYNAMICS)) settings[key] ??= value;
             if (settings.dynamicsByInstrument === undefined) settings.dynamicsByInstrument = {};
             delete settings.masterVolume;

@@ -63,6 +63,9 @@ disturbing the pulse.
 
 Keep **R L R R · L R L L** while moving from even eighths to swing, then
 add accents, both feet, movement around the kit and a return to the ride.
+Keep unmarked snare strokes even and make accents stand out above them.
+The feathered kick and the quiet snare under the tom accents in 02.15
+have parenthesized noteheads.
 
 | Lesson | Start BPM | Target BPM | Bars | Practice goal |
 | --- | ---: | ---: | ---: | --- |
@@ -109,7 +112,7 @@ notes at **90 BPM**.
 | 03.01 · Right-hand Lead | 60 | 110 | 1 | Repeat **RLR RLL** on the snare with even spacing and controlled doubles. |
 | 03.02 · Left-hand Lead | 60 | 105 | 1 | Repeat **LRL LRR** and match the timing and level of the right-hand version. |
 | 03.03 · Switching Lead | 60 | 105 | 2 | Change lead each bar. Rest on the last triplet slot of each bar to break up same-hand strokes. |
-| 03.04 · Six-note Group Accents | 60 | 100 | 1 | Accent the first stroke of each six-note group. Keep the other five strokes soft. |
+| 03.04 · Six-note Group Accents | 60 | 100 | 1 | Accent the first stroke of each six-note group. Keep the other five strokes even at a comfortable level. |
 | 03.05 · Quarter-note Accents | 60 | 95 | 1 | Accent the first triplet slot of each beat, including the second stroke of the right-hand double. |
 | 03.06 · Late Triplet Accents | 55 | 90 | 1 | Accent the last triplet slot of each beat without rushing the next beat. |
 | 03.07 · Middle Triplet Accents | 55 | 85 | 1 | Accent the middle triplet slot while keeping the quarter-note pulse steady. |
@@ -136,7 +139,8 @@ relaxed. Start Stage 04 when **03.01, 03.05, 03.11, 03.12 and 03.13** feel
 comfortable. Use 03.16 for further coordination practice.
 
 In 03.12 and 03.16 the contrast between the hands prepares the later
-transfer to ride and snare. In jazz playing, choose accents to suit the phrase.
+transfer to ride and snare. The unmarked snare strokes remain normal
+throughout Stage 03. The kick in 03.16 still has a feathered target. In jazz playing, choose accents to suit the phrase.
 
 ## Stage 04 — Jazz Ride and Comping
 
@@ -166,10 +170,10 @@ pedal on 2 and 4 where shown.
 | 04.16 · Musical Four-bar Phrases | 75 | 120 | 8 | Play a four-bar snare phrase and a related four-bar response with bass drum. |
 
 Use the right hand on the ride and the left hand on the snare. The score
-labels the snare sticking. Marked accents, ghost notes and quiet bass drum
-quarters have velocity targets. Judge the unmarked ride level and the
-moderate comping strokes by ear. Calibrate quiet strokes and comfortable
-accents separately for each pad. The trainer's 2:1 grid gives you a fixed
+labels the snare sticking. Practice genuine ghost notes in 04.03 and 04.04.
+In 04.05–04.07, contrast snare accents against normal strokes. In 04.08 and
+04.13, play the parenthesized notes softly. Shape the ride and comping
+phrases by ear. Calibrate ghost notes and accent-only targets per pad. The trainer's 2:1 grid gives you a fixed
 practice reference at these tempos. Listen to the swing feel in recordings
 and in the players around you.
 
@@ -220,7 +224,8 @@ the hands moving through the barline.
 | 05.16 · Trading Fours | 65 | 90 | 8 | Play four bars of swing and four bars of a prescribed solo. Start the solo on the snare, then move the accents to the toms. |
 
 In 05.06 and the other moving-phase lessons, the space between accents
-can change at the barline. Keep the triplets even. In 05.11 and 05.15,
+can change at the barline. Keep the triplets even and play normal strokes
+between accents. In 05.11 and 05.15,
 start the sticking again at the written phrase entry. For 05.13 and the
 swing parts of 05.14 and 05.16, play the unmarked comping strokes at a
 moderate level. Calibrate tom accents and quiet snare notes independently.
@@ -274,8 +279,11 @@ at 100 BPM**. You can practice the twelve-bar drum form with a metronome or
 an external twelve-bar blues backing.
 
 In 06.08 and 06.12, listen to the change in overall intensity yourself.
-The score checks marked accents and soft notes independently of timing.
-Phrase-level crescendos, balance and musical intent are self-assessed.
+In 06.12, play the ghost notes in the introduction and release softly.
+The middle of the solo uses normal strokes and accents so you can develop
+the dynamic arc. Parentheses also mark the quiet texture in 06.08 and the
+feathered kick in the AABA bridge in 06.15. Judge phrase-level crescendos,
+balance and musical intent by ear.
 Listen for a steady quarter-note pulse, continuous swing through transitions,
 recognizable motifs, enough space, a beginning and ending to the solo, a
 natural return on 1 and relaxed technique.

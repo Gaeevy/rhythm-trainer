@@ -7,7 +7,7 @@ import { MasteryMeter } from "../src/mastery-meter.js";
 import { indexPractice, lessonProgress } from "../src/practice-progress.js";
 import { parseHistory, SessionEnd, SessionHistory } from "../src/session-history.js";
 import { summarizeSession } from "../src/session-summary.js";
-import { DEFAULT_STABILITY } from "../src/stability.js";
+import { DYNAMIC_SCORING } from "../src/dynamics.js";
 
 const eighths = [0, 48, 96, 144, 192, 240, 288, 336];
 const baseLesson = {
@@ -21,7 +21,7 @@ const start = new Date(2026, 11, 14, 14).getTime();
 
 const session = (lesson = baseLesson, options = {}) => new Assessment(lesson, { origin: audioOrigin, ...options });
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} ≈ ${expected}`);
-const quality = difference => gaussianQuality(difference, DEFAULT_STABILITY.stabilityVelocityWidth);
+const quality = difference => gaussianQuality(difference, DYNAMIC_SCORING.stabilityVelocityWidth);
 
 function hit(assessment, iteration, index, velocity, { instrument = "snare", source = "midi", errorMs = 0 } = {}) {
     const audioTime = assessment.expected(instrument, iteration, index).time + errorMs / 1000;
@@ -32,16 +32,6 @@ function finish(assessment, bars) {
     assessment.advance(assessment.origin + bars * 4 * assessment.secondsPerBeat + 0.2);
     return scorePractice(assessment, bars);
 }
-
-test("Stability uses the Gaussian quality in MIDI velocity units", () => {
-    assert.equal(quality(0), 1);
-    close(quality(15), 0.6065306597);
-    close(quality(30), 0.1353352832);
-    for (let difference = 0; difference <= 126; difference++) {
-        assert.equal(quality(-difference), quality(difference));
-        assert.ok(quality(difference) > 0 && quality(difference) <= 1);
-    }
-});
 
 test("Stability metadata validates both lesson versions and excludes pedal hi-hat", () => {
     const tracks = [...baseLesson.tracks, { instrument: "hi_hat_pedal", notes: [0] }];
@@ -57,121 +47,126 @@ test("Stability metadata validates both lesson versions and excludes pedal hi-ha
     }
 });
 
-test("pairs are ordered by expected notes, ignore sticking and cross both bar and loop boundaries", () => {
+function deviation(values) {
+    const mean = values.reduce((total, value) => total + value, 0) / values.length;
+    return Math.sqrt(values.reduce((total, value) => total + (value - mean) ** 2, 0) / values.length);
+}
+
+test("eight comparable strokes warm up, then stability detects variation and gradual drift", () => {
+    const sequences = [
+        [60, 60, 60, 60, 60, 60, 60, 60],
+        [60, 62, 58, 61, 59, 63, 60, 61],
+        [45, 75, 50, 68, 42, 78, 55, 64],
+        [35, 40, 45, 50, 55, 60, 65, 70],
+    ];
+    const scores = sequences.map(values => {
+        const assessment = session();
+        values.slice(0, -1).forEach((velocity, index) => hit(assessment, 0, index, velocity));
+        assert.equal(finish(assessment, 1).stability, null);
+        hit(assessment, 0, 7, values[7]);
+        const { stability: { score } } = finish(assessment, 1);
+        close(score, 100 * quality(deviation(values)));
+        return score;
+    });
+    assert.equal(scores[0], 100);
+    assert.ok(scores[1] > 95 && scores[2] < 30 && scores[3] < 40);
+});
+
+test("expected-note order, bar and loop boundaries, and a 12-stroke window", () => {
     const lesson = { ...baseLesson, bars: 2,
         tracks: [{ instrument: "snare", notes: [...eighths, 384], sticking: "RLRRLRLLR" }] };
     const assessment = session(lesson);
-    for (let index = 7; index >= 0; index--) hit(assessment, 0, index, 62 + index);
-    assert.equal(finish(assessment, 1).stability, null);
-    assert.equal(scoreWholeSession(assessment, 1).stabilityStats.pairCount, 7);
-    hit(assessment, 0, 8, 70);
-    close(finish(assessment, 2).stability.score, 100 * quality(1));
-    assert.equal(scoreWholeSession(assessment, 2).stabilityStats.pairCount, 8);
-    hit(assessment, 1, 0, 71);
+    const values = [10, 20, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76];
+    for (let index = 7; index >= 0; index--) hit(assessment, 0, index, values[index]);
+    close(finish(assessment, 1).stability.score, 100 * quality(deviation(values.slice(0, 8))));
+    hit(assessment, 0, 8, values[8]);
+    for (let index = 0; index < 5; index++) hit(assessment, 1, index, values[index + 9]);
     hit(assessment, 1, 0, 127); // Extra.
-    close(finish(assessment, 3).stability.score, 100 * quality(1));
-    assert.equal(scoreWholeSession(assessment, 3).stabilityStats.pairCount, 9);
-    assert.equal(scoreWholeSession(assessment, 1).stabilityStats.pairCount, 7);
+    finish(assessment, 3);
+    const whole = scoreWholeSession(assessment, 3).stabilityStats;
+    assert.equal(whole.evaluationCount, 7);
+    const expected = values.slice(7).reduce((sum, _value, index) => {
+        const end = index + 8;
+        return sum + quality(deviation(values.slice(Math.max(0, end - 12), end)));
+    }, 0);
+    close(whole.qualitySum, expected);
+    assert.equal(scoreWholeSession(assessment, 1).stabilityStats.evaluationCount, 1);
     const restarted = session(lesson, { bpm: 90 });
-    hit(restarted, 0, 0, 71);
-    assert.equal(finish(restarted, 1).stability, null);
-    assert.equal(scoreWholeSession(restarted, 1).stabilityStats.pairCount, 0);
+    hit(restarted, 0, 0, 75);
+    assert.equal(finish(restarted, 1).stabilityState, "warming-up");
 });
 
-test("only comparable matched MIDI notes contribute, including wrongly played accents", () => {
+test("Stability isolates categories and instruments, ignoring misses, extras, keyboard and pedal", () => {
     const lesson = { ...baseLesson, stabilityTracks: ["snare", "kick"], tracks: [
         { ...baseLesson.tracks[0], dynamics: { accents: [0, 192], unmarked: "ghost" } },
         { instrument: "kick", notes: eighths }, { instrument: "ride", notes: eighths },
+        { instrument: "hi_hat_pedal", notes: [0], dynamics: { ghosts: [0] } },
     ] };
     const assessment = session(lesson);
-    for (let index = 0; index < 8; index++) {
-        hit(assessment, 0, index, index % 4 === 0 ? 35 : 100);
-        hit(assessment, 0, index, 50, { instrument: "kick" });
-        hit(assessment, 0, index, index % 2 ? 10 : 120, { instrument: "ride" });
+    for (let bar = 0; bar < 5; bar++) {
+        for (let index = 0; index < 8; index++) {
+            if (!(bar === 0 && index === 0)) hit(assessment, bar, index, index % 4 === 0 ? 31 : 95);
+            hit(assessment, bar, index, 50, { instrument: "kick", source: "keyboard" });
+            hit(assessment, bar, index, 128, { instrument: "ride" });
+        }
+        hit(assessment, bar, 0, 127, { instrument: "hi_hat_pedal" });
     }
-    const report = finish(assessment, 1);
+    const report = finish(assessment, 5);
     assert.equal(report.stability.score, 100);
-    assert.equal(report.dynamics.score, 0);
-    assert.ok(report.pads.every(pad => pad.stability === null));
-    const { pads, pairCount } = scoreWholeSession(assessment, 1).stabilityStats;
-    assert.equal(pairCount, 13);
+    assert.ok(report.dynamics.score < 1);
+    const { pads, evaluationCount } = scoreWholeSession(assessment, 5).stabilityStats;
+    assert.equal(evaluationCount, 25);
     assert.deepEqual(pads.snare.categories, {
-        neutral: { pairCount: 0, qualitySum: 0 },
-        accent: { pairCount: 1, qualitySum: 1 },
-        ghost: { pairCount: 5, qualitySum: 5 },
+        neutral: { evaluationCount: 0, qualitySum: 0 },
+        accent: { evaluationCount: 2, qualitySum: 2 },
+        ghost: { evaluationCount: 23, qualitySum: 23 },
     });
+    assert.equal(pads.kick.evaluationCount, 0);
     assert.equal(pads.ride, undefined);
+    assert.equal(report.pads.find(pad => pad.instrument === "hi_hat_pedal").dynamicsState, "not-applicable");
     const disabled = session(lesson, { disabledInstruments: ["snare", "kick"] });
-    assert.equal(finish(disabled, 1).stability, null);
-    assert.deepEqual(scoreWholeSession(disabled, 1).stabilityStats.enabledTracks, []);
+    assert.equal(finish(disabled, 1).stabilityState, "not-applicable");
 });
 
-test("misses, invalid MIDI velocities and keyboard hits break only their own group's chain", () => {
-    const lesson = { ...baseLesson, tracks: [
-        { ...baseLesson.tracks[0], dynamics: { accents: [0, 96, 192, 288], unmarked: "ghost" } },
-    ] };
-    const assessment = session(lesson);
-    hit(assessment, 0, 0, 85);
-    hit(assessment, 0, 1, 35);
-    // Miss index 2, an accent.
-    hit(assessment, 0, 3, 35);
-    hit(assessment, 0, 4, 85);
-    hit(assessment, 0, 5, 35, { source: "keyboard" });
-    hit(assessment, 0, 6, 85);
-    hit(assessment, 0, 7, 35);
-    hit(assessment, 1, 0, 128);
-    hit(assessment, 1, 1, 35);
-    hit(assessment, 1, 2, 85);
-    finish(assessment, 2);
-    const { categories } = scoreWholeSession(assessment, 2).stabilityStats.pads.snare;
-    assert.equal(categories.accent.pairCount, 1);
-    assert.equal(categories.ghost.pairCount, 2);
-});
-
-test("bar weighting uses pair counts, preserves the mastery prefix and updates late corrections", () => {
+test("two-bar live weighting uses evaluation counts and delayed corrections rebuild later windows", () => {
     const assessment = session();
     for (let index = 0; index < 8; index++) hit(assessment, 0, index, 45);
     hit(assessment, 1, 0, 75);
     hit(assessment, 1, 2, 75);
     finish(assessment, 2);
-    const weight = 2 ** (-1 / 8);
-    const weighted = (pairs, sum) => 100 * (7 * weight + sum) / (7 * weight + pairs);
+    const weight = 2 ** (-1 / 2);
+    const first = Array(8).fill(45);
+    const q1 = quality(deviation([...first, 75]));
+    const q2 = quality(deviation([...first, 75, 75]));
     const received = [];
     const live = scorePractice(assessment, 2, 0, bar => received.push(bar.score));
     const whole = scoreWholeSession(assessment, 2);
     assert.equal(received[0], 100);
-    close(live.stability.score, weighted(1, quality(30)));
+    close(live.stability.score, 100 * (weight + q1 + q2) / (weight + 2));
     close(live.pads[0].stability, live.stability.score);
-    close(live.overall.score, 0.9 * live.timing + 0.1 * live.stability.score);
     close(received[1], live.overall.score);
-    close(whole.stability, 100 * (7 + quality(30)) / 8);
-    close(whole.overall, 0.9 * whole.timing + 0.1 * whole.stability);
+    close(whole.stability, 100 * (1 + q1 + q2) / 3);
 
     hit(assessment, 1, 1, 45);
     const corrected = scorePractice(assessment, 2, 2, bar => received.push(bar.score));
-    close(corrected.stability.score, weighted(3, 3 * quality(30)));
-    assert.equal(scoreWholeSession(assessment, 2).stabilityStats.pairCount, 10);
-    assert.equal(received.length, 2, "mastery only receives each bar once");
-
-    hit(assessment, 1, 7, 75);
-    hit(assessment, 2, 0, 75);
-    finish(assessment, 3);
-    assert.equal(scoreWholeSession(assessment, 3).stabilityStats.pairCount, 11);
-    hit(assessment, 1, 6, 75); // Correction adds a pair in bar 2, retains the pair in bar 3.
-    assert.equal(scoreWholeSession(assessment, 3).stabilityStats.pairCount, 12);
+    const q3 = quality(deviation([...first, 75, 45]));
+    const q4 = quality(deviation([...first, 75, 45, 75]));
+    close(corrected.stability.score, 100 * (weight + q1 + q3 + q4) / (weight + 3));
+    assert.equal(received.length, 2);
+    assert.equal(scoreWholeSession(assessment, 2).stabilityStats.evaluationCount, 4);
 });
 
-test("a delayed correction rebuilds its outgoing pair in the next loop", () => {
+test("Stability becomes stale and expires windows after eight bars", () => {
     const assessment = session();
-    hit(assessment, 0, 6, 30);
-    hit(assessment, 1, 0, 50);
-    finish(assessment, 2);
-    assert.equal(scoreWholeSession(assessment, 2).stabilityStats.pairCount, 0);
-    hit(assessment, 0, 7, 40);
-    assert.equal(scoreWholeSession(assessment, 1).stabilityStats.pairCount, 1);
-    const corrected = scoreWholeSession(assessment, 2).stabilityStats;
-    assert.equal(corrected.pairCount, 2);
-    close(corrected.qualitySum, 2 * quality(10));
+    for (let index = 0; index < 8; index++) hit(assessment, 0, index, 40);
+    assert.equal(finish(assessment, 4).stability.score, 100);
+    assert.equal(finish(assessment, 5).stabilityState, "stale");
+    assert.equal(finish(assessment, 5).pads[0].stabilityState, "stale");
+    for (let index = 0; index < 7; index++) hit(assessment, 8, index, 100);
+    assert.equal(finish(assessment, 9).stability, null);
+    assert.equal(scoreWholeSession(assessment, 9).stability, 100);
+    hit(assessment, 9, 0, 100);
+    assert.equal(finish(assessment, 10).stability.score, 100);
 });
 
 test("the 10% blend applies only when sampled and preserves the existing overall", () => {
@@ -179,7 +174,7 @@ test("the 10% blend applies only when sampled and preserves the existing overall
     const run = (lesson, timing, stability, source = "midi") => {
         const assessment = session(lesson);
         const errorMs = 50 * Math.sqrt(-2 * Math.log(timing / 100));
-        const difference = 15 * Math.sqrt(-2 * Math.log(stability / 100));
+        const difference = 16 * Math.sqrt(-2 * Math.log(stability / 100));
         for (let bar = 0; bar < 2; bar++) {
             for (let index = 0; index < 8; index++) {
                 hit(assessment, bar, index, index % 2 ? 50 + Math.round(difference) : 50, { errorMs, source });
@@ -229,30 +224,67 @@ test("history round-trips Stability aggregates and legacy mastery without recons
         id: "new", entry, lesson: baseLesson, startedAt: start, originAt: start, endedAt: start + 8200,
         elapsedSeconds: 8.2, completedBars: 2, liveReport, terminationReason: SessionEnd.STOP,
     });
-    assert.equal(summary.scoringVersion, 2);
+    assert.equal(summary.scoringVersion, 3);
     assert.equal(summary.liveScores.stability, 100);
     assert.equal(summary.sessionScores.stability, 100);
-    assert.equal(summary.stability.pairCount, 15);
-    assert.equal(summary.stability.pads.snare.categories.neutral.qualitySum, 15);
+    assert.equal(summary.stability.evaluationCount, 9);
+    assert.equal(summary.stability.pads.snare.categories.neutral.qualitySum, 9);
     assert.equal(summary.instruments.snare.velocities.neutral.count, 16);
     assert.equal(summary.loggedDurationMs, 8000);
     const old = structuredClone(summary);
     Object.assign(old, { id: "old", scoringVersion: 1, assessedDurationMs: 120_000, activeDurationMs: 120_000 });
     delete old.stability;
+    delete old.dynamics;
     delete old.liveScores.stability;
     delete old.sessionScores.stability;
     delete old.instruments.snare.stability;
+    delete old.instruments.snare.dynamics;
+    const v2 = structuredClone(old);
+    Object.assign(v2, { id: "pairwise", scoringVersion: 2 });
+    const pairs = { pairCount: 15, qualitySum: 13.5 };
+    const empty = { pairCount: 0, qualitySum: 0 };
+    v2.stability = {
+        ...pairs, algorithmVersion: 1, minimumPairs: 8, velocityWidth: 15, weight: 0.1, enabledTracks: ["snare"],
+        pads: { snare: { ...pairs, categories: { neutral: empty, accent: empty, ghost: pairs } } },
+    };
+    const velocity = v2.instruments.snare.velocities;
+    [velocity.neutral, velocity.ghost] = [velocity.ghost, velocity.neutral];
+    for (const counts of [v2.counts, v2.instruments.snare.counts]) {
+        Object.assign(counts, { dynamicsTargeted: 16, dynamicsValid: 16, dynamicsOnTarget: 4 });
+    }
+    v2.instruments.snare.stability = v2.sessionScores.stability = 90;
+    v2.liveScores.stability = 89;
+    v2.sessionScores.dynamics = 25;
+    v2.liveScores.dynamics = 26.1;
     const serialize = (...sessions) => JSON.stringify({ version: 1, sessions });
     let stored = null;
     const history = new SessionHistory({ getItem: () => stored, setItem: (_key, value) => { stored = value; } });
-    assert.equal(history.import(serialize(old, summary)), 2);
-    assert.equal(history.import(serialize(old, summary)), 0);
-    const [legacy, current] = parseHistory(history.export());
+    assert.equal(history.import(serialize(old, v2, summary)), 3);
+    assert.equal(history.import(serialize(old, v2, summary)), 0);
+    const [legacy, pairwise, current] = parseHistory(history.export());
+    assert.deepEqual(pairwise, v2);
     assert.equal(legacy.sessionScores.stability, null);
     assert.equal(legacy.liveScores.stability, null);
     assert.equal(legacy.instruments.snare.stability, null);
     assert.deepEqual(current, summary);
     assert.equal(lessonProgress(indexPractice([legacy]), entry).masteredBpm, 60);
-    assert.throws(() => parseHistory(serialize({ ...summary, stability: { ...summary.stability, pairCount: 1 } })),
+    assert.throws(() => parseHistory(serialize({ ...summary, stability: { ...summary.stability, evaluationCount: 1 } })),
         /Invalid practice session/);
+});
+
+test("history can retain an available session score with a stale live score", () => {
+    const lesson = { ...baseLesson, tracks: [{ ...baseLesson.tracks[0], dynamics: { ghosts: eighths } }] };
+    const assessment = session(lesson);
+    for (let index = 0; index < 8; index++) hit(assessment, 0, index, 60);
+    const liveReport = finish(assessment, 5);
+    const summary = summarizeSession(assessment, {
+        id: "stale", entry, lesson, startedAt: start, originAt: start, endedAt: start + 20200,
+        elapsedSeconds: 20.2, completedBars: 5, liveReport, terminationReason: SessionEnd.STOP,
+    });
+    assert.equal(summary.liveScores.stability, null);
+    assert.equal(summary.liveScores.dynamics, null);
+    assert.equal(summary.sessionScores.stability, 100);
+    assert.equal(summary.sessionScores.dynamics, 100);
+    assert.equal(summary.loggedDurationMs, 4000);
+    assert.deepEqual(parseHistory(JSON.stringify({ version: 1, sessions: [summary] })), [summary]);
 });

@@ -19,8 +19,7 @@
       "notes": [0, 64, 96, 160, 192, 256, 288, 352],
       "sticking": "RLRRLRLL",
       "dynamics": {
-        "accents": [0, 192],
-        "unmarked": "ghost"
+        "accents": [0, 192]
       }
     }
   ]

@@ -1,8 +1,9 @@
-import { isMidiVelocity, validDynamicsThresholds } from "./dynamics.js";
+import {
+    DYNAMIC_CATEGORIES, DYNAMICS_OBJECTIVES, isMidiVelocity, validDynamicsThresholds,
+} from "./dynamics.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { MIN_BPM, MAX_BPM } from "./tempo.js";
 import { BEATS_PER_BAR } from "./music-time.js";
-import { DYNAMIC_CATEGORIES } from "./stability.js";
 import { MASTERY_POLICY_VERSION } from "./practice-progress.js";
 
 export const HISTORY_KEY = "rhythm-trainer.history.v1";
@@ -11,7 +12,7 @@ const VERSION = 1;
 export const SessionEnd = Object.freeze({
     STOP: "manual-stop", LESSON: "lesson-change", TEMPO: "tempo-change", TRACKS: "track-change",
     SETTINGS: "settings-change", AUDIO: "audio-interrupted", MIDI: "midi-disconnected",
-    HIDDEN: "tab-hidden", EXIT: "page-exit",
+    HIDDEN: "tab-hidden", EXIT: "page-exit", MIDI_CHANGE: "midi-inputs-changed",
 });
 
 const count = value => Number.isSafeInteger(value) && value >= 0;
@@ -90,7 +91,7 @@ function totalsMatch(sample, parts) {
         && Math.abs(sample.qualitySum - sum(parts.map(part => part.qualitySum))) <= 1e-10 * sample.pairCount;
 }
 
-function validStability(session) {
+function validLegacyStability(session) {
     const { stability, enabledInstruments, instruments, liveScores, sessionScores } = session;
     if (stability === undefined) {
         return session.scoringVersion === 1 && liveScores.stability == null && sessionScores.stability == null;
@@ -121,6 +122,86 @@ function validStability(session) {
     }) && totalsMatch(stability, Object.values(stability.pads));
 }
 
+function validEvaluation(sample) {
+    return record(sample) && count(sample.evaluationCount) && Number.isFinite(sample.qualitySum)
+        && sample.qualitySum >= 0 && sample.qualitySum <= sample.evaluationCount;
+}
+
+function evaluationTotalsMatch(total, parts) {
+    return total.evaluationCount === sum(parts.map(part => part.evaluationCount))
+        && Math.abs(total.qualitySum - sum(parts.map(part => part.qualitySum))) <= 1e-10 * total.evaluationCount;
+}
+
+function validWindow(stats, minimum) {
+    return count(stats.windowSize) && count(minimum) && minimum > 0 && minimum <= stats.windowSize
+        && Number.isFinite(stats.halfLifeBars) && stats.halfLifeBars > 0
+        && count(stats.observationExpiryBars) && stats.observationExpiryBars > 0
+        && count(stats.scoreStaleAfterBars) && stats.scoreStaleAfterBars > 0;
+}
+
+function validMetricScores(session, metric, available) {
+    const whole = session.sessionScores[metric];
+    const live = session.liveScores[metric];
+    return score(whole) && score(live) && (whole !== null) === available && (available || live === null);
+}
+
+function validRollingStability(session) {
+    const { stability, enabledInstruments, instruments } = session;
+    if (!validEvaluation(stability) || stability.algorithmVersion !== 2 || !validWindow(stability, stability.minimumSamples)
+        || !Number.isFinite(stability.weight) || stability.weight <= 0 || stability.weight > 1
+        || !Number.isFinite(stability.velocityWidth) || stability.velocityWidth <= 0
+        || !Array.isArray(stability.enabledTracks) || new Set(stability.enabledTracks).size !== stability.enabledTracks.length
+        || !record(stability.pads) || Object.keys(stability.pads).length !== stability.enabledTracks.length
+        || !record(stability.categories)
+        || !DYNAMIC_CATEGORIES.every(category => validEvaluation(stability.categories[category]))
+        || !validMetricScores(session, "stability", stability.evaluationCount > 0)) return false;
+
+    for (const instrument of enabledInstruments) {
+        if (!stability.enabledTracks.includes(instrument) && instruments[instrument].stability !== null) return false;
+    }
+    const padsValid = stability.enabledTracks.every(instrument => {
+        if (instrument === "hi_hat_pedal" || !enabledInstruments.includes(instrument)) return false;
+        const pad = stability.pads[instrument];
+        const stats = instruments[instrument];
+        return validEvaluation(pad) && record(pad.categories)
+            && score(stats.stability) && (stats.stability !== null) === (pad.evaluationCount > 0)
+            && DYNAMIC_CATEGORIES.every(category => validEvaluation(pad.categories[category])
+                && pad.categories[category].evaluationCount <= stats.velocities[category].count)
+            && evaluationTotalsMatch(pad, DYNAMIC_CATEGORIES.map(category => pad.categories[category]));
+    });
+    const pads = Object.values(stability.pads);
+    return padsValid && evaluationTotalsMatch(stability, pads)
+        && DYNAMIC_CATEGORIES.every(category =>
+            evaluationTotalsMatch(stability.categories[category], pads.map(pad => pad.categories[category])));
+}
+
+function validDynamics(session) {
+    const { dynamics, enabledInstruments, instruments, completedBars } = session;
+    if (!record(dynamics) || dynamics.algorithmVersion !== 2 || !validWindow(dynamics, dynamics.minimumCategorySamples)
+        || ![dynamics.contrastTarget, dynamics.penaltyWidth].every(value => Number.isFinite(value) && value > 0)
+        || !record(dynamics.pads) || Object.keys(dynamics.pads).length !== enabledInstruments.length
+        || !record(dynamics.objectives)
+        || !DYNAMICS_OBJECTIVES.every(key => validEvaluation(dynamics.objectives[key]))) return false;
+
+    const padsValid = enabledInstruments.every(instrument => {
+        const pad = dynamics.pads[instrument];
+        const stats = instruments[instrument];
+        if (!record(pad) || !record(pad.applicable) || !record(pad.objectives)) return false;
+        const { contrast, ghost, accentFallback } = pad.applicable;
+        if (![null, "neutral", "ghost"].includes(contrast) || typeof ghost !== "boolean" || typeof accentFallback !== "boolean"
+            || (contrast && accentFallback) || (contrast === "ghost" && !ghost)
+            || (instrument === "hi_hat_pedal" && (contrast || ghost || accentFallback))) return false;
+        if (!DYNAMICS_OBJECTIVES.every(key => validEvaluation(pad.objectives[key])
+            && (pad.applicable[key] || pad.objectives[key].evaluationCount === 0))) return false;
+        const evaluations = DYNAMICS_OBJECTIVES.map(key => pad.objectives[key].evaluationCount);
+        return evaluations[0] <= completedBars && evaluations[1] + evaluations[2] === stats.counts.dynamicsValid
+            && score(stats.dynamics) && (stats.dynamics !== null) === evaluations.some(Boolean);
+    });
+    return padsValid && DYNAMICS_OBJECTIVES.every(key => evaluationTotalsMatch(dynamics.objectives[key],
+        enabledInstruments.map(instrument => dynamics.pads[instrument].objectives[key])))
+        && validMetricScores(session, "dynamics", DYNAMICS_OBJECTIVES.some(key => dynamics.objectives[key].evaluationCount > 0));
+}
+
 function validSession(session) {
     if (!record(session) || ![session.id, session.lessonId, session.lessonTitle, session.lessonRevision].every(nonempty)
         || ![session.startedAt, session.endedAt, session.activeDurationMs, session.assessedDurationMs, session.loggedDurationMs,
@@ -149,7 +230,8 @@ function validSession(session) {
     return enabledInstruments.length > 0 && enabledInstruments.every(instrument => Object.hasOwn(INSTRUMENTS, instrument)
         && validInstrument(instruments[instrument]) && validDynamicsThresholds(assessment.dynamicsByInstrument[instrument]))
         && countNames.every(key => sum(enabledInstruments.map(instrument => instruments[instrument].counts[key])) === counts[key])
-        && validStability(session);
+        && (session.scoringVersion >= 3
+            ? validRollingStability(session) && validDynamics(session) : validLegacyStability(session));
 }
 
 function canonical(value) {

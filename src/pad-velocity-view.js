@@ -10,25 +10,26 @@ const targetLabels = {
 const velocityPosition = velocity => `${100 * velocity / 127}%`;
 
 export class PadVelocityView {
-    constructor(instrument, label) {
+    constructor(instrument, label, objectives) {
         this.label = label;
         this.pedal = instrument === "hi_hat_pedal";
         this.element = document.createElement("span");
         this.element.className = this.pedal ? "pad-velocity pad-velocity--pedal" : "pad-velocity";
         this.element.setAttribute("role", "img");
-        this.markers = this.pedal ? [] : ["ghostMaxVelocity", "accentMinVelocity"].map(() => {
+        this.markers = new Map();
+        for (const [objective, threshold] of [["ghost", "ghostMaxVelocity"], ["accentFallback", "accentMinVelocity"]]) {
+            if (!objectives[objective]) continue;
             const marker = document.createElement("span");
             marker.className = "pad-velocity-mark";
             this.element.append(marker);
-            return marker;
-        });
+            marker.dataset.threshold = threshold;
+            this.markers.set(threshold, marker);
+        }
         this.clear();
     }
 
-    setThresholds({ ghostMaxVelocity, accentMinVelocity }) {
-        this.markers.forEach((marker, index) => {
-            marker.style.left = velocityPosition(index === 0 ? ghostMaxVelocity : accentMinVelocity);
-        });
+    setThresholds(thresholds) {
+        for (const [key, marker] of this.markers) marker.style.left = velocityPosition(thresholds[key]);
     }
 
     describe(feedback) {

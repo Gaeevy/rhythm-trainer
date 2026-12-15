@@ -93,8 +93,7 @@ export async function compactPanelFlow(browser, url) {
         await page.locator("#ghost-max-velocity").fill("32");
         await page.locator("#accent-min-velocity").fill("85");
         await page.locator("#practice-panel > summary").click();
-        const markers = await snare.locator(".pad-velocity-mark").evaluateAll(nodes => nodes.map(node => parseFloat(node.style.left)));
-        assert.ok(markers.every((value, index) => Math.abs(value - 100 * [32, 85][index] / 127) < 0.0001));
+        assert.equal(await snare.locator(".pad-velocity-mark").count(), 0);
 
         await startPlayback(page);
         await timedKey(page, "KeyF", 2);
@@ -108,7 +107,7 @@ export async function compactPanelFlow(browser, url) {
             send(38, 84, 0);
             const accent = state();
             send(38, 32, 64 / 96);
-            const ghost = state();
+            const normal = state();
             send(44, 127, 1);
             const closure = pedal.classList.contains("is-hit") && !pedal.style.getPropertyValue("--velocity");
             const independent = state();
@@ -121,15 +120,15 @@ export async function compactPanelFlow(browser, url) {
             };
             send(38, 33, 96 / 96);
             assessment.recordHit = original;
-            const extraAfterGhost = state();
+            const extraAfterNormal = state();
             send(38, 1, 160 / 96);
-            return { accent, ghost, closure, independent, extraAfterGhost, minimum: state(),
+            return { accent, normal, closure, independent, extraAfterNormal, minimum: state(),
                 flashed: snare.classList.contains("is-hit") };
         });
         assert.deepEqual(feedback, {
-            accent: [`${100 * 84 / 127}%`, "too_soft"], ghost: [`${100 * 32 / 127}%`, "on_target"],
-            closure: true, independent: [`${100 * 32 / 127}%`, "on_target"],
-            extraAfterGhost: ["100%", null], minimum: [`${100 / 127}%`, "on_target"], flashed: true,
+            accent: [`${100 * 84 / 127}%`, null], normal: [`${100 * 32 / 127}%`, null],
+            closure: true, independent: [`${100 * 32 / 127}%`, null],
+            extraAfterNormal: ["100%", null], minimum: [`${100 / 127}%`, null], flashed: true,
         });
         await page.waitForFunction(() => !document.querySelector(".pad-velocity.is-hit"));
         assert.equal(await fill(snare), `${100 / 127}%`);
@@ -143,7 +142,7 @@ export async function compactPanelFlow(browser, url) {
                 for (const beat of [1, 3]) window.midiTest.sendData("kit", [0x99, 44, 90], window.smoke.stamp(loop * 4 + beat));
             }
         });
-        await page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) >= 3);
+        await page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) >= 4);
         assert.ok(Number(await row("snare").locator(".analytics-pad-dynamics").textContent()) > 75);
         assert.ok(Number(await row("snare").locator(".analytics-pad-stability").textContent()) > 75);
         assert.equal(await row("hi_hat_pedal").locator(".analytics-pad-dynamics").textContent(), "—");
@@ -177,6 +176,7 @@ export async function compactPanelFlow(browser, url) {
         await playMidiBars(page, 4);
         assert.equal(await panel.locator(".analytics-pad-header").textContent(), "PadTimingDynStab");
         assert.equal(await row("kick").locator(".analytics-pad-score").textContent(), "100");
+        assert.equal(await meter("kick").locator(".pad-velocity-mark").getAttribute("data-threshold"), "ghostMaxVelocity");
         for (const [width, height, sidebarWidth] of [
             [1920, 1080, 420], [1600, 900, 352], [1440, 900, 340], [1280, 800, 340],
             [1279, 800, 1213], [800, 900, 766], [390, 844, 356], [320, 800, 286],

@@ -245,6 +245,8 @@ export async function liveMasteryFlow(browser, url) {
             }, { count, played, errorMs });
             await page.waitForFunction(count => Number(document.querySelector("#analytics").dataset.completedBars) === count, count);
         };
+        // Eight constant-velocity hits already earn Stability 100 in one bar.
+        const errorForScore = score => 50 * Math.sqrt(-2 * Math.log((score - 10) / 90));
         await startAtCountIn();
         assert.equal(await progress(), 0);
         assert.equal(await meter.getAttribute("data-state"), "waiting");
@@ -297,7 +299,7 @@ export async function liveMasteryFlow(browser, url) {
         assert.equal(await bar.evaluate(node => getComputedStyle(node).writingMode), "vertical-lr");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await startAtCountIn();
-        await complete(1, [0], 50 * Math.sqrt(-2 * Math.log(0.8495)));
+        await complete(1, [0], errorForScore(84.95));
         assert.equal(await page.locator(".analytics-total output").textContent(), "84.9");
         assert.equal(await meter.getAttribute("data-state"), "losing");
         assert.equal(await progress(), 0);
@@ -314,7 +316,7 @@ export async function liveMasteryFlow(browser, url) {
         await startAtCountIn();
         await complete(1);
         assert.equal(await page.locator(".analytics-total output").textContent(), "0");
-        await complete(1, [0], 50 * Math.sqrt(-2 * Math.log(0.8505)));
+        await complete(1, [0], errorForScore(85.05));
         await page.waitForFunction(() => document.querySelector(".analytics-total output").textContent === "85");
         assert.equal(await page.locator("#analytics").evaluate(node => node.scrollWidth <= node.clientWidth), true);
         assert.deepEqual(errors, []);

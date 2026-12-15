@@ -1,6 +1,9 @@
 import { validateLesson } from "./lesson.js";
 import { TICKS_PER_BEAT, TICKS_PER_BAR, ticksToSeconds } from "./music-time.js";
-import { assessDynamic, DEFAULT_DYNAMICS, noteDynamic, validDynamicsThresholds } from "./dynamics.js";
+import {
+    DEFAULT_DYNAMICS, dynamicsObjectives, dynamicsTarget, effectiveDynamicsThresholds,
+    matchedMidiVelocity, noteDynamic, targetError, validDynamicsThresholds,
+} from "./dynamics.js";
 
 export const TimingStatus = Object.freeze({
     EARLY: "early", ON_TIME: "on_time", LATE: "late", MISSED: "missed", EXTRA: "extra",
@@ -39,7 +42,7 @@ export class Assessment {
         this.hits = [];
         this.barsPerLoop = lesson.bars;
         this.noteResults = new Map();
-        this.stabilityCorrections = [];
+        this.velocityCorrections = [];
         this.counts = Object.fromEntries(Object.values(TimingStatus).map(status => [status, 0]));
         this.totalAbsoluteErrorMs = 0;
         this.tracks = new Map(lesson.tracks.filter(track => !disabledInstruments.includes(track.instrument)).map(track => {
@@ -52,9 +55,12 @@ export class Assessment {
                     lateWindow: Math.min(matchingWindowMs / 1000, ticksToSeconds(next - tick, bpm) / 2),
                 };
             });
-            const thresholds = dynamicsByInstrument[track.instrument] ?? dynamicsThresholds;
+            const thresholds = effectiveDynamicsThresholds(track.instrument, dynamicsThresholds, dynamicsByInstrument);
             if (!validDynamicsThresholds(thresholds)) throw new RangeError(`Invalid dynamics thresholds for ${track.instrument}`);
-            return [track.instrument, { notes, dynamicsThresholds: { ...thresholds }, nextMissIndex: 0, nextMissIteration: 0, hits: [] }];
+            const objectives = dynamicsObjectives(track.instrument, new Set(notes.map(note => note.dynamic)));
+            return [track.instrument, {
+                notes, objectives, dynamicsThresholds: { ...thresholds }, nextMissIndex: 0, nextMissIteration: 0, hits: [],
+            }];
         }));
         this.stabilityTracks = (lesson.stabilityTracks ?? []).filter(instrument => this.tracks.has(instrument));
     }
@@ -142,16 +148,18 @@ export class Assessment {
             errorMs: matches ? errorSeconds * 1000 : null,
             status,
         };
-        if (matches && source === "midi") {
-            const dynamicsStatus = assessDynamic(nearest.dynamic, velocity, track.dynamicsThresholds);
-            if (dynamicsStatus) result.dynamicsStatus = dynamicsStatus;
+        const validVelocity = matchedMidiVelocity(result) !== null;
+        if (validVelocity) {
+            const target = dynamicsTarget(nearest.dynamic, track.objectives);
+            if (target) {
+                const error = targetError(target, velocity, track.dynamicsThresholds);
+                result.dynamicsStatus = error <= 0 ? "on_target" : target === "ghost" ? "too_loud" : "too_soft";
+            }
         }
         if (matches) {
             if (previousResult?.status === TimingStatus.MISSED) {
                 this.counts.missed--;
-                if (result.source === "midi" && this.stabilityTracks.includes(instrument)) {
-                    this.stabilityCorrections.push({ expected: nearest, instrument });
-                }
+                if (validVelocity) this.velocityCorrections.push(nearest);
             }
             this.noteResults.set(nearest.key, result);
             this.totalAbsoluteErrorMs += Math.abs(result.errorMs);

@@ -65,20 +65,22 @@ tempo. Lessons without a target still record [Practice Progress](practice.md#pra
 
 ### Dynamics
 
-Version 2 tracks can opt into dynamics with a `dynamics` object.
-`accents` and `ghosts` list performance ticks of notes on that track. A tick
-can appear in only one list. An unmarked note accepts any velocity by default.
+Version 2 tracks can prescribe **accent** and **ghost** notes with a
+`dynamics` object. List their performance ticks in `accents` and `ghosts`.
+Each tick can appear in one list. An unmarked note is a **normal** stroke
+with no absolute velocity target.
 
 ```json
 {"instrument": "snare", "notes": [0, 64, 96, 160], "sticking": "RLRR",
- "dynamics": {"accents": [0], "unmarked": "ghost"}}
+ "dynamics": {"accents": [0], "ghosts": [160]}}
 ```
 
-Use `"unmarked": "ghost"` when all other notes on the track should be quiet,
-as in Jazz paradiddles 01. The score prints accent marks and gives one
-instruction for the unmarked notes. Use an explicit `ghosts` list for isolated
-ghost notes. The score prints parentheses around those noteheads. Both options
-work in straight and swing lessons. See [Dynamics in practice](practice.md#dynamics).
+The score marks tick 0 with an accent and encloses the notehead at tick 160
+in parentheses. Ticks 64 and 96 are normal strokes. This works with both
+straight and swing notation. Existing tracks with `"unmarked": "ghost"`
+continue to prescribe ghost notes on every non-accented tick of that track.
+Their ghost notes also show parentheses. Use the explicit `ghosts` list
+when authoring lessons. See [Dynamics in practice](practice.md#dynamics).
 
 ### Dynamic Stability
 

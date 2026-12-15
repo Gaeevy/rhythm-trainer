@@ -4,7 +4,17 @@ import { PadVelocityView } from "./pad-velocity-view.js";
 import { PROGRESSION } from "./practice-progress.js";
 
 const stabilityHelp = "Dynamic Stability measures how consistently you reproduce the velocity of comparable strokes on the same instrument.";
-const stabilityTitle = value => value == null ? `${stabilityHelp} Waiting for comparable MIDI strokes.` : stabilityHelp;
+const dynamicsHelp = "Dynamics measures relative accent contrast and prescribed absolute velocity targets.";
+const metricHelp = { dynamics: dynamicsHelp, stability: stabilityHelp };
+const stateHelp = {
+    "not-applicable": "Unavailable for this lesson or pad.",
+    "warming-up": "Waiting for comparable MIDI strokes.",
+    stale: "No recent MIDI evaluations.",
+};
+
+function metricTitle(metric, state) {
+    return [metricHelp[metric], stateHelp[state]].filter(Boolean).join(" ");
+}
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 
 function showScore(output, value, threshold = Infinity) {
@@ -41,18 +51,20 @@ export class AnalyticsView {
         this.savedSession = null;
         this.report = null;
         this.stabilityTracks = new Set();
+        this.dynamicsTracks = new Set();
         this.completedBars = null;
         this.dirty = false;
         this.duration = document.getElementById("session-duration");
         this.durationLabel = document.getElementById("session-duration-label");
     }
 
-    setInstruments(instruments, { hasDynamics, stabilityTracks }) {
+    setInstruments(instruments, { objectives, stabilityTracks }) {
         this.clearVelocity();
         this.stabilityTracks = new Set(stabilityTracks);
+        this.dynamicsTracks = new Set(instruments.filter(instrument => Object.values(objectives[instrument]).some(Boolean)));
         const pads = this.host.querySelector(".analytics-pads");
         const columns = [{ heading: "Timing", metric: "score", label: "Timing" }];
-        if (hasDynamics) columns.push({ heading: "Dyn", metric: "dynamics", label: "Dynamics" });
+        if (this.dynamicsTracks.size) columns.push({ heading: "Dyn", metric: "dynamics", label: "Dynamics" });
         if (this.stabilityTracks.size) columns.push({ heading: "Stab", metric: "stability", label: "Dynamic Stability" });
         pads.style.setProperty("--analytics-metrics", columns.length);
         const header = padRow();
@@ -96,7 +108,7 @@ export class AnalyticsView {
                 row.append(cell);
                 scores.set(metric, output);
             }
-            const velocity = new PadVelocityView(instrument, label);
+            const velocity = new PadVelocityView(instrument, label, objectives[instrument]);
             const velocityRow = document.createElement("div");
             velocityRow.setAttribute("role", "row");
             const velocityCell = document.createElement("div");
@@ -111,8 +123,8 @@ export class AnalyticsView {
         this.completedBars = null;
     }
 
-    setVelocityThresholds(defaults, overrides) {
-        for (const [instrument, { velocity }] of this.rows) velocity.setThresholds(overrides[instrument] ?? defaults);
+    setVelocityThresholds(thresholdsFor) {
+        for (const [instrument, { velocity }] of this.rows) velocity.setThresholds(thresholdsFor(instrument));
     }
 
     clearVelocity() {
@@ -165,7 +177,11 @@ export class AnalyticsView {
             const row = this.host.querySelector(`.analytics-${metric}`);
             const value = savedSession?.[metric] ?? report?.[metric]?.score;
             showScore(row.querySelector("output"), value);
-            if (metric === "stability") row.firstElementChild.title = stabilityTitle(value);
+            if (metricHelp[metric]) {
+                const state = report?.[`${metric}State`] ?? (value != null ? "valid"
+                    : this[`${metric}Tracks`].size ? "warming-up" : "not-applicable");
+                row.firstElementChild.title = metricTitle(metric, state);
+            }
         }
         for (const [instrument, { scores }] of this.rows) {
             const pad = report?.pads.find(pad => pad.instrument === instrument);
@@ -173,8 +189,11 @@ export class AnalyticsView {
                 const value = metric === "stability" && savedSession && this.stabilityTracks.has(instrument)
                     ? savedSession.stabilityPads?.[instrument] : pad?.[metric];
                 showScore(output, value);
-                if (metric === "stability") output.title = this.stabilityTracks.has(instrument)
-                    ? stabilityTitle(value) : "Stability is unavailable for this instrument.";
+                if (metricHelp[metric]) {
+                    const state = pad?.[`${metric}State`] ?? (value != null ? "valid"
+                        : this[`${metric}Tracks`].has(instrument) ? "warming-up" : "not-applicable");
+                    output.title = metricTitle(metric, state);
+                }
             }
         }
         this.host.dataset.completedBars = String(completedBars);

@@ -1,0 +1,206 @@
+{
+  "jazz-paradiddles-02-04-downbeat-accents": {
+    "from": "e7183313a71aad38af8557b0",
+    "to": "ef0dd1d2e268599fd10e7a01"
+  },
+  "jazz-paradiddles-02-05-backbeat-accents": {
+    "from": "cf950d74dade5af1cf4fd1c5",
+    "to": "1268ad5a98de99cc7b856d01"
+  },
+  "jazz-paradiddles-02-06-offbeat-accents-i": {
+    "from": "b31b33e314f07389b460b985",
+    "to": "6be63134554f13a9a1c6dddf"
+  },
+  "jazz-paradiddles-02-07-offbeat-accents-ii": {
+    "from": "6ec09243f7d2514dea58453a",
+    "to": "bfaa4cbc344657bba5bef37d"
+  },
+  "jazz-paradiddles-02-08-moving-accents": {
+    "from": "731f00a76aee1efcc79ca10a",
+    "to": "89830835a75d68fa54d5e389"
+  },
+  "jazz-paradiddles-02-10-downbeat-accents-with-hi-hat": {
+    "from": "89a592cf8e81f2f0ad0e9b2c",
+    "to": "87687875a5430d6e36bf34a3"
+  },
+  "jazz-paradiddles-02-11-backbeat-accents-with-hi-hat": {
+    "from": "5707820012732d18a0dc1b67",
+    "to": "ba40e98a966f2a513237577e"
+  },
+  "jazz-paradiddles-02-12-offbeat-accents-with-hi-hat": {
+    "from": "c3174c3227080ad85052faec",
+    "to": "620432ca06284720ba4799f9"
+  },
+  "jazz-paradiddles-02-14-four-limb-moving-accents": {
+    "from": "4e11265bd098907e992d2b64",
+    "to": "9d77e26ea9c928269011ee15"
+  },
+  "jazz-paradiddles-02-16-swing-groove-to-paradiddle-fill": {
+    "from": "41499cee27a560a581d3a3a2",
+    "to": "0f3903f547a075da5996efe9"
+  },
+  "jazz-paradiddles-03-04-six-note-group-accents": {
+    "from": "0ef29a4fd87a37c17dd11022",
+    "to": "c781f02a0bc4ce5cb8c75bb0"
+  },
+  "jazz-paradiddles-03-05-quarter-note-accents": {
+    "from": "9d6ac6f85c261f95d819daf3",
+    "to": "6ce807357c6947767b99e475"
+  },
+  "jazz-paradiddles-03-06-late-triplet-accents": {
+    "from": "5f8bfb9192cc65c782180773",
+    "to": "540ce723ebceffebee52c6b1"
+  },
+  "jazz-paradiddles-03-07-middle-triplet-accents": {
+    "from": "5192a802c0080252758ee00e",
+    "to": "777eda163cfed02ad79d22e2"
+  },
+  "jazz-paradiddles-03-08-moving-triplet-accents": {
+    "from": "1e48d4b7b2ec376192cb0367",
+    "to": "1446e229a867f81b6f47fadd"
+  },
+  "jazz-paradiddles-03-10-accented-double-paradiddle": {
+    "from": "6a15b1782886148c15523d89",
+    "to": "64fe9a03d5045ff2410a2b20"
+  },
+  "jazz-paradiddles-03-12-shifted-paradiddle-diddle-dynamics": {
+    "from": "16569f3a3b807b24591c1598",
+    "to": "764f0e4b04923a86bbaff830"
+  },
+  "jazz-paradiddles-03-13-paradiddle-diddle-with-hi-hat": {
+    "from": "c8755cf26bf1dd8f8b60797b",
+    "to": "bd1abf74853da0a04a9ef963"
+  },
+  "jazz-paradiddles-03-14-moving-accents-with-hi-hat": {
+    "from": "08c6e287c75d3d21ad129ad1",
+    "to": "0140e87c429119607ba02a94"
+  },
+  "jazz-paradiddles-03-15-double-paradiddle-with-hi-hat": {
+    "from": "e38fd3a8c6679e358d511bb2",
+    "to": "d0a40a211e171392ebdf9809"
+  },
+  "jazz-paradiddles-03-16-four-limb-shifted-paradiddle-diddle": {
+    "from": "8f95a0e565b12b96f1178e5f",
+    "to": "e83bd87f124c178d645e67dd"
+  },
+  "jazz-paradiddles-04-05-swing-offbeat-accents": {
+    "from": "6ca24d619155c50ad7158c01",
+    "to": "81fc3794cd856a6fac276d45"
+  },
+  "jazz-paradiddles-04-06-middle-triplet-accents": {
+    "from": "f640839a05d210e323e61387",
+    "to": "d144066b89ed1180227e2ed1"
+  },
+  "jazz-paradiddles-04-07-moving-comping-accents": {
+    "from": "758cc1d6ddd37a379aefe0bb",
+    "to": "88243e87e753e2f726c6bcf8"
+  },
+  "jazz-paradiddles-04-14-snare-to-bass-drum-substitution": {
+    "from": "7580f2a94663bf6a187875da",
+    "to": "5132b4833132022487a739df"
+  },
+  "jazz-paradiddles-05-02-four-note-grouping": {
+    "from": "5356789abf3bffeef148e9f1",
+    "to": "673ea660cf8fb6d35b654f3d"
+  },
+  "jazz-paradiddles-05-03-accent-displacement-i": {
+    "from": "f6efe212ec430d5f50542dc3",
+    "to": "dcc204ce05cc1cb5c25ead10"
+  },
+  "jazz-paradiddles-05-04-accent-displacement-ii": {
+    "from": "c908ac6bf5d6ee945001e9ec",
+    "to": "aeee8938c6beea996ddd637f"
+  },
+  "jazz-paradiddles-05-05-accent-displacement-iii": {
+    "from": "495998bcb38fa952e4ba5c6e",
+    "to": "e804ab622d8e90a02a57eb2c"
+  },
+  "jazz-paradiddles-05-06-moving-accent-phase": {
+    "from": "b3e7b903d77f760893f33f40",
+    "to": "b828026298a62197953bdeeb"
+  },
+  "jazz-paradiddles-05-07-grouping-with-hi-hat": {
+    "from": "cac71b2f070cec9348b30ea9",
+    "to": "2d93902252fe046dad941cc0"
+  },
+  "jazz-paradiddles-05-08-moving-accents-with-hi-hat": {
+    "from": "8a5783750cb7c82f78f0e04d",
+    "to": "68d4187e58ca667c253e855e"
+  },
+  "jazz-paradiddles-05-09-four-limb-polyrhythm": {
+    "from": "2a71dcf14363c01a3d3447e8",
+    "to": "e46addc2268feaec2d8ff193"
+  },
+  "jazz-paradiddles-05-10-paradiddle-inversions": {
+    "from": "d87efd0eb2366f18a00a43a8",
+    "to": "efff7af097c6c2037acab505"
+  },
+  "jazz-paradiddles-05-11-displaced-phrase-entry": {
+    "from": "a58ceb0a1aa52aa3c4ef6e3f",
+    "to": "1696b2a7a2ef9a9ec2e5bca6"
+  },
+  "jazz-paradiddles-05-14-from-rudiment-to-comping": {
+    "from": "bcbc347779da7acf8d389412",
+    "to": "d818b6d22ab7e7dd9ce566d2"
+  },
+  "jazz-paradiddles-05-15-displaced-swing-fill": {
+    "from": "3f87452a89361ab311241336",
+    "to": "603b546e2bc24859b7c8875d"
+  },
+  "jazz-paradiddles-05-16-trading-fours": {
+    "from": "5cd5d04b88463740296592a7",
+    "to": "971e2d3a39080280cac83381"
+  },
+  "jazz-paradiddles-06-01-two-beat-swing-fill": {
+    "from": "2ea9767a5c7240ed68a12423",
+    "to": "d79c8adebe13f1e156b80d21"
+  },
+  "jazz-paradiddles-06-02-two-beat-triplet-fill": {
+    "from": "ee31f6d2a5724b832633b192",
+    "to": "8cb16438e016ec6348da2cad"
+  },
+  "jazz-paradiddles-06-03-one-bar-mixed-rudiment-fill": {
+    "from": "b963f39ca7f98c33ecf69213",
+    "to": "9b7d26e167dc0f072c8a91bd"
+  },
+  "jazz-paradiddles-06-04-displaced-fill-and-resolution": {
+    "from": "3f87452a89361ab311241336",
+    "to": "603b546e2bc24859b7c8875d"
+  },
+  "jazz-paradiddles-06-07-from-comping-to-solo": {
+    "from": "382a78efcd761692bccc800b",
+    "to": "96f31267a620d8ba1bc7e11b"
+  },
+  "jazz-paradiddles-06-09-trading-twos": {
+    "from": "eb4819bbdebd3d3c5641c020",
+    "to": "9e2d252ee3f88125d4234224"
+  },
+  "jazz-paradiddles-06-10-trading-fours-rudimental": {
+    "from": "94ba68b6f119e850ced8d8fd",
+    "to": "f6c4e901978ae9c08147a217"
+  },
+  "jazz-paradiddles-06-11-trading-fours-melodic": {
+    "from": "682aed38131c72c48623250b",
+    "to": "5803121766e66139f80d66cb"
+  },
+  "jazz-paradiddles-06-12-trading-fours-dynamic-arc": {
+    "from": "3c043220ea2e027d01faf494",
+    "to": "9906b3d94c141ca5195a7581"
+  },
+  "jazz-paradiddles-06-13-eight-bar-musical-study": {
+    "from": "f7ac8960cdd73a8c3f0d1e47",
+    "to": "c963b14f5ffca9632544808f"
+  },
+  "jazz-paradiddles-06-14-twelve-bar-blues-study": {
+    "from": "7e9add8132b25cd212ac573e",
+    "to": "48b562643800b1c91b3f01f8"
+  },
+  "jazz-paradiddles-06-15-thirty-two-bar-aaba-study": {
+    "from": "cd0e6c1f03b3d539d7a37719",
+    "to": "c523052ade2d0699651ee99c"
+  },
+  "jazz-paradiddles-06-16-guided-improvisation-reference-study": {
+    "from": "c0c6ae62cc29b89ae92de40a",
+    "to": "713abeb1509d0f554e3efdca"
+  }
+}

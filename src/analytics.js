@@ -1,6 +1,7 @@
 import { TimingStatus } from "./assessment.js";
 import { barWeight, gaussianQuality } from "./score-quality.js";
-import { DEFAULT_STABILITY, liveStability, sessionStability } from "./stability.js";
+import { projectDynamicBars, summarizeDynamicBars } from "./dynamic-analytics.js";
+import { DYNAMIC_SCORING } from "./dynamics.js";
 import { BEATS_PER_BAR, TICKS_PER_BAR, TICKS_PER_BEAT } from "./music-time.js";
 
 // Scoring calibration, not matching windows or user settings. Quality stays 0–1;
@@ -66,7 +67,7 @@ function aggregateScore(bars, sampleForBar, recencyWeighted) {
     return 100 * quality / opportunities;
 }
 
-function summarize(bars, instruments, hasConsistency, stability, recencyWeighted = true) {
+function summarize(bars, instruments, hasConsistency, dynamics, stability, recencyWeighted = true) {
     const score = sampleForBar => aggregateScore(bars, sampleForBar, recencyWeighted);
     const pads = Object.fromEntries(instruments.map(instrument =>
         [instrument, score(bar => bar.pads[instrument])]));
@@ -75,12 +76,11 @@ function summarize(bars, instruments, hasConsistency, stability, recencyWeighted
         opportunities: sum.opportunities + sample.opportunities,
     }), emptySample()));
     const consistency = hasConsistency ? score(bar => bar.consistency) : null;
-    const dynamics = score(bar => bar.dynamics);
     const timingScore = padScore === null || (hasConsistency && consistency === null) ? null
         : hasConsistency ? (1 - CONSISTENCY_WEIGHT) * padScore + CONSISTENCY_WEIGHT * consistency : padScore;
     const existingOverall = timingScore === null || dynamics === null ? timingScore
         : (1 - DYNAMICS_WEIGHT) * timingScore + DYNAMICS_WEIGHT * dynamics;
-    const { stabilityWeight } = DEFAULT_STABILITY;
+    const { stabilityWeight } = DYNAMIC_SCORING;
     const overall = existingOverall === null || stability === null ? existingOverall
         : (1 - stabilityWeight) * existingOverall + stabilityWeight * stability;
     return { pads, timing: padScore, consistency, dynamics, stability, overall };
@@ -104,8 +104,7 @@ function projectBars(assessment, completedBars) {
     const bars = Array.from({ length: completedBars }, (_, absoluteBar) => ({
         absoluteBar, expected: 0, matched: 0,
         pads: Object.fromEntries(instruments.map(instrument => [instrument, emptySample()])),
-        padDynamics: Object.fromEntries(instruments.map(instrument => [instrument, emptySample()])),
-        consistency: emptySample(), dynamics: emptySample(),
+        consistency: emptySample(),
     }));
     for (const bar of bars) {
         const iteration = Math.floor(bar.absoluteBar / barsPerLoop);
@@ -123,13 +122,6 @@ function projectBars(assessment, completedBars) {
                 if (error !== null) {
                     bar.matched++;
                     sample.quality += gaussianQuality(error, TIMING_WIDTH_MS);
-                }
-                if (result.dynamicsStatus) {
-                    const quality = Number(result.dynamicsStatus === "on_target");
-                    bar.padDynamics[instrument].opportunities++;
-                    bar.padDynamics[instrument].quality += quality;
-                    bar.dynamics.opportunities++;
-                    bar.dynamics.quality += quality;
                 }
                 errors.push(error);
             }
@@ -156,44 +148,56 @@ function projectBars(assessment, completedBars) {
 /** Score finalized assessment results without changing the assessment. */
 export function scoreWholeSession(assessment, completedBars) {
     const { bars, instruments, hasConsistency } = projectBars(assessment, completedBars);
-    const stability = sessionStability(assessment, completedBars);
+    const velocityBars = projectDynamicBars(assessment, completedBars);
+    const { dynamics, stability, dynamicsPads, stabilityPads, dynamicsStats, stabilityStats } =
+        summarizeDynamicBars(assessment, velocityBars, completedBars, false);
+    const padScores = metrics => Object.fromEntries(Object.entries(metrics).map(([pad, metric]) => [pad, metric.score]));
     return {
-        ...summarize(bars, instruments, hasConsistency, stability.score, false),
-        stabilityPads: stability.pads,
-        stabilityStats: stability.stats,
+        ...summarize(bars, instruments, hasConsistency, dynamics.score, stability.score, false),
+        dynamicsPads: padScores(dynamicsPads),
+        stabilityPads: padScores(stabilityPads),
+        dynamicsStats, stabilityStats,
         simultaneousGroups: bars.reduce((total, bar) => total + bar.consistency.opportunities, 0),
     };
 }
 
-/** Rebuilding the projection incorporates delayed miss corrections. */
+/** Rebuilding the timing projection incorporates delayed miss corrections. */
 export function scorePractice(assessment, completedBars, previousBars = completedBars, onBar) {
     const { bars, instruments, hasConsistency } = projectBars(assessment, completedBars);
-    const stabilityAt = liveStability(assessment, completedBars);
-    const stability = stabilityAt(completedBars);
-    const current = summarize(bars, instruments, hasConsistency, stability.score);
+    const velocityBars = projectDynamicBars(assessment, completedBars);
+    const snapshot = count => {
+        const velocity = summarizeDynamicBars(assessment, velocityBars, count, true);
+        return {
+            ...summarize(bars.slice(0, count), instruments, hasConsistency, velocity.dynamics.score, velocity.stability.score),
+            velocity,
+        };
+    };
+    const current = snapshot(completedBars);
     if (onBar) {
         for (let index = previousBars; index < completedBars; index++) {
             const { expected, matched } = bars[index];
-            const snapshot = index + 1 === completedBars ? current
-                : summarize(bars.slice(0, index + 1), instruments, hasConsistency, stabilityAt(index + 1).score);
-            onBar({ expected, matched, score: snapshot.overall });
+            const assessed = index + 1 === completedBars ? current : snapshot(index + 1);
+            onBar({ expected, matched, score: assessed.overall });
         }
     }
-    const referenceBars = Math.max(0, completedBars - TREND_BARS);
-    const referenceStability = stabilityAt(referenceBars);
-    const reference = summarize(bars.slice(0, referenceBars), instruments, hasConsistency, referenceStability.score);
-    const comparableOverall = (current.dynamics === null || reference.dynamics !== null)
-        && (current.stability === null || reference.stability !== null);
+    const reference = snapshot(Math.max(0, completedBars - TREND_BARS));
+    const comparableOverall = (current.dynamics === null) === (reference.dynamics === null)
+        && (current.stability === null) === (reference.stability === null);
     return {
         timing: current.timing,
         overall: scoreTrend(current.overall, comparableOverall ? reference.overall : null, completedBars),
-        pads: instruments.map(instrument => ({ instrument,
+        pads: instruments.map(instrument => ({
+            instrument,
             ...scoreTrend(current.pads[instrument], reference.pads[instrument], completedBars),
-            dynamics: aggregateScore(bars, bar => bar.padDynamics[instrument], true),
-            stability: stability.pads[instrument] ?? null,
+            dynamics: current.velocity.dynamicsPads[instrument].score,
+            dynamicsState: current.velocity.dynamicsPads[instrument].state,
+            stability: current.velocity.stabilityPads[instrument]?.score ?? null,
+            stabilityState: current.velocity.stabilityPads[instrument]?.state ?? "not-applicable",
         })),
         consistency: hasConsistency ? scoreTrend(current.consistency, reference.consistency, completedBars) : null,
         stability: current.stability === null ? null : scoreTrend(current.stability, reference.stability, completedBars),
         dynamics: current.dynamics === null ? null : scoreTrend(current.dynamics, reference.dynamics, completedBars),
+        dynamicsState: current.velocity.dynamics.state,
+        stabilityState: current.velocity.stability.state,
     };
 }

@@ -19,7 +19,7 @@ import { renderKeyboardBindings } from "./keyboard-view.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { bindSliderKeys } from "./slider-keys.js";
 import { AnalyticsView } from "./analytics-view.js";
-import { validDynamicsThresholds } from "./dynamics.js";
+import { dynamicsObjectives, effectiveDynamicsThresholds, noteDynamic, validDynamicsThresholds } from "./dynamics.js";
 import { HISTORY_KEY, SessionEnd, SessionHistory } from "./session-history.js";
 import { summarizeSession } from "./session-summary.js";
 import { PracticeProgressView } from "./practice-progress-view.js";
@@ -114,6 +114,10 @@ const midi = new MidiInput({
     onHit: recordInputHit,
     onChange: () => renderMidi(midi),
     onActivity: () => renderMidiActivity(midi),
+    onConnect: () => {
+        if (starting || playback?.running) stop("MIDI inputs changed · Press Start to restart", SessionEnd.MIDI_CHANGE);
+        analyticsView.clearVelocity();
+    },
     onDisconnect: () => {
         stop("MIDI disconnected · Loop stopped", SessionEnd.MIDI);
         analyticsView.clearVelocity();
@@ -129,9 +133,10 @@ function persistPractice() {
 function showDynamicsThresholds() {
     const instrument = dynamicsInstrument.value;
     const override = preferences.dynamicsByInstrument[instrument];
+    const thresholds = effectiveDynamicsThresholds(instrument, preferences, preferences.dynamicsByInstrument);
     for (const [setting, input] of Object.entries(dynamicsInputs)) {
         input.setCustomValidity("");
-        input.value = (override ?? preferences)[setting];
+        input.value = thresholds[setting];
     }
     useDefaultThresholds.hidden = !override;
 }
@@ -229,20 +234,16 @@ function updateAnalyticsInstruments() {
     const tracks = lesson.tracks.filter(track => !preferences.disabledInstruments.includes(track.instrument));
     const instruments = tracks.map(track => track.instrument);
     masteryEligible = fullLessonConfiguration(lesson, new Set(instruments));
-    const hasDynamics = tracks.some(({ notes, dynamics }) => notes.length
-        && (dynamics?.unmarked || dynamics?.accents?.length || dynamics?.ghosts?.length));
+    const objectives = Object.fromEntries(tracks.map(({ instrument, notes, dynamics }) =>
+        [instrument, dynamicsObjectives(instrument, new Set(notes.map(tick => noteDynamic(dynamics, tick))))]));
     const stabilityTracks = (lesson.stabilityTracks ?? []).filter(instrument => instruments.includes(instrument));
-    analyticsView.setInstruments(instruments, { hasDynamics, stabilityTracks });
+    analyticsView.setInstruments(instruments, { objectives, stabilityTracks });
     updateVelocityThresholds();
-    const quietTracks = tracks.filter(track => track.notes.length && track.dynamics?.unmarked === "ghost")
-        .map(track => INSTRUMENTS[track.instrument].label);
-    const hint = element("notation-dynamics-hint");
-    hint.hidden = quietTracks.length === 0;
-    hint.textContent = quietTracks.length ? `Play unmarked notes softly (${quietTracks.join(", ")}).` : "";
 }
 
 function updateVelocityThresholds() {
-    analyticsView.setVelocityThresholds(preferences, preferences.dynamicsByInstrument);
+    analyticsView.setVelocityThresholds(instrument =>
+        effectiveDynamicsThresholds(instrument, preferences, preferences.dynamicsByInstrument));
 }
 
 function toggleTrack(instrument) {
@@ -448,9 +449,7 @@ startButton.addEventListener("click", async () => {
             toleranceMs: Number(toleranceInput.value),
             latencyOffsetMs: Number(latencyInput.value),
             disabledInstruments: preferences.disabledInstruments,
-            dynamicsThresholds: {
-                ghostMaxVelocity: preferences.ghostMaxVelocity, accentMinVelocity: preferences.accentMinVelocity,
-            },
+            dynamicsThresholds: preferences,
             dynamicsByInstrument: preferences.dynamicsByInstrument,
         });
         const startedAt = Date.now();
@@ -536,7 +535,7 @@ for (const input of Object.values(dynamicsInputs)) {
             preferences.dynamicsByInstrument[instrument] = thresholds;
             useDefaultThresholds.hidden = false;
         } else {
-            Object.assign(preferences, thresholds);
+            Object.assign(preferences, thresholds, { useSnareGhostDefault: false });
         }
         analyticsView.clearVelocity();
         updateVelocityThresholds();

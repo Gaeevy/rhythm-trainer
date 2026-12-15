@@ -34,10 +34,7 @@
     {
       "instrument": "snare",
       "notes": [1184, 1216, 1248, 1312, 1344, 1376, 1440, 1472, 1504],
-      "sticking": "LRRRLLLRR",
-      "dynamics": {
-        "unmarked": "ghost"
-      }
+      "sticking": "LRRRLLLRR"
     },
     {
       "instrument": "tom_1",

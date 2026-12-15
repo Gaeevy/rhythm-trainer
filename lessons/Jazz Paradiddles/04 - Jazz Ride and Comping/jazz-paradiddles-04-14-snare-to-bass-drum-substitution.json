@@ -55,10 +55,7 @@
     {
       "instrument": "snare",
       "notes": [32, 128, 224, 320, 448, 512, 640, 704, 800, 832, 992, 1024, 1184, 1408, 1472],
-      "sticking": "LLLLLLLLLLLLLLL",
-      "dynamics": {
-        "unmarked": "ghost"
-      }
+      "sticking": "LLLLLLLLLLLLLLL"
     },
     {
       "instrument": "kick",

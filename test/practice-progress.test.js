@@ -9,6 +9,7 @@ import { HISTORY_KEY, parseHistory, SessionEnd, SessionHistory } from "../src/se
 import { summarizeSession } from "../src/session-summary.js";
 import { validateLesson } from "../src/lesson.js";
 import { MasteryMeter } from "../src/mastery-meter.js";
+import { bundledLesson } from "../src/lesson-catalog.js";
 
 const lesson = {
     version: 1, title: "Test", bpm: 120, bars: 1, time_signature: [4, 4], targetBpm: 120,
@@ -92,10 +93,10 @@ test("summary keeps timing errors, dynamics opportunities and MIDI velocity samp
     hit(assessment, 0, "kick");
     const session = summary(assessment, 2.1, { lesson: dynamicLesson });
     assert.equal(session.counts.simultaneousGroups, 1);
-    assert.equal(session.counts.dynamicsTargeted, 2);
-    assert.equal(session.counts.dynamicsValid, 2);
-    assert.equal(session.counts.dynamicsOnTarget, 1);
-    assert.equal(session.sessionScores.dynamics, 50);
+    assert.equal(session.counts.dynamicsTargeted, 1);
+    assert.equal(session.counts.dynamicsValid, 1);
+    assert.equal(session.counts.dynamicsOnTarget, 0);
+    assert.equal(session.sessionScores.dynamics, 100 * Math.exp(-0.125));
     const { timingErrorsMs, velocities } = session.instruments.snare;
     assert.equal(timingErrorsMs.count, 3);
     assert.ok(Math.abs(timingErrorsMs.sum - (-5)) < 1e-8);
@@ -137,6 +138,27 @@ test("highest qualifying BPM persists across poor runs, and mastery is revision-
     assert.equal(PROGRESSION.dailyPracticeGoalMinutes, 25);
     assert.deepEqual([0, 1, 599999, 600000, 1199999, 1200000, 2399999, 2400000].map(activityLevel),
         [0, 1, 1, 2, 2, 3, 3, 4]);
+});
+
+test("the curriculum migration carries mastered BPMs from the specific earlier dynamics revision", () => {
+    const migrated = bundledLesson("jazz-paradiddles-02-04-downbeat-accents");
+    assert.ok(migrated.previousDynamicsRevision);
+    const base = {
+        lessonId: migrated.id, lessonTitle: migrated.title, lessonRevision: migrated.previousDynamicsRevision,
+        sessionScores: { overall: 89 }, bpm: 105, counts: { matched: 100 }, fullLessonConfiguration: true,
+        assessedDurationMs: 120_000, loggedDurationMs: 120_000, durationByDate: { "2027-01-01": 120_000 },
+    };
+    const records = [base, { ...base, bpm: 140, lessonRevision: "unrelated" }];
+    const index = indexPractice(records);
+    const progress = lessonProgress(index, migrated, { currentBpm: 105 });
+    assert.equal(progress.masteredBpm, 105);
+    assert.equal(progress.previouslyMastered, true);
+    assert.equal(progress.durationMs, 240_000);
+    assert.equal(base.sessionScores.overall, 89);
+    const next = indexPractice([...records, { ...base, bpm: 115, lessonRevision: migrated.lessonRevision }]);
+    assert.equal(lessonProgress(next, migrated).masteredBpm, 115);
+    const { previousDynamicsRevision: _omitted, ...future } = migrated;
+    assert.equal(lessonProgress(next, { ...future, lessonRevision: "future" }).masteredBpm, null);
 });
 
 test("mastery uses the score at each finalized bar and distinguishes rests, misses and incomplete scores", () => {

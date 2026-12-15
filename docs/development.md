@@ -40,7 +40,7 @@ run after branch switches. Integrate an existing custom hook before installing.
 | Code or lessons | `npm test` generates the catalog and runs Node unit and integration tests. To rerun one file after generating the catalog, use `node --test test/practice-progress.test.js`. |
 | Fast verification before a push | `npm run check:fast` runs the linters and Node tests. |
 | Python tooling, catalog or packaging | `npm run test:tools` runs Python tests, including a real HTTP server on `127.0.0.1`. |
-| Dynamic Stability UI | `npm run test:browser -- --stability-only` checks the Score card, storage and narrow layout. |
+| Dynamics and Stability UI | `npm run test:browser -- --analytics-only` checks the scores, notation, velocity markers, storage and layout. Use `--stability-only` for the focused Stability check. |
 | Practice panel and velocity feedback | `npm run test:browser -- --compact-panel-only` checks sidebar and stacked layouts, pad score alignment, full-width meters, MIDI feedback and resets. |
 | Practice Progress or Live Mastery Meter UI | `npm run test:browser -- --progress-only` runs the focused suite. Other browser suites are listed by `npm run test:browser -- --list`. |
 | Browser regression or release | `npm run test:browser` runs the full suite on both mounts. Allow about seven minutes. |
@@ -136,30 +136,47 @@ Misses/extras contribute zero quality; an incomplete group contributes zero
 consistency. Pads pool by weighted opportunities. Without simultaneous groups,
 overall uses pads only. Missing samples are `null`; overall waits for the first
 eligible group to finalize. The visual on-time band is independent of quality.
-Dynamics reuses the bar-age weights. Each matched MIDI hit with a target
-contributes one opportunity, worth one point when it meets the target. The
-projection records the same opportunities per pad for the **Dyn** column. Timing
-already accounts for misses and extras. When dynamics has samples, the overall
-score is 80% of the existing timing/consistency blend plus 20% dynamics.
-Trends compare against the history excluding the last eight bars, require 16
-completed bars and use a ±3-point threshold.
+When Dynamics has samples, the overall score is 80% of the timing and
+consistency blend plus 20% Dynamics. Available Stability gives
+`0.90 * priorOverall + 0.10 * stability`. With all four metrics available,
+the effective weights are 50.4% Timing, 21.6% Consistency, 18% Dynamics and
+10% Stability. Trends compare against the history ending eight bars
+earlier, require 16 completed bars and use a ±3-point threshold.
 
-[Dynamic Stability](../src/stability.js) uses the matched MIDI velocity
-of consecutive expected notes per instrument and prescribed dynamic.
-For velocity difference `d`, pair quality is `exp(-0.5 * (d / 15)**2)`.
-Each eligible pair belongs to the bar of its second note, including across
-loops. A miss or unavailable velocity breaks the chain. Start creates a new
-Assessment, and assessment configuration changes end the current session.
-The Stability projection caches finalized bar sums and pair counts and
-extends weighted prefixes as bars close. A delayed correction can affect
-the pair ending at the corrected note and the pair ending at its next
-comparable note. The projection updates the affected bars and their prefixes.
+[Dynamics and Stability](../src/dynamic-analytics.js) use finalized matched
+MIDI results in expected note order. The expected note supplies the
+category. Internally, `neutral` means a normal stroke. The hi-hat pedal,
+keyboard hits, misses, extras and invalid velocities supply no observations.
+The experimental defaults live in [dynamics.js](../src/dynamics.js).
 
-Live Stability uses the same eight-bar half-life, applied to quality sums
-and pair counts. Session Stability weights each pair equally. Both require
-eight actual pairs for the requested score, either pooled or per instrument.
-Available Stability gives `0.90 * priorOverall + 0.10 * stability`. The
-weight, width and minimum are experimental defaults in `DEFAULT_STABILITY`.
+| Objective | Error passed to Gaussian quality | Width | When to evaluate |
+| --- | --- | ---: | --- |
+| Relative accent contrast | `max(0, 25 - (meanAccent - meanReference))` | 10 | Once per instrument per finalized bar, with at least four samples in each window and fresh samples in both |
+| Absolute ghost control | `max(0, velocity - ghostMaxVelocity)` | 10 | Each matched ghost note |
+| Absolute accent fallback | `max(0, accentMinVelocity - velocity)` | 10 | Each matched accent on an instrument with only accents |
+| Dynamic Stability | Population standard deviation of recent velocities | 8 | Each matched stroke after its eligible group reaches eight samples |
+
+For contrast, each instrument compares accents to its normal strokes if
+present in the lesson, otherwise to its ghosts. The lesson determines the
+objective before practice starts. Each contrast category and each Stability
+group holds up to 12 observations. A Stability group comprises one instrument
+and prescribed category, including both hands. Its standard deviation uses
+`sqrt(max(0, sumSquares / count - (sum / count)**2))`. Every observation expires
+at an age of eight finalized bars. Windows continue across loops and a new
+Assessment starts empty. Transport stops on assessment configuration changes,
+audio interruptions and changes to connected MIDI inputs. A delayed correction
+of a finalized miss rebuilds the cached velocity projection so the correction
+can affect subsequent windows.
+
+Within an objective, pool quality sums and evaluation counts. Pool relative
+contrast and absolute accent fallback into the accent score across instruments.
+Average the available accent and ghost scores equally. Apply the same rule
+per pad. Live Dynamics and Stability weight sums and counts by
+`2 ** (-barAge / 2)`. The accent objective, ghost objective and Stability
+each become unavailable after four completed bars without an evaluation at
+the relevant scope. Whole-session scores use all observations with weight
+one. The session Stability score is the average quality of local rolling
+windows.
 
 `completedBarCount()` uses elapsed audio time, latency offset and a cached
 `barClosingDelay()` for late windows crossing bar ends, with an inclusive late
@@ -211,10 +228,16 @@ pad quality before the consistency and dynamics blends. Unavailable scores
 are `null`. Per-instrument timing errors include the signed sum, absolute
 sum, squared sum and match count. Matched MIDI hits contribute velocity
 counts, sums, squared sums and extrema by their expected dynamic. Keyboard
-hits and extras have no velocity category. Scoring version 2 adds live and
-whole-session Stability scores and effective configuration, pair counts
-and quality sums. The aggregates retain totals by instrument and prescribed
-dynamic. Older records load with `null` Stability scores.
+hits and extras have no velocity category. Scoring version 3 records
+Dynamics algorithm 2 and Stability algorithm 2. New `dynamics` aggregates
+contain the applicable objectives per instrument, their evaluation counts
+and quality sums, and the scoring defaults. `assessment.dynamicsByInstrument`
+records the effective velocity thresholds. Binary target counts describe
+absolute note targets only. New `stability` aggregates contain window and
+scoring defaults, plus evaluation counts and quality sums globally, by
+instrument and by prescribed category. Scoring version 2 records retain
+their pair counts and scores. Scoring version 1 records can lack Stability.
+History keeps velocity aggregates and practice durations across versions.
 
 [History](../src/session-history.js) stores `{ version: 1, sessions: [...] }`
 under `rhythm-trainer.history.v1`. Each record has a session ID, lesson
@@ -229,7 +252,11 @@ expected notes and zero matches. The history envelope stays at version 1 and
 accepts older records without `mastery`. The catalog revision hashes loop
 length, meter, instruments, note ticks and effective dynamics. Titles, folder paths,
 sticking, default BPM, Target BPM and `stabilityTracks` are independent of
-that revision.
+that revision. The [Dynamics v2 revision migration](../config/dynamics-v2-lesson-revisions.json)
+carries mastery from the original revision for each reviewed lesson ID at
+its listed destination revision. The catalog stops supplying the alias when
+a future edit changes the destination fingerprint. History records retain
+their original revisions and scores.
 
 **Active duration** is elapsed audio time from the first practice bar to
 Stop, rounded to milliseconds. **Assessed duration** is the number of
