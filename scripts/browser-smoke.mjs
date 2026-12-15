@@ -13,19 +13,21 @@ import { notationFeedbackFlow, noteheadMotionFlow, missedNoteFlow, severityMotio
 import { toolbarFlow } from "./browser/toolbar.mjs";
 import { analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow } from "./browser/analytics.mjs";
 import { liveMasteryFlow, practiceProgressFlow } from "./browser/progress.mjs";
+import { compactPanelFlow } from "./browser/compact-panel.mjs";
 
 const mounts = ["/", "/rhythm-trainer/"];
 const fullSuite = [
     catalogFlow, lessonMenuFlow, practiceFlow, backingFlow, trackFlow, failureRecovery, midiFlow,
     notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationFeedbackFlow, noteheadMotionFlow,
     missedNoteFlow, severityMotionFlow, notationCoverageFlow, cacheFlow, renderUpdatesFlow, toolbarFlow,
-    analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, sheetLayoutFlow, practiceProgressFlow, liveMasteryFlow,
+    analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, sheetLayoutFlow, practiceProgressFlow, liveMasteryFlow, compactPanelFlow,
 ];
 const focusedSuites = {
     "progress-only": [practiceProgressFlow, liveMasteryFlow],
     "polish-only": [analyticsFlow, severityMotionFlow],
     "stability-only": [stabilityFlow],
-    "analytics-only": [analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow],
+    "analytics-only": [analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, compactPanelFlow],
+    "compact-panel-only": [compactPanelFlow],
     "cleanup-only": [failureRecovery, notationLifecycleFlow, toolbarFlow],
     "notehead-motion-only": [noteheadMotionFlow, missedNoteFlow],
     "notation-feedback-only": [notationFeedbackFlow],

@@ -104,6 +104,7 @@ function projectBars(assessment, completedBars) {
     const bars = Array.from({ length: completedBars }, (_, absoluteBar) => ({
         absoluteBar, expected: 0, matched: 0,
         pads: Object.fromEntries(instruments.map(instrument => [instrument, emptySample()])),
+        padDynamics: Object.fromEntries(instruments.map(instrument => [instrument, emptySample()])),
         consistency: emptySample(), dynamics: emptySample(),
     }));
     for (const bar of bars) {
@@ -124,8 +125,11 @@ function projectBars(assessment, completedBars) {
                     sample.quality += gaussianQuality(error, TIMING_WIDTH_MS);
                 }
                 if (result.dynamicsStatus) {
+                    const quality = Number(result.dynamicsStatus === "on_target");
+                    bar.padDynamics[instrument].opportunities++;
+                    bar.padDynamics[instrument].quality += quality;
                     bar.dynamics.opportunities++;
-                    if (result.dynamicsStatus === "on_target") bar.dynamics.quality++;
+                    bar.dynamics.quality += quality;
                 }
                 errors.push(error);
             }
@@ -185,6 +189,7 @@ export function scorePractice(assessment, completedBars, previousBars = complete
         overall: scoreTrend(current.overall, comparableOverall ? reference.overall : null, completedBars),
         pads: instruments.map(instrument => ({ instrument,
             ...scoreTrend(current.pads[instrument], reference.pads[instrument], completedBars),
+            dynamics: aggregateScore(bars, bar => bar.padDynamics[instrument], true),
             stability: stability.pads[instrument] ?? null,
         })),
         consistency: hasConsistency ? scoreTrend(current.consistency, reference.consistency, completedBars) : null,

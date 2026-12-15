@@ -22,7 +22,7 @@ export async function analyticsFlow(browser, url) {
         assert.equal(await total.textContent(), "—");
         assert.match(await page.locator(".analytics-total").textContent(), /Score/);
         assert.equal(await page.locator(".analytics-blend, .analytics-groups, .analytics-progress").count(), 0);
-        assert.equal(await total.evaluate(node => parseFloat(getComputedStyle(node).fontSize)), 56);
+        assert.equal(await total.evaluate(node => parseFloat(getComputedStyle(node).fontSize)), 64);
         assert.equal(await page.locator(".analytics-pads").evaluate(node => getComputedStyle(node).borderTopWidth), "1px");
         await observePlayback(page);
         await page.locator("#start-stop").click();
@@ -73,7 +73,7 @@ export async function analyticsFlow(browser, url) {
             const observer = new MutationObserver(records => {
                 for (const { target } of records) {
                     const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
-                    if (!element?.closest(".analytics-session")) writes++;
+                    if (!element?.closest(".pad-velocity")) writes++;
                 }
             });
             observer.observe(document.querySelector("#analytics"), { attributes: true, childList: true, subtree: true, characterData: true });
@@ -87,9 +87,7 @@ export async function analyticsFlow(browser, url) {
         await page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) >= 16);
         assert.equal(await page.locator(".analytics-total .analytics-trend").textContent(), "↓");
         assert.match(await page.locator(".analytics-total .analytics-trend").getAttribute("aria-label"), /Declining/);
-        assert.equal(await page.locator('.analytics-pad[data-instrument="snare"] .analytics-trend').textContent(), "↓");
         assert.equal(await page.locator(".analytics-consistency output").textContent(), "100", "Uniformly late groups remain tightly coordinated");
-        assert.equal(await page.locator(".analytics-consistency .analytics-trend").textContent(), "~");
         const origin = await page.evaluate(() => window.smoke.assessment.origin);
         await page.locator("#guide-volume").fill("1000");
 
@@ -130,7 +128,7 @@ export async function analyticsFlow(browser, url) {
         await page.locator("#start-stop").click();
         await page.waitForFunction(() => document.querySelector("#analytics").dataset.completedBars === "0");
         assert.equal(await total.textContent(), "—");
-        assert.equal(await page.locator(".analytics-consistency").isVisible(), false);
+        assert.equal(await page.locator(".analytics-consistency output").textContent(), "—");
         await page.locator("#start-stop").click();
         await page.getByRole("button", { name: "Disable Kick in notation", exact: true }).click();
         assert.equal(await page.locator('.analytics-pad[data-instrument="kick"]').count(), 0);
@@ -142,7 +140,7 @@ export async function analyticsFlow(browser, url) {
         await timedKey(page, "KeyF", 0);
         await page.waitForFunction(() => document.querySelector("#analytics").dataset.completedBars === "1");
         assert.equal(await total.textContent(), "100");
-        assert.equal(await page.locator(".analytics-consistency").isVisible(), false);
+        assert.equal(await page.locator(".analytics-consistency output").textContent(), "—");
         await page.locator("#start-stop").click();
         await selectLesson(page, "swing-01");
         await waitForLesson(page, "swing-01");
@@ -171,7 +169,7 @@ export async function analyticsFlow(browser, url) {
         await page.waitForFunction(() => document.querySelector(".analytics-total output").textContent === "100");
         await page.locator("#start-stop").click();
         assert.deepEqual(errors, []);
-        console.log(`PASS 70/30 overall, pad/consistency trends, group coverage/correction, no-group fallback, native bars, frame gating and reset: ${new URL(url).pathname}`);
+        console.log(`PASS 70/30 overall, overall trend, group coverage/correction, no-group fallback, native bars, frame gating and reset: ${new URL(url).pathname}`);
     } finally { await context.close(); }
 }
 
@@ -235,7 +233,8 @@ export async function dynamicsFlow(browser, url) {
         await waitForLesson(page, "jazz-paradiddle-01a");
         await bar.waitFor();
         assert.equal(await bar.locator(".vf-tuplet").count(), 4);
-        assert.equal(await page.locator(".analytics-dynamics").isVisible(), false);
+        assert.equal(await page.locator('.analytics-pad-header [title="Dynamics"]').count(), 0);
+        assert.equal(await page.locator(".analytics-dynamics output").textContent(), "—");
         await selectLesson(page, "basic-straight");
         await waitForLesson(page, "basic-straight");
         await bar.waitFor();
@@ -448,7 +447,8 @@ export async function stabilityFlow(browser, url) {
         assert.equal(await pad("kick").textContent(), "100");
         await selectLesson(page, "jazz-paradiddle-01");
         await waitForLesson(page, "jazz-paradiddle-01");
-        assert.equal(await stability.isVisible(), false);
+        assert.equal(await panel.locator('.analytics-pad-header [title="Dynamic Stability"]').count(), 0);
+        assert.equal(await stability.textContent(), "—");
         assert.deepEqual(errors, []);
         console.log("PASS Stability warm-up, per-instrument scores, history and mobile layout: " + new URL(url).pathname);
     } finally { await context.close(); }

@@ -75,7 +75,7 @@ export async function practiceProgressFlow(browser, url) {
         assert.equal(await page.locator("#daily-time").textContent(), "<1 / 25 min");
         await page.reload();
         await waitForLesson(page, first.id);
-        assert.equal(await page.locator("#lesson-practice-time").textContent(), "<1 min");
+        assert.equal(await page.locator("#lesson-practice-time").textContent(), "<1m");
         assert.equal(await page.locator("#bpm-level").textContent(), "125");
         assert.match(await page.locator("#session-duration-label").textContent(), /Last session · 120 BPM/);
 
@@ -101,7 +101,8 @@ export async function practiceProgressFlow(browser, url) {
         await importSessions(sessions, 0);
         await importSessions([await sample(second, today.getTime() + 1800_000, 100, 175, "example-4")], 1);
         assert.equal(await page.locator("#daily-time").textContent(), "32 / 25 min");
-        assert.equal(await page.locator("#mastered-bpm").textContent(), "125 / 120 BPM ✓");
+        assert.equal(await page.locator("#mastered-bpm").textContent(), "125 / 120 BPM");
+        assert.match(await page.locator("#selected-bpm-mastery").getAttribute("aria-label"), /Selected 125 BPM previously mastered/);
 
         const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#history-export").click()]);
         assert.equal(parseHistory(await readFile(await download.path(), "utf8")).length, 5);
@@ -169,6 +170,23 @@ export async function practiceProgressFlow(browser, url) {
         assert.equal(await page.locator("#daily-time").textContent(), "0 / 25 min");
         assert.equal(await page.locator("#bpm-level").textContent(), "125");
         assert.match(await page.locator("#session-duration-label").textContent(), /Last session · 120 BPM/);
+
+        const twoPads = BUNDLED_LESSONS.find(entry => entry.id === "jazz-paradiddles-02-10-downbeat-accents-with-hi-hat");
+        const past = offsetDays(today, -3).getTime();
+        await importSessions([await sample(twoPads, past, 65, 1170, "long-practice")], 1);
+        await selectLesson(page, twoPads.id);
+        await waitForLesson(page, twoPads.id);
+        assert.equal(await page.locator("#mastered-bpm").textContent(), "65 / 100 BPM");
+        assert.equal(await page.locator("#lesson-practice-time").textContent(), "1h 12m");
+        assert.equal(await page.locator("#selected-bpm-mastery").isVisible(), true);
+        await setBpm(page, 100);
+        assert.equal(await page.locator("#selected-bpm-mastery").isVisible(), false);
+        await importSessions([await sample(twoPads, past, 300, 160, "high-bpm")], 1);
+        await setBpm(page, 300);
+        await page.setViewportSize({ width: 320, height: 780 });
+        assert.equal(await page.locator("#mastered-bpm").textContent(), "300 / 100 BPM");
+        assert.equal(await page.locator("#selected-bpm-mastery").isVisible(), true);
+        assert.equal(await page.locator("#analytics").evaluate(node => node.scrollWidth <= node.clientWidth), true);
         assert.deepEqual(errors, []);
         console.log("PASS Practice Progress, recording, backup, calendar, keyboard and touch: " + new URL(url).pathname);
     } finally { await context.close(); }
@@ -227,7 +245,7 @@ export async function liveMasteryFlow(browser, url) {
         assert.equal(await meter.getAttribute("data-state"), "waiting");
         await complete(16, Array.from({ length: 16 }, (_, index) => index));
         assert.equal(await progress(), 32);
-        assert.equal(await page.locator("#live-mastery-remaining").textContent(), "1:28 remaining");
+        assert.match(await bar.getAttribute("aria-valuetext"), /32 \/ 120 seconds · Score ≥ 85/);
         assert.equal(await meter.getAttribute("data-state"), "building");
         await complete(17);
         assert.ok(Number(await page.locator(".analytics-total output").textContent()) >= 85);
@@ -238,18 +256,23 @@ export async function liveMasteryFlow(browser, url) {
         await complete(64, Array.from({ length: 47 }, (_, index) => index + 17));
         assert.equal(await progress(), 120);
         assert.equal(await meter.getAttribute("data-state"), "achieved");
-        assert.equal(await page.locator("#live-mastery-status").textContent(), "New record");
-        assert.equal(await page.locator("#mastered-bpm").textContent(), "120 / 120 BPM ✓");
+        assert.equal(await page.locator("#live-mastery-status").textContent(), "120 BPM mastered this session · New record");
+        assert.equal(await page.locator("#mastered-bpm").textContent(), "— / 120 BPM");
+        assert.match(await page.locator("#selected-bpm-mastery").getAttribute("aria-label"), /Selected 120 BPM mastered this session/);
         assert.equal(await page.locator(`[data-lesson-id="${first.id}"]`).getAttribute("data-mastered"), "true");
-        assert.equal(await page.locator("#lesson-session-count").textContent(), "0 sessions");
+        assert.equal(await page.locator("#lesson-practice-time").textContent(), "0m");
         assert.equal(await saved(), null);
+        if (new URL(url).pathname === "/") {
+            const clip = await page.locator("#analytics").evaluate(node => {
+                const { left, top, width, height } = node.getBoundingClientRect();
+                return { x: left + scrollX, y: top + scrollY, width, height };
+            });
+            await page.screenshot({ path: "/tmp/rhythm-compact-mastery.png", fullPage: true, clip });
+        }
         await complete(100);
         assert.ok(Number(await page.locator(".analytics-total output").textContent()) < 85);
         assert.equal(await progress(), 120);
         assert.equal(await page.locator("#start-stop").getAttribute("data-running"), "true");
-        if (new URL(url).pathname === "/") {
-            await meter.screenshot({ path: "/tmp/rhythm-live-mastery.png" });
-        }
         await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
         const exported = await saved();
         const [achieved] = parseHistory(exported);
@@ -262,27 +285,37 @@ export async function liveMasteryFlow(browser, url) {
 
         await page.reload();
         await waitForLesson(page, first.id);
-        assert.equal(await page.locator("#live-mastery-status").textContent(), "Previously mastered");
+        assert.match(await page.locator("#selected-bpm-mastery").getAttribute("aria-label"), /Selected 120 BPM previously mastered/);
+        assert.equal(await page.locator("#selected-bpm-mastery").isVisible(), true);
         assert.equal(await progress(), 0);
         await page.locator('#notation-instruments [data-instrument="snare"]').click();
         assert.equal(await meter.getAttribute("data-state"), "ineligible");
-        assert.equal(await page.locator("#live-mastery-state").textContent(), "Enable all lesson instruments to track mastery.");
+        assert.equal(await bar.getAttribute("aria-valuetext"), "Enable all lesson instruments to track mastery.");
         await page.locator('#notation-instruments [data-instrument="snare"]').click();
         await page.setViewportSize({ width: 320, height: 780 });
-        assert.equal(await bar.evaluate(node => getComputedStyle(node).writingMode), "horizontal-tb");
+        assert.equal(await bar.evaluate(node => getComputedStyle(node).writingMode), "vertical-lr");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await startAtCountIn();
         await complete(1, [0], 50 * Math.sqrt(-2 * Math.log(0.8495)));
         assert.equal(await page.locator(".analytics-total output").textContent(), "84.9");
         assert.equal(await meter.getAttribute("data-state"), "losing");
         assert.equal(await progress(), 0);
-        assert.equal(await page.locator("#live-mastery-status").textContent(), "Previously mastered");
+        assert.match(await page.locator("#selected-bpm-mastery").getAttribute("aria-label"), /Selected 120 BPM previously mastered/);
+        assert.equal(await page.locator("#selected-bpm-mastery").isVisible(), true);
         await setBpm(page, 125);
-        assert.equal(await page.locator("#live-mastery-bpm").textContent(), "125 BPM");
+        assert.equal(await page.locator("#selected-bpm-mastery").isVisible(), false);
         assert.equal(await page.locator("#live-mastery-status").textContent(), "");
         const [, repeat] = parseHistory(await saved());
         assert.equal(repeat.terminationReason, SessionEnd.TEMPO);
         assert.equal(repeat.mastery.achieved, false);
+
+        await setBpm(page, 120);
+        await startAtCountIn();
+        await complete(1);
+        assert.equal(await page.locator(".analytics-total output").textContent(), "0");
+        await complete(1, [0], 50 * Math.sqrt(-2 * Math.log(0.8505)));
+        await page.waitForFunction(() => document.querySelector(".analytics-total output").textContent === "85");
+        assert.equal(await page.locator("#analytics").evaluate(node => node.scrollWidth <= node.clientWidth), true);
         assert.deepEqual(errors, []);
         console.log("PASS Live Mastery Meter, live target, page-exit persistence, restart and responsive display: " + new URL(url).pathname);
     } finally { await context.close(); }

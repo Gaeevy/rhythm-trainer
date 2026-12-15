@@ -41,6 +41,8 @@ test("dynamics scores matched MIDI targets independently of timing and consisten
     const report = finish(assessment, 1);
     assert.equal(report.consistency.score, 100);
     assert.equal(report.dynamics.score, 50);
+    assert.equal(pad(report).dynamics, 50);
+    assert.equal(pad(report, "kick").dynamics, null);
     close(report.overall.score, 0.8 * (0.7 * (500 / 6) + 0.3 * 100) + 0.2 * 50);
 });
 

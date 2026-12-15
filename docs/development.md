@@ -41,6 +41,7 @@ run after branch switches. Integrate an existing custom hook before installing.
 | Fast verification before a push | `npm run check:fast` runs the linters and Node tests. |
 | Python tooling, catalog or packaging | `npm run test:tools` runs Python tests, including a real HTTP server on `127.0.0.1`. |
 | Dynamic Stability UI | `npm run test:browser -- --stability-only` checks the Score card, storage and narrow layout. |
+| Compact practice panel and velocity feedback | `npm run test:browser -- --compact-panel-only` checks the 300px and narrow layouts, MIDI feedback and resets. |
 | Practice Progress or Live Mastery Meter UI | `npm run test:browser -- --progress-only` runs the focused suite. Other browser suites are listed by `npm run test:browser -- --list`. |
 | Browser regression or release | `npm run test:browser` runs the full suite on both mounts. Allow about seven minutes. |
 | Docs only | Check links and examples. |
@@ -136,7 +137,8 @@ consistency. Pads pool by weighted opportunities. Without simultaneous groups,
 overall uses pads only. Missing samples are `null`; overall waits for the first
 eligible group to finalize. The visual on-time band is independent of quality.
 Dynamics reuses the bar-age weights. Each matched MIDI hit with a target
-contributes one opportunity, worth one point when it meets the target. Timing
+contributes one opportunity, worth one point when it meets the target. The
+projection records the same opportunities per pad for the **Dyn** column. Timing
 already accounts for misses and extras. When dynamics has samples, the overall
 score is 80% of the existing timing/consistency blend plus 20% dynamics.
 Trends compare against the history excluding the last eight bars, require 16
@@ -164,7 +166,9 @@ weight, width and minimum are experimental defaults in `DEFAULT_STABILITY`.
 boundary. Advance assessment before computing scores. `resultBar()` assigns
 matched/missed results to their expected bar and extras to corrected input time.
 `AnalyticsView` refreshes on assessment/bar changes or corrections in completed
-bars. Unfinished-bar input waits for completion. Projection work scales with
+bars. Unfinished-bar scores wait for completion. The velocity display updates
+from mapped MIDI input before assessment. It holds one hit per displayed pad,
+and accepts target feedback only for the same hit. Projection work scales with
 session length at refresh points. [Tests](../test/analytics.test.js) cover these
 boundaries and weighted examples.
 

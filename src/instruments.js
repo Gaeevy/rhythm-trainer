@@ -3,7 +3,7 @@ export const INSTRUMENTS = Object.freeze({
     snare: { label: "Snare" },
     hi_hat_closed: { label: "Hi-hat closed" },
     hi_hat_open: { label: "Hi-hat open" },
-    hi_hat_pedal: { label: "Hi-hat pedal" },
+    hi_hat_pedal: { label: "Hi-hat pedal", compactLabel: "HH pedal" },
     tom_1: { label: "Tom 1" },
     tom_2: { label: "Tom 2" },
     tom_3: { label: "Tom 3" },

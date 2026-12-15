@@ -107,29 +107,40 @@ export class PracticeProgressView {
     }
 
     renderLesson() {
-        const { entry, lastSession, showingSaved, masteryMeter } = this.currentLesson();
+        const { entry, lastSession, showingSaved, masteryMeter, currentBpm } = this.currentLesson();
         this.renderMastery();
-        const section = element("lesson-progress");
-        section.hidden = !entry;
+        element("lesson-history").hidden = !entry;
         if (!entry) return;
-        const { masteredBpm, targetBpm, mastered, durationMs, sessions, latest } =
-            lessonProgress(this.index, entry, { liveAchievement: masteryMeter?.achievement });
-        section.dataset.mastered = String(mastered);
-        element("mastered-label").textContent = targetBpm === null ? "Mastered BPM" : "Mastered / Target BPM";
-        element("mastered-bpm").textContent = targetBpm === null ? (masteredBpm === null ? "—" : `${masteredBpm} BPM`)
-            : `${masteredBpm ?? "—"} / ${targetBpm} BPM${mastered ? " ✓" : ""}`;
-        const progress = element("mastery-progress");
-        progress.hidden = targetBpm === null;
-        progress.value = targetBpm === null ? 0 : Math.min((masteredBpm ?? 0) / targetBpm, 1);
-        element("lesson-practice-time").textContent = duration(durationMs);
-        element("lesson-session-count").textContent = quantity(sessions, "session");
+        const { historicalBpm, targetBpm, previouslyMastered, durationMs, latest } =
+            lessonProgress(this.index, entry, { currentBpm });
+        const bpm = element("mastered-bpm");
+        bpm.textContent = targetBpm === null ? (historicalBpm === null ? "—" : `${historicalBpm} BPM`)
+            : `${historicalBpm ?? "—"} / ${targetBpm} BPM`;
+        const history = historicalBpm === null ? "No historical Mastered BPM" : `Historical Mastered BPM ${historicalBpm}`;
+        bpm.title = targetBpm === null ? history : `${history} · Target BPM ${targetBpm}`;
+        bpm.setAttribute("aria-label", bpm.title);
+        const check = element("selected-bpm-mastery");
+        const achieved = masteryMeter?.achievement?.bpm === currentBpm;
+        check.hidden = !achieved && !previouslyMastered;
+        check.title = achieved ? `Selected ${currentBpm} BPM mastered this session`
+            : `Selected ${currentBpm} BPM previously mastered`;
+        check.setAttribute("aria-label", check.title);
+
+        const time = element("lesson-practice-time");
+        const totalMinutes = Math.floor(durationMs / MINUTE_MS);
+        const hours = Math.floor(totalMinutes / 60);
+        const remainder = totalMinutes % 60;
+        time.textContent = hours ? `${hours}h ${remainder}m` : `${minutes(durationMs)}m`;
+        time.dateTime = `PT${Math.floor(durationMs / 1000)}S`;
+        time.title = `Total logged practice for this lesson: ${time.textContent}`;
+        time.setAttribute("aria-label", time.title);
 
         const latestScore = latest?.liveScores.overall;
         const score = latest ? (latestScore === null ? null : Math.round(latestScore)) : lastSession?.score;
-        const bpm = latest?.bpm ?? lastSession?.bpm;
-        const alreadyShown = showingSaved && lastSession && score === lastSession.score && bpm === lastSession.bpm;
-        element("history-last").hidden = bpm == null || alreadyShown;
-        element("history-last-score").textContent = bpm == null ? "" : `${score == null ? "—" : `${score}/100`} · ${bpm} BPM`;
+        const lastBpm = latest?.bpm ?? lastSession?.bpm;
+        const alreadyShown = showingSaved && lastSession && score === lastSession.score && lastBpm === lastSession.bpm;
+        element("history-last").hidden = lastBpm == null || alreadyShown;
+        element("history-last-score").textContent = lastBpm == null ? "" : `${score == null ? "—" : `${score}/100`} · ${lastBpm} BPM`;
     }
 
     announceMastery() {
@@ -149,28 +160,25 @@ export class PracticeProgressView {
 
         const required = masteryMeter?.result.requiredSeconds ?? PROGRESSION.minimumMasteryDurationSeconds;
         const progress = masteryMeter?.result.finalProgressSeconds ?? 0;
-        const remaining = Math.ceil(required - progress - 1e-9);
         const state = masteryEligible ? masteryMeter?.state ?? "waiting" : "ineligible";
-        const { previouslyMastered } = lessonProgress(this.index, entry, { currentBpm });
-        const decay = masteryMeter?.result.decayMultiplier ?? PROGRESSION.masteryDecayMultiplier;
-        const labels = {
-            waiting: masteryMeter ? "Waiting for score" : "Start to track mastery",
-            building: "+1× Building",
-            losing: `−${decay}× Losing progress`,
-            achieved: "Mastered this session",
-            ineligible: "Enable all lesson instruments to track mastery.",
-        };
-        meter.dataset.state = state;
-        element("live-mastery-bpm").textContent = `${currentBpm} BPM`;
         const bar = element("live-mastery-bar");
+        meter.dataset.state = state;
         bar.max = required;
         bar.value = progress;
-        element("live-mastery-remaining").textContent =
-            `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")} remaining`;
-        element("live-mastery-state").textContent = labels[state];
+        const threshold = masteryMeter?.result.threshold ?? PROGRESSION.masteryScoreThreshold;
+        const seconds = Number(progress.toFixed(1));
+        const score = `${currentBpm} BPM · ${seconds} / ${required} seconds · Score ≥ ${threshold}`;
+        const labels = {
+            waiting: masteryMeter ? "Waiting for score" : "Start to track mastery",
+            building: "Building progress",
+            losing: "Losing progress",
+            achieved: `${currentBpm} BPM mastered this session`,
+            ineligible: "Enable all lesson instruments to track mastery.",
+        };
+        bar.title = state === "achieved" || state === "ineligible" ? labels[state] : `${score} · ${labels[state]}`;
+        bar.setAttribute("aria-valuetext", bar.title);
         const status = element("live-mastery-status");
-        const message = state === "achieved" && this.newRecord === masteryMeter.achievement ? "New record"
-            : state !== "achieved" && previouslyMastered ? "Previously mastered" : "";
+        const message = state === "achieved" ? `${labels.achieved}${this.newRecord === masteryMeter.achievement ? " · New record" : ""}` : "";
         if (status.textContent !== message) status.textContent = message;
     }
 
