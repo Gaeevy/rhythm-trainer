@@ -127,8 +127,9 @@ requests run outside those paths. Keep Pages in its current local-only mode.
 | Path | Role |
 | --- | --- |
 | `index.html`, `style.css`, `src/`, `lessons/`, `config/`, `assets/` | Existing frontend. Add a small browser history store and sync module beside `session-history.js`. |
-| `backend/app.py`, `backend/config.py`, `backend/auth.py` | App factory, settings, auth routes and authenticated-user dependency. |
-| `backend/history.py`, `backend/history_schema.py`, `backend/db.py`, `backend/migrations/` | History routes/storage, record validation, connection setup and ordered SQL migrations. |
+| `backend/app.py`, `backend/config.py`, `backend/auth.py`, `backend/accounts.py` | App factory, settings, auth routes, authenticated-user dependency and operator account commands. |
+| `backend/db.py`, `backend/migrations/` | SQLite connection setup and ordered SQL migrations. |
+| `backend/history.py`, `backend/history_schema.py` | History routes/storage and record validation. |
 | `test/backend/`, `test/fixtures/history/` | Pytest API/SQLite tests and synthetic JSON fixtures shared with Node tests. |
 | `pyproject.toml`, `uv.lock`, `Dockerfile`, `.dockerignore` | Locked Python tooling and reproducible image. Keep the existing Pages setup working during migration. |
 | `.github/workflows/backend.yml` | Backend checks on feature pushes and PRs. Stage 5 adds container checks. Deployment requires separate approval. |
@@ -174,9 +175,10 @@ different payload and report the conflicting ID.
 
 | Endpoint | Contract |
 | --- | --- |
-| `GET /healthz` | Deployment readiness after startup checks. Stage 2 adds schema and database checks. |
-| `GET /api/v1/auth/session` | Current user or `401`. |
-| `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` | Verify credentials and issue a cookie, or revoke its session and expire the cookie. |
+| `GET /healthz` | Return `200` after startup with a readable database and expected schema. Return `503` if the database becomes unavailable. |
+| `GET /api/v1/auth/session` | Return `{ "id": 1, "username": "owner" }` for a valid session or `401`. |
+| `POST /api/v1/auth/login` | Accept JSON with `username` and `password`. Return the same user object and set the session cookie on `200`. Return `401` for invalid credentials or `429` with `Retry-After` when limited. |
+| `POST /api/v1/auth/logout` | Revoke the session, expire the cookie and return `204`, including for repeated requests. |
 | `GET /api/v1/practice-sessions` | User-scoped pages of complete sessions by ascending `row_id`. An optional cursor continues after the last stored row. Capture a high-water mark on the first page so each pull finishes. |
 | `POST /api/v1/practice-sessions` | Submit a complete record. Return `201` for new, `200` for an identical retry and `409` for conflicting content. |
 | `POST /api/v1/practice-history/import` | Accept the v1 envelope. Validate before writing and commit the file atomically. Return inserted and identical counts. On invalid records or conflicts, report affected rows and leave server history intact. |
@@ -190,9 +192,9 @@ for single writes and imports.
 
 ## Authentication and synchronization
 
-Provision one user through a documented operator command. Hash passwords
-with Argon2id through a maintained library, and rotate credentials through
-the same operator workflow. Use randomly generated tokens with only their
+Provision and recover the owner account with the
+[operator commands](development.md#account-commands). Hash passwords with
+Argon2id through `argon2-cffi`. Use randomly generated tokens with only their
 hashes stored in SQLite. Set a host-only `HttpOnly`, `Secure`,
 `SameSite=Lax` cookie with a 30-day server and cookie lifetime in production.
 Require the configured same-origin `Origin` on unsafe browser requests,
@@ -268,7 +270,8 @@ that path in Stage 4. Keep API responses out of the asset cache.
    preserving the volume when the schema is compatible. For incompatible
    schema or data damage, pause writes and sync, export the latest readable server history
    and each outstanding queue, preserve the current volume, restore a
-   verified backup, check it, then revoke auth sessions. Reimport reviewed
+   verified backup, check it, then use
+   [`revoke-sessions`](development.md#account-commands). Reimport reviewed
    post-backup records by ID. With the owner, export the acknowledged cache
    and queue from each affected browser, reset its cache and pull cursor, and
    reconcile pending entries before resuming sync. To return to Pages, combine
@@ -290,7 +293,7 @@ On completion, update current guides and record the decisions in
 | **0 · Discovery complete** | Compare repos and verify GitHub and Railway read access. Review local links and confirm the diff contains planning documentation only. | `docs: plan the backend migration` |
 | **1 · Local service and tooling complete** | Locked Python environment starts FastAPI and serves the existing artifact in opt-in mode. Run Ruff, pytest route/health/cache/MIME checks and Playwright against the API mount. Build the unchanged Pages artifact and check both static mounts. | `build: serve the packaged frontend with FastAPI` |
 | **1.1 · Developer tooling and reproducibility complete** | Verify pinned standard CPython 3.14, locked installs, Task commands, hook checks, both static mounts and FastAPI through CI. Preserve Pages deploy guards and defer the production Docker image to Stage 5. | `build: standardize toolchain and development workflows` |
-| **2 · SQLite and authentication** | One operator-created account can sign in and out. Fresh DB and repeated startup work, invalid mounts or migrations fail readiness, and DB state survives restart. Test migration failure, constraints, expiry/revocation, origin checks, bad credentials, rate limiting, cookie flags and isolation with two test users. | `feat: add SQLite storage and sign-in` |
+| **2 · SQLite and authentication complete** | One operator-created account can sign in and out. Fresh DB and repeated startup work, invalid mounts or migrations fail readiness, and DB state survives restart. Test migration failure, constraints, expiry/revocation, origin checks, bad credentials, rate limiting, cookie flags and isolation with two test users. | `feat: add SQLite storage and sign-in` |
 | **3 · History contract and API** | API round-trips complete version 1–3 scoring records in the v1 envelope. Shared Node/pytest fixtures cover missing or null Stability, date splits, revision aliases, zero-time records, malformed fields, duplicate and conflicting IDs, concurrent writes, rollback, import retry and paged reads. Compare normalized payloads and progression before and after import. Test acceptance and full round-trip of unfamiliar scoring and mastery versions without schema changes. | `feat: persist and import practice history` |
 | **4 · Browser queue and history UI** | Practice and local history remain available during network failure. Playwright covers offline Stop, tab hide/close, reload, two tabs, timeouts after commit, auth expiry, quota/write failure, merge and cache refresh, and full/daily export with pending records. Test first-use sign-in, offline practice for a returning user and event-triggered pulls without polling. Re-run the existing Progress, transport, analytics and MIDI scenarios in both modes. | `feat: synchronize practice history from the browser` |
 | **5 · Image, backups and release rehearsal** | Build with locked dependencies and a dummy secret/DB exclusion check. Run container health and static tests with a mounted temp directory, restart, snapshot and restore, and compare fixture history and parity reports. Add the Railway setup and rollback runbook. Provision and rehearse on Railway only after explicit approval. | `build: package and verify the Railway deployment` |
@@ -320,8 +323,30 @@ On 2026-12-16, all seven Task commands were exercised. Lint and format
 checks passed, along with 244 Node tests, 14 Python tests, 54 Chrome
 scenarios across both Pages mounts, and 4 through FastAPI. The toolchain
 check rejected a mismatched Python pin.
-See [development setup](development.md#setup) for command usage. Stage 2
-adds SQLite and authentication to this local service.
+See [development setup](development.md#setup) for command usage.
+
+### Stage 2 implementation
+
+The initial SQLite migration creates `users`, `auth_sessions` and
+`practice_sessions`. SQLite `user_version` tracks storage migrations.
+Startup applies pending migrations in one transaction. Each connection
+enables foreign keys and has a five-second busy timeout. Readiness checks
+the database and schema. In production, the Railway healthcheck host is
+allowed only for `GET /healthz`. [Railway healthcheck host](https://docs.railway.com/deployments/healthchecks#healthcheck-hostname)
+
+Sign-in issues an opaque 30-day cookie and saves only its token hash.
+The single-process login limiter allows five attempts per peer and twenty
+total per 60-second window, with at most two concurrent password checks.
+Stage 5 must verify the Railway healthcheck and trusted proxy behavior with
+the deployed app. Stage 3 will use the `require_user` dependency for
+user-scoped history routes. Stage 4 will add the browser sign-in workflow.
+
+On 2026-12-16, `task check` passed lint and format checks, 244 Node tests and
+32 Python tests. The backend tests covered transaction rollback, startup
+and restart, database constraints, authentication and two-user isolation.
+A loopback HTTP smoke test verified sign-in, session lookup and logout.
+Chrome passed four FastAPI scenarios. All 245 files in the static Pages
+artifact matched Stage 1.1 byte for byte.
 
 ## Remaining rollout decisions and risks
 

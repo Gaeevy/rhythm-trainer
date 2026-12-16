@@ -8,6 +8,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from backend.app import create_app
+from backend.config import Settings
 from scripts.site import ROOT, build_site
 
 
@@ -22,10 +23,13 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture
-async def client(site: Path) -> AsyncIterator[AsyncClient]:
-    async with AsyncClient(
-        transport=ASGITransport(app=create_app(site)), base_url="http://testserver"
-    ) as client:
+async def client(site: Path, tmp_path: Path) -> AsyncIterator[AsyncClient]:
+    settings = Settings.development(database_dir=tmp_path)
+    app = create_app(site, settings=settings)
+    async with (
+        AsyncClient(transport=ASGITransport(app=app), base_url=settings.origin) as client,
+        app.router.lifespan_context(app),
+    ):
         yield client
 
 
@@ -87,10 +91,13 @@ async def test_missing_api_and_static_files_return_404(client: AsyncClient) -> N
 
 
 @pytest.mark.anyio
-async def test_site_directory_from_environment(site: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_site_directory_from_environment(
+    site: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("RHYTHM_TRAINER_SITE_DIR", str(site))
+    settings = Settings.development(database_dir=tmp_path)
     async with AsyncClient(
-        transport=ASGITransport(app=create_app()), base_url="http://testserver"
+        transport=ASGITransport(app=create_app(settings=settings)), base_url=settings.origin
     ) as client:
         assert (await client.get("/")).status_code == 200
 

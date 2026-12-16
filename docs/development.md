@@ -54,6 +54,38 @@ task dev -- --output _backend_site
 npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/
 ```
 
+FastAPI keeps local SQLite data in `.rhythm-trainer/rhythm-trainer.sqlite3`
+across restarts. To isolate a test or a second local instance, create a
+private directory outside the site artifact and pass `--db-dir DIR` to
+`task dev --`. Tests and CI use temporary databases. FastAPI applies SQLite
+migrations before serving requests. `/healthz` checks that the database and
+expected schema are readable.
+
+### Account commands
+
+Run these commands from an interactive terminal. Use `create-user` once for
+the owner. Use `reset-password` to recover access and revoke that account's
+sessions. Use `revoke-sessions` after restoring a database and before reopening
+the service. The password commands prompt twice without showing the password.
+
+```sh
+uv run --locked python -m backend.accounts --local create-user owner
+uv run --locked python -m backend.accounts --local reset-password owner
+uv run --locked python -m backend.accounts --local revoke-sessions
+```
+
+For a custom local directory, place `--db-dir DIR` before the command name.
+On the production service, omit `--local` and use the service environment
+with the mounted volume. `RHYTHM_TRAINER_ORIGIN` specifies the public HTTPS
+origin without a trailing slash. `RAILWAY_VOLUME_MOUNT_PATH` is set by
+Railway. The backend checks that this directory is mounted and writable.
+[Railway volumes](https://docs.railway.com/volumes#provided-variables)
+
+The local auth API accepts `localhost` and `127.0.0.1` on the selected port.
+For each API write, the `Origin` header must match the host used for that
+request. Stage 4 will add the sign-in UI and connect it to browser practice.
+See the [API contract](backend-migration.md#storage-and-api) for server routes.
+
 ### Git hooks
 
 `task setup` installs the tracked hooks into Git's hooks directory. Run

@@ -19,8 +19,9 @@ jobs:
       - run: npx playwright install --with-deps chrome
       - name: Test the packaged site through FastAPI
         run: |
-          uv run --locked python -m scripts.dev --output _backend_site &
+          db_dir=$(mktemp -d)
+          uv run --locked python -m scripts.dev --output _backend_site --db-dir "$db_dir" &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$db_dir"' EXIT
           curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:8000/healthz
           npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/

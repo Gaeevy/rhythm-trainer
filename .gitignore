@@ -9,3 +9,6 @@ __pycache__/
 /generated/
 /_site/
 /_backend_site/
+/.rhythm-trainer/
+*.sqlite3
+*.sqlite3-*
