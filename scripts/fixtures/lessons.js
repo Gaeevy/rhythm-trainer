@@ -1,5 +1,22 @@
 // Test-only subset, subdivision, and full-kit exercises. Not in the app catalog.
+function swing(title, instruments, triplets = []) {
+    return { version: 2, title, bpm: 80, time_signature: [4, 4], bars: 1,
+        tracks: Object.entries(instruments).map(([instrument, notes]) => ({ instrument, notes })),
+        notation: { feel: "swing", triplets } };
+}
+
 export const FIXTURE_LESSONS = {
+    "notation-ordinary-swing": swing("Ordinary swing ride", { ride: [0, 64, 96, 192, 256, 288] }),
+    "notation-middle-triplet": swing("Ride with middle-triplet snare", { ride: [0, 64, 96, 192, 288], snare: [32] }),
+    "notation-simultaneous-triplet": swing("Simultaneous hits in explicit swing", {
+        ride: [0, 64, 96, 192, 288], snare: [0, 32, 64], kick: [0, 64], hi_hat_pedal: [0, 64],
+    }),
+    "notation-triplet-rest": swing("Explicit triplets with rests", {
+        ride: [0, 96, 192, 288], snare: [32, 64, 96, 160, 192, 224],
+    }, [{ instrument: "snare", tick: 96 }]),
+    "notation-independent-grids": swing("Straight rhythm beside triplets", {
+        ride: [0, 24, 48, 96, 192, 288], snare: [0, 32, 64],
+    }, [{ instrument: "snare", tick: 0 }]),
     "basic-straight": {
         "version": 1,
         "title": "Basic straight groove",

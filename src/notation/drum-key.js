@@ -1,4 +1,4 @@
-export const VOICE = Object.freeze({ CYMBALS: "cymbals", DRUMS: "drums", COMBINED: "combined" });
+export const VOICE = Object.freeze({ CYMBALS: "cymbals", DRUMS: "drums", COMBINED: "combined", FEET: "feet" });
 
 // Staff positions, not MIDI pitches. Keep all notation renderers on this table.
 export const DRUM_KEY = Object.freeze({
@@ -6,8 +6,8 @@ export const DRUM_KEY = Object.freeze({
     hi_hat_open: { key: "g/5/x2", position: "Above the staff · X with circle", articulation: "brassMuteOpen", repeatArticulation: true, voice: VOICE.CYMBALS },
     ride: { key: "f/5/x2", position: "Top line · X", voice: VOICE.CYMBALS },
     snare: { key: "c/5", position: "Third space · normal head", voice: VOICE.DRUMS },
-    kick: { key: "f/4", position: "Bottom space · normal head", voice: VOICE.DRUMS },
-    hi_hat_pedal: { key: "d/4/x2", position: "Below the staff · X", voice: VOICE.DRUMS },
+    kick: { key: "f/4", position: "Bottom space · normal head", voice: VOICE.DRUMS, foot: true },
+    hi_hat_pedal: { key: "d/4/x2", position: "Below the staff · X", voice: VOICE.DRUMS, foot: true },
     tom_1: { key: "e/5", position: "Top space", voice: VOICE.DRUMS },
     tom_2: { key: "d/5", position: "Fourth line", voice: VOICE.DRUMS },
     tom_3: { key: "b/4", position: "Middle line", voice: VOICE.DRUMS },

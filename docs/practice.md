@@ -174,6 +174,13 @@ use the arrow keys in the calendar to see its totals. Click or tap a day
 to keep its lesson breakdown selected. A day uses the local date at the
 time of practice.
 
+Select **Download practice details** below a day with logged practice to save
+its complete session records. For a session that spans midnight, the calendar
+shows the duration logged on the selected date. The file keeps the full session
+durations, scores and session ID. In the JSON, `durationByDate` gives the logged
+duration in milliseconds for each date. Import daily files through **Practice
+History**. A session present in several files is imported once.
+
 A completed assessed bar counts toward logged practice when it contains a
 matched note or an extra hit on an enabled track. Count-in, incomplete
 bars and unattended bars add no time. Partial-track practice counts, even

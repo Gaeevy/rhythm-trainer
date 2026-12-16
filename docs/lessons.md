@@ -122,10 +122,10 @@ unsupported.
 
 - Use `"feel": "swing"` for swung eighths. When hits fall only at beat offsets
   0 and 64 (beat and swung offbeat), omit eighth-note triplet hints.
-- If an eighth-note triplet has a hit at offset 32, add a [triplet hint](#explicit-triplets)
-  for that beat. Apply this rule one beat at a time.
-- For a triplet exercise that teaches all three slots, use explicit triplets
-  wherever students need to see the slots, including rests.
+- A hit at offset 32 makes compatible swung eighths on that beat display as
+  explicit triplets across instruments. See [notation layout](notation.md#notation-layout).
+- Use a [triplet hint](#explicit-triplets) when students need to see all three
+  slots even if the middle slot is empty, or to mark a sixteenth-note triplet.
 
 ## Explicit triplets
 
@@ -142,7 +142,7 @@ fields/units and notes outside the group's slots are rejected.
 ```
 
 Unit 8 uses the containing quarter beat: slots 576/608/640. Another instrument
-can fill a silent slot when it shares the triplet's voice. Unit 16 uses the containing half-beat:
+can fill a silent slot when it shares the triplet's grid. Unit 16 uses the containing half-beat:
 `{"instrument":"ride","tick":144,"unit":16}` identifies slots 144/160/176.
 Adjacent half-beat groups are allowed. See [Come Undone (Placebo)](../lessons/Songs/Come%20Undone%20%28Placebo%29/placebo-come-undone.json)
 for sixteenth triplets with rests.

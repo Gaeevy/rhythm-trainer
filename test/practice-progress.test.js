@@ -76,6 +76,30 @@ test("incomplete practice is saved with null scores and no scored duration", () 
     assert.deepEqual(parseHistory(JSON.stringify({ version: 1, sessions: [session] })).length, 1);
 });
 
+test("daily history exports original sessions by their logged local dates", () => {
+    const assessment = new Assessment(lesson, { origin: 0 });
+    hit(assessment, 0, "snare", { source: "midi", velocity: 52 });
+    const overnight = summary(assessment, 2.2);
+    const later = new Date(2027, 0, 1, 23, 59, 59).getTime();
+    const otherDay = summary(assessment, 2.2, { id: "next-night", originAt: later, startedAt: later, endedAt: later + 2200 });
+    const incomplete = summary(assessment, 0.6, { id: "incomplete" });
+    const history = new SessionHistory(storage());
+    for (const session of [overnight, otherDay, incomplete]) history.save(session);
+
+    assert.deepEqual(parseHistory(history.export("2026-12-31")), [overnight]);
+    assert.deepEqual(parseHistory(history.export("2027-01-01")), [overnight, otherDay]);
+    assert.deepEqual(parseHistory(history.export("2027-01-03")), []);
+    assert.deepEqual(parseHistory(history.export()), [overnight, otherDay, incomplete]);
+    assert.equal(indexPractice(history.sessions).days.get("2026-12-31").durationMs, 1000);
+    assert.equal(overnight.loggedDurationMs, 2000);
+
+    const imported = new SessionHistory(storage());
+    assert.equal(imported.import(history.export("2026-12-31")), 1);
+    assert.equal(imported.import(history.export("2027-01-01")), 1);
+    assert.equal(imported.import(history.export()), 1);
+    assert.deepEqual(imported.sessions, history.sessions);
+});
+
 test("summary keeps timing errors, dynamics opportunities and MIDI velocity samples by target", () => {
     const dynamicLesson = {
         ...lesson, version: 2, notation: { feel: "straight" },

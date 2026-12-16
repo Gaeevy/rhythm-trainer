@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { FIXTURE_LESSONS } from "../fixtures/lessons.js";
 import { lessonNotation } from "../../src/notation/model.js";
@@ -424,7 +424,8 @@ export async function notationCoverageFlow(browser, url) {
                 assert.deepEqual((await page.locator("#notation-score .vf-annotation text").allTextContents()).sort(),
                     hands.sort(), `${id}, bar ${bar + 1}: sticking labels`);
                 assert.equal(await page.locator("#notation-score .vf-tuplet").count(),
-                    model.bars[bar].voices.reduce((sum, voice) => sum + voice.tuplets.length, 0), `${id}: triplet numbers are present`);
+                    model.bars[bar].voices.reduce((sum, voice) => sum + voice.tuplets.length - (voice.hiddenTuplets?.size ?? 0), 0),
+                    `${id}: triplet numbers are present`);
                 if (id === "jazz-paradiddles-02-03-straight-to-swing") {
                     assert.equal(await page.locator("#notation-score .vf-tuplet").count(), bar < 2 ? 0 : 4);
                     assert.equal(await page.locator("#notation-score .vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").count(),
@@ -489,7 +490,7 @@ export async function notationCoverageFlow(browser, url) {
                         assert.equal(new Set(rows.digits).size, 1, "The three triplets share a row");
                         assert.ok(rows.digits[0] < rows.staffTop, "The numbers stay above the staff");
                         assert.equal(rows.bracketCount, 3, "All three triplets show their brackets");
-                        assert.equal(rows.visibleRests, 0, "The fill has no empty slot");
+                        assert.equal(rows.visibleRests, 1, "The hand entrance leaves one explicit rest above the quarter pedal");
                     }
                 }
                 assert.equal(await page.locator("#notation-score .vf-beam").count(),
@@ -557,6 +558,95 @@ export async function notationCoverageFlow(browser, url) {
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-score-full-kit.png", fullPage: true });
         assert.deepEqual(errors, []);
         console.log(`PASS whole catalog, full kit, dense subdivisions, silent/sixteen-bar scores: ${new URL(url).pathname}`);
+    } finally { await context.close(); }
+}
+
+export async function mixedSwingFlow(browser, url) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    await mockMidi(context);
+    await mockFixtureLessons(context);
+    const screenshots = "/tmp/rhythm-mixed-swing";
+    const saveScreenshots = new URL(url).pathname === "/";
+    if (saveScreenshots) await mkdir(screenshots, { recursive: true });
+    try {
+        const page = await context.newPage();
+        await page.goto(url);
+        await ready(page);
+        for (const [name, id, bar, tuplets, rests, slots] of [
+            ["01-ordinary-swing", "notation-ordinary-swing", 1, 0, 0,
+                [["ride:0", 48], ["ride:64", 48]]],
+            ["02-middle-triplet-snare", "notation-middle-triplet", 1, 1, 0,
+                [["ride:0", 32], ["snare:32", 32], ["ride:64", 32]]],
+            ["03-simultaneous-hits", "notation-simultaneous-triplet", 1, 1, 0,
+                [["ride:0 snare:0 kick:0 hi_hat_pedal:0", 32], ["snare:32", 32], ["ride:64 snare:64 kick:64 hi_hat_pedal:64", 32]]],
+            ["04-explicit-triplet-rests", "notation-triplet-rest", 1, 3, 3,
+                [["ride:0", 96], ["snare:32", 32], ["snare:64", 32]]],
+            ["05-straight-to-swing", "jazz-paradiddles-02-03-straight-to-swing", 3, 4, 4,
+                [["snare:768", 32], ["snare:832", 32]]],
+            ["06-mixed-swing-fill", "jazz-paradiddles-06-02-two-beat-triplet-fill", 4, 2, 0,
+                [["ride:1152", 96], ["ride:1248", 48], ["ride:1312", 48], ["snare:1344", 32], ["snare:1376", 32],
+                    ["snare:1408", 32], ["snare:1440", 32], ["snare:1472", 32], ["snare:1504", 32]]],
+            ["07-trading-fours-bar-3", "jazz-paradiddles-05-16-trading-fours", 3, 1, 0,
+                [["ride:864", 32], ["snare:896", 32], ["ride:928", 32], ["hi_hat_pedal:864", 96]]],
+            ["08-independent-straight-and-triplet", "notation-independent-grids", 1, 1, 0,
+                [["ride:0", 24], ["ride:24", 24], ["snare:32", 32], ["ride:48", 48], ["snare:64", 32]]],
+        ]) {
+            await selectLesson(page, id);
+            await waitForLesson(page, id);
+            await page.locator("#notation-score svg, #notation-error:not([hidden])").first().waitFor();
+            assert.equal(await page.locator("#notation-error").isVisible(), false, `${id}: ${await page.locator("#notation-error-text").textContent()}`);
+            if (name === "05-straight-to-swing") {
+                assert.equal(await page.locator("#notation-score .vf-tuplet").count(), 0);
+                if (saveScreenshots) await page.locator("#notation-score").screenshot({ path: `${screenshots}/05-straight-before-swing.png` });
+            }
+            for (let index = 1; index < bar; index++) await page.locator("#notation-next").click();
+            const score = page.locator("#notation-score");
+            assert.equal(await score.locator(".vf-tuplet").count(), tuplets, name);
+            assert.equal(await score.locator(".vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").count(), rests, name);
+            const lesson = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(resolve(runtimeRoot, "lessons",
+                BUNDLED_LESSONS.find(entry => entry.id === id).path), "utf8"));
+            const rendered = await page.evaluate(async ({ lesson, bar }) => {
+                const { lessonNotation } = await import("./src/notation/model.js");
+                const { renderScoreBar } = await import("./src/notation/renderer.js");
+                const model = lessonNotation(lesson);
+                const host = document.createElement("div");
+                host.style.cssText = "position:absolute;left:-2000px";
+                document.body.append(host);
+                const engraved = [];
+                const draw = window.VexFlow.StaveNote.prototype.draw;
+                try {
+                    window.VexFlow.StaveNote.prototype.draw = function (...args) {
+                        engraved.push(this);
+                        return draw.apply(this, args);
+                    };
+                    renderScoreBar(host, model.bars[bar - 1], { title: lesson.title, feel: model.feel, width: 700 });
+                    return Object.fromEntries(engraved.flatMap(note => note.noteHeads.flatMap(head => {
+                        const id = head.getSVGElement()?.dataset.noteId;
+                        return id ? [[id, { x: head.getAbsoluteX(), duration: note.getTicks().value() * 96 / 4096 }]] : [];
+                    })));
+                } finally {
+                    window.VexFlow.StaveNote.prototype.draw = draw;
+                    host.remove();
+                }
+            }, { lesson, bar });
+            assert.deepEqual(Object.keys(rendered).sort(), lesson.tracks.flatMap(track => track.notes
+                .filter(tick => Math.floor(tick / 384) === bar - 1).map(tick => `${track.instrument}:${tick}`)).sort(), name);
+            let lastX = -Infinity;
+            for (const [ids, duration] of slots) {
+                const notes = ids.split(" ").map(noteId => rendered[noteId]);
+                assert.ok(notes.every(note => note.duration === duration), `${name}: durations for ${ids}`);
+                assert.ok(notes.every(note => note.x === notes[0].x), `${name}: align ${ids}`);
+                if (name !== "07-trading-fours-bar-3" || duration !== 96) {
+                    assert.ok(notes[0].x > lastX, `${name}: advance to ${ids}`);
+                    lastX = notes[0].x;
+                }
+            }
+            if (name === "07-trading-fours-bar-3") {
+                assert.equal(rendered["hi_hat_pedal:864"].x, rendered["ride:864"].x);
+            }
+            if (saveScreenshots) await score.screenshot({ path: `${screenshots}/${name}.png` });
+        }
+        console.log(`PASS mixed swing engraving, durations, alignment and rest visibility: ${new URL(url).pathname}`);
     } finally { await context.close(); }
 }
 

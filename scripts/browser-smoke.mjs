@@ -8,7 +8,7 @@ import { loadArtifact, serve } from "./browser/server.mjs";
 import { catalogFlow, lessonMenuFlow, cacheFlow } from "./browser/lessons.mjs";
 import { backingFlow, practiceFlow, trackFlow, failureRecovery } from "./browser/transport.mjs";
 import { midiFlow } from "./browser/midi.mjs";
-import { notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationCoverageFlow, sheetLayoutFlow } from "./browser/notation.mjs";
+import { notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationCoverageFlow, sheetLayoutFlow, mixedSwingFlow } from "./browser/notation.mjs";
 import { notationFeedbackFlow, noteheadMotionFlow, missedNoteFlow, severityMotionFlow, renderUpdatesFlow } from "./browser/notation-feedback.mjs";
 import { toolbarFlow } from "./browser/toolbar.mjs";
 import { analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow } from "./browser/analytics.mjs";
@@ -19,7 +19,7 @@ const mounts = ["/", "/rhythm-trainer/"];
 const fullSuite = [
     catalogFlow, lessonMenuFlow, practiceFlow, backingFlow, trackFlow, failureRecovery, midiFlow,
     notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationFeedbackFlow, noteheadMotionFlow,
-    missedNoteFlow, severityMotionFlow, notationCoverageFlow, cacheFlow, renderUpdatesFlow, toolbarFlow,
+    missedNoteFlow, severityMotionFlow, mixedSwingFlow, notationCoverageFlow, cacheFlow, renderUpdatesFlow, toolbarFlow,
     analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, sheetLayoutFlow, practiceProgressFlow, liveMasteryFlow, compactPanelFlow,
 ];
 const focusedSuites = {
@@ -33,6 +33,7 @@ const focusedSuites = {
     "notation-feedback-only": [notationFeedbackFlow],
     "lesson-menu-only": [catalogFlow, lessonMenuFlow],
     "notation-coverage": [notationCoverageFlow, cacheFlow],
+    "mixed-swing-only": [mixedSwingFlow],
 };
 
 function readOptions(args) {

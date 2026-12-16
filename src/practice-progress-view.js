@@ -17,6 +17,12 @@ function quantity(count, singular) {
     return `${count} ${singular}${count === 1 ? "" : "s"}`;
 }
 
+function prepareDownload(link, history, filename, date) {
+    const data = new Blob([history.export(date)], { type: "application/json" });
+    link.href = URL.createObjectURL(data);
+    link.download = filename;
+}
+
 export class PracticeProgressView {
     constructor(history, lessonPicker, currentLesson) {
         this.history = history;
@@ -25,8 +31,12 @@ export class PracticeProgressView {
         this.trigger = element("daily-practice");
         this.popover = element("practice-activity");
         this.calendar = element("activity-calendar");
+        this.activityExport = element("activity-export");
         this.popover.addEventListener("beforetoggle", event => {
-            if (event.newState !== "open") return;
+            if (event.newState !== "open") {
+                this.clearActivityDownload();
+                return;
+            }
             this.positionPopover();
             this.renderDailyGoal();
             this.selectedDay = localDate(Date.now());
@@ -267,7 +277,17 @@ export class PracticeProgressView {
             cell.tabIndex = cell === button ? 0 : -1;
             cell.setAttribute("aria-pressed", String(cell === button));
         }
+        this.clearActivityDownload();
+        if (this.index.days.has(this.selectedDay)) {
+            prepareDownload(this.activityExport, this.history, `rhythm-trainer-practice-${this.selectedDay}.json`, this.selectedDay);
+        }
         this.renderDay(this.selectedDay);
+    }
+
+    clearActivityDownload() {
+        if (this.activityExport.href) URL.revokeObjectURL(this.activityExport.href);
+        this.activityExport.removeAttribute("href");
+        this.activityExport.hidden = true;
     }
 
     daySummary(day) {
@@ -278,6 +298,7 @@ export class PracticeProgressView {
     renderDay(key) {
         if (!key) return;
         const day = this.index.days.get(key);
+        this.activityExport.hidden = key !== this.selectedDay || !day;
         element("activity-date").textContent = dateLabel.format(calendarDate(key));
         element("activity-detail").textContent = this.daySummary(day);
         const lessons = [...(day?.lessons.values() ?? [])].sort((a, b) => a.title.localeCompare(b.title));
@@ -292,13 +313,10 @@ export class PracticeProgressView {
 
     exportHistory() {
         this.history.refresh();
-        const data = new Blob([this.history.export()], { type: "application/json" });
-        const url = URL.createObjectURL(data);
         const link = document.createElement("a");
-        link.href = url;
-        link.download = `rhythm-trainer-history-${localDate(Date.now())}.json`;
+        prepareDownload(link, this.history, `rhythm-trainer-history-${localDate(Date.now())}.json`);
         link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         this.update("Practice history exported.");
     }
 }
