@@ -16,6 +16,7 @@ import { liveMasteryFlow, practiceProgressFlow } from "./browser/progress.mjs";
 import { compactPanelFlow } from "./browser/compact-panel.mjs";
 
 const mounts = ["/", "/rhythm-trainer/"];
+const backendFlows = [catalogFlow, midiFlow, practiceProgressFlow, liveMasteryFlow];
 const fullSuite = [
     catalogFlow, lessonMenuFlow, practiceFlow, backingFlow, trackFlow, failureRecovery, midiFlow,
     notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationFeedbackFlow, noteheadMotionFlow,
@@ -43,6 +44,7 @@ function readOptions(args) {
             list: { type: "boolean" },
             mount: { type: "string" },
             site: { type: "string" },
+            "backend-url": { type: "string" },
             ...Object.fromEntries(Object.keys(focusedSuites).map(name => [name, { type: "boolean" }])),
         },
     });
@@ -52,10 +54,16 @@ function readOptions(args) {
         throw new Error(`Unknown mount "${values.mount}". Use / or /rhythm-trainer/.`);
     }
     if (values.site === "") throw new Error("--site requires a build directory.");
+    if (values["backend-url"] !== undefined) {
+        if (!values.site || !values["backend-url"] || values.mount || selected.length) {
+            throw new Error("--backend-url requires a URL and --site, and selects its own browser suite.");
+        }
+        return { ...values, flows: backendFlows, backendUrl: new URL(values["backend-url"]).href };
+    }
     return { ...values, flows: focusedSuites[selected[0]] ?? fullSuite };
 }
 
-async function run({ flows, mount, site }) {
+async function run({ flows, mount, site, backendUrl }) {
     const temporary = site ? undefined : await mkdtemp(join(tmpdir(), "rhythm-trainer-browser-"));
     const root = site ? resolve(site) : join(temporary, "site");
     try {
@@ -66,15 +74,22 @@ async function run({ flows, mount, site }) {
         // launch() creates a disposable profile. Never use connectOverCDP or launchPersistentContext.
         const browser = await chromium.launch({ channel: "chrome", headless: true });
         try {
-            for (const path of mount ? [mount] : mounts) {
-                const server = await serve(root, path);
-                try {
-                    for (const flow of flows) {
-                        console.log(`Running ${flow.name} on ${path}`);
-                        await flow(browser, server.url);
+            if (backendUrl) {
+                for (const flow of flows) {
+                    console.log(`Running ${flow.name} on the backend`);
+                    await flow(browser, backendUrl);
+                }
+            } else {
+                for (const path of mount ? [mount] : mounts) {
+                    const server = await serve(root, path);
+                    try {
+                        for (const flow of flows) {
+                            console.log(`Running ${flow.name} on ${path}`);
+                            await flow(browser, server.url);
+                        }
+                    } finally {
+                        await server.close();
                     }
-                } finally {
-                    await server.close();
                 }
             }
         } finally {
@@ -101,6 +116,7 @@ if (options?.list) {
     }
     console.log("--mount / or --mount /rhythm-trainer/: run on one mount");
     console.log("--site PATH: test an existing build");
+    console.log(`--site PATH --backend-url URL: ${backendFlows.map(flow => flow.name).join(", ")}`);
 } else if (options) {
     await run(options);
 }

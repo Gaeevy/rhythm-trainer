@@ -1,6 +1,6 @@
 # Rhythm Trainer backend migration
 
-**Status** · Discovery complete. Implementation and provisioning await review.
+**Status** · Roadmap approved with the scope below. Complete each stage in order. Railway provisioning requires separate approval.
 
 **Baseline** · Rhythm Trainer `main` at `7f46398`, verified against GitHub on
 2026-12-16. Work on `feat/add-backend`. The stage table is the progress log.
@@ -89,8 +89,9 @@ documented service settings are sufficient for this proposal.
 Local discovery found authenticated Git and gh access, Railway CLI 5.71.0,
 Node 24.22.1 and npm 11.19.1 with project dependencies installed, uv 0.9.9,
 Ruff 0.17.7 and the SQLite CLI. The current system and Rhythm Trainer virtual
-environment use Python 3.9.6. Verify uv-managed Python 3.12 in Stage 1. The
-Docker client is installed and its daemon was unreachable. Use the CI image
+environment use Python 3.9.6. The Stage 1 backend uses a separate uv-managed
+Python 3.12 environment. The Docker client is installed and its daemon was
+unreachable during discovery. Use the CI image
 test or start a local daemon when image work begins.
 
 ## Target architecture and repository
@@ -119,10 +120,10 @@ requests run outside those paths. Keep Pages in its current local-only mode.
 | --- | --- |
 | `index.html`, `style.css`, `src/`, `lessons/`, `config/`, `assets/` | Existing frontend. Add a small browser history store and sync module beside `session-history.js`. |
 | `backend/app.py`, `backend/config.py`, `backend/auth.py` | App factory, settings, auth routes and authenticated-user dependency. |
-| `backend/history.py`, `backend/history_schema.py`, `backend/db.py`, `backend/migrations/` | History routes/storage, version-specific validation, connection setup and ordered SQL migrations. |
+| `backend/history.py`, `backend/history_schema.py`, `backend/db.py`, `backend/migrations/` | History routes/storage, record validation, connection setup and ordered SQL migrations. |
 | `test/backend/`, `test/fixtures/history/` | Pytest API/SQLite tests and synthetic JSON fixtures shared with Node tests. |
 | `pyproject.toml`, `uv.lock`, `Dockerfile`, `.dockerignore` | Locked Python tooling and reproducible image. Keep the existing Pages setup working during migration. |
-| `.github/workflows/backend.yml` | Backend and container checks on feature pushes and PRs. Deployment is a separate approved operation. |
+| `.github/workflows/backend.yml` | Backend checks on feature pushes and PRs. Stage 5 adds container checks. Deployment requires separate approval. |
 
 Use an explicit static path and a SQLite path on the attached volume in
 production. Validate the mount and writability and fail startup on an invalid
@@ -139,87 +140,92 @@ out of Git, the static artifact and the image.
 
 | Table | Initial fields and constraints |
 | --- | --- |
-| `users` | `id` primary key, unique `username`, `password_hash`, `created_at`, opaque `history_generation` for clear and restore. |
-| `auth_sessions` | Hash of random opaque token as primary key, `user_id` foreign key, `expires_at`; index by user. |
+| `users` | `id` primary key, unique `username`, `password_hash`, `created_at`. |
+| `auth_sessions` | Hash of random opaque token as primary key, `user_id` foreign key, `expires_at`. Index by user. |
 | `practice_sessions` | Monotonic integer `row_id` for pagination, `user_id` foreign key, `session_id` text, `ended_at_ms`, `received_at`, full `payload_json`, unique `(user_id, session_id)` and index `(user_id, row_id)`. |
 
-Store each session as immutable validated JSON, with minimal columns for
-lookup and paging. Accept current UUIDs and the historical 32-hex fallback.
-The existing v1 parser accepts other nonempty IDs. Retain such IDs on import
-without rewriting them and use a body field for lookup. Validate nested
-stats, date split and count invariants against shared fixtures. Keep
-unknown fields on supported records. Compare parsed JSON after the same
-legacy Stability normalization as the browser. Ignore object key order,
-preserve array order and avoid rounding. Reject unsupported scoring or
-mastery versions with a visible error and preserve the source file for later
-recovery. Retain records for lessons that are missing from the current catalog.
+Store each session as immutable JSON with minimal columns for lookup and
+paging. Accept current UUIDs, the historical 32-hex fallback and other
+nonempty IDs accepted by the v1 importer. Keep IDs in request bodies.
+Validate the supported envelope, identity, timestamps, duration and date
+split invariants, and fields shared across scoring versions. Preserve
+complete original payloads, including absent fields, unknown fields and
+records for lessons missing from the catalog. Treat scoring, dynamics,
+stability and mastery versions as data. A new scoring algorithm that keeps
+the record contract requires no backend release. The browser continues to
+interpret its supported versions. Preserve unfamiliar versions in the
+local store and JSON exports even if the current UI cannot display their
+scores.
+
+Compare parsed JSON for idempotency, ignoring object key order and
+preserving array order and numeric values. Treat legacy missing Stability
+score fields and explicit `null` as equivalent for comparison, as the v1
+browser import does. Apply that comparison without changing the saved
+payload. Keep the first accepted payload for each ID. Reject a genuinely
+different payload and report the conflicting ID.
 
 | Endpoint | Contract |
 | --- | --- |
-| `GET /healthz` | Deployment readiness after schema and database checks. Return minimal status without private details. |
-| `GET /api/v1/auth/session` | Current user and history generation or `401`. |
+| `GET /healthz` | Deployment readiness after startup checks. Stage 2 adds schema and database checks. |
+| `GET /api/v1/auth/session` | Current user or `401`. |
 | `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` | Verify credentials and issue a cookie, or revoke its session and expire the cookie. |
-| `GET /api/v1/practice-sessions` | User-scoped pages of complete sessions, in ascending `row_id` order, with a stable upper bound captured on the first page. Return generation and opaque next cursor. Expired generations require a fresh read. |
-| `POST /api/v1/practice-sessions` | Submit one complete record with the expected history generation in a request header. Return `201` for new, `200` for an identical retry and `409` for differing content or a stale generation, with distinct error codes. |
-| `POST /api/v1/practice-history/import` | Accept the v1 envelope with expected generation in a request header. Validate before writing and commit the file atomically. Return inserted and identical counts. On invalid records or conflicts, report affected rows and leave server history intact. |
+| `GET /api/v1/practice-sessions` | User-scoped pages of complete sessions by ascending `row_id`. An optional cursor continues after the last stored row. Capture a high-water mark on the first page so each pull finishes. |
+| `POST /api/v1/practice-sessions` | Submit a complete record. Return `201` for new, `200` for an identical retry and `409` for conflicting content. |
+| `POST /api/v1/practice-history/import` | Accept the v1 envelope. Validate before writing and commit the file atomically. Return inserted and identical counts. On invalid records or conflicts, report affected rows and leave server history intact. |
 | `GET /api/v1/practice-history/export` | Download the v1 envelope from a consistent user-scoped snapshot. Browser exports also include local unsynced sessions. |
-| `DELETE /api/v1/practice-history` | Proposed for confirmed clear. Require the current generation, delete the user's detailed history and rotate generation in one transaction. |
 
-Server identity supplies `user_id` for every query and write. Enforce
-request and record limits, return actionable errors for invalid or oversized
-files and make limits explicit before cutover. Use synthetic large exports to
-choose initial limits. Validate generation in the write transaction, and
-acknowledge only after commit. Use the same ID and equality rules for single
-writes and imports.
+History is append-only in v1. Use the operator recovery procedure below for
+data repair. Server identity supplies `user_id` for every query and write.
+Enforce documented request and record limits, chosen using synthetic large
+exports. Acknowledge only after commit. Use the same ID and equality rules
+for single writes and imports.
 
 ## Authentication and synchronization
 
 Provision one user through a documented operator command. Hash passwords
 with Argon2id through a maintained library, and rotate credentials through
 the same operator workflow. Use randomly generated tokens with only their
-hashes stored in SQLite. Set an expiring host-only `HttpOnly`, `Secure`,
-`SameSite=Lax` cookie in production. Require the configured same-origin
-`Origin` on unsafe browser requests, validate the host, rate-limit login,
-and use generic auth errors. Revoke sessions on logout, password rotation and
-database restore. Keep secrets and session payloads out of logs. Cover
-plaintext-cookie behavior only in explicit local development.
+hashes stored in SQLite. Set a host-only `HttpOnly`, `Secure`,
+`SameSite=Lax` cookie with a 30-day server and cookie lifetime in production.
+Require the configured same-origin `Origin` on unsafe browser requests,
+validate the host, rate-limit login and use generic auth errors. Revoke
+sessions on logout, password rotation and database restore. Keep secrets
+and session payloads out of logs. Allow non-Secure cookies only in explicit
+local development.
 
-Use IndexedDB for complete session records pending delivery and a cache of
-acknowledged history, scoped to the signed-in user and origin. Allow practice
-when the API is offline. Resume queues for a previously authenticated user
-after reauthentication. For a first visit with no known owner, keep new
-records as local drafts and ask the user to attach them after sign-in.
-Hide cached account history on explicit logout and keep its pending records
-for that account. The shared-browser threat model is an open decision.
+Require sign-in on first use of the Railway application. A returning user
+with previously authenticated local state can practice offline and send their
+queue after reconnecting and reauthenticating if needed. Store pending and
+acknowledged records in IndexedDB by origin and user. On logout hide cached
+account history and retain the same account's pending records for its next
+sign-in. Browser preferences and last Score card values stay origin-local.
+Verify that a returning browser can reopen the app and practice a previously
+loaded lesson offline. Cache the app shell and required runtime assets for
+that path in Stage 4. Keep API responses out of the asset cache.
 
 1. Finalize the existing summary locally. Commit the queue entry before
-   uploading. Use a small per-ID synchronous localStorage journal for
-   lifecycle stops where an IndexedDB transaction may be interrupted.
-   Adopt journal entries on startup, deleting them only after the IndexedDB
-   commit. Treat uncommitted data as volatile and report storage failures with
-   an export action. Verify tab hide and reload in Chrome. Abrupt termination
-   before session finalization or clearing browser storage can still lose
-   unsynced work.
-2. Flush on startup, sign-in, reacquired connectivity, focus and after local
-   save. Back off transient failures, honoring `Retry-After` when present.
-   Pause on `401` and retain invalid, conflicting or stale records for visible
-   resolution and export. Move an acknowledged entry from pending to cache
-   in one local transaction. Duplicate attempts from two tabs are safe
-   through server idempotency.
-3. Refresh the server snapshot after sign-in, on reconnect and periodically
-   while the app is open. Replace the acknowledged cache only after a
-   complete generation-consistent read. Sequence cache apply and local
-   acknowledgments so an older snapshot cannot remove a newer local commit.
-   Merge the acknowledged cache and local pending records by ID for the
-   existing Progress UI and JSON exports. Use stable ordering for ties. If
-   an ID conflicts, show the saved record and offer a separate download of
-   the conflicting local record so neither copy is lost.
-   Size-test full refresh before introducing incremental replication.
-4. For clear, propose requiring an online connection and no pending writes on
-   the initiating browser, plus an explicit confirmation. Rotation fences
-   off automatic uploads from another browser's old queue and causes cache
-   refresh. Old pending records remain exportable and require an explicit
-   reimport. Keep settings and the last Score card values available.
+   uploading. Use a per-ID synchronous localStorage journal for lifecycle
+   stops where an IndexedDB transaction may be interrupted. Adopt journal
+   entries on startup and delete them only after the IndexedDB commit.
+   Report storage failures and offer export for volatile data. Verify tab
+   hide and reload in Chrome. Abrupt termination before finalization or
+   clearing browser storage can still lose unsynced work.
+2. Flush on startup, session completion, reconnect and reauthentication.
+   Back off transient failures and honor `Retry-After` when present. Pause
+   delivery on `401`. Retain invalid or conflicting records for resolution
+   and export. Move an acknowledged entry from pending to cache in one local
+   transaction. Duplicate attempts across tabs are safe through server
+   idempotency.
+3. Pull new server rows on the same sync triggers. Persist the pull cursor
+   after its page is merged into the acknowledged cache in one transaction.
+   Append-only sync has one pull cursor per user and needs no periodic
+   polling. Keep a single sync run active per tab and make commits safe
+   across tabs. Merge the cache and pending records by ID for Progress and
+   exports with stable ordering for ties. For a conflict, display the saved
+   record and offer a separate download of the conflicting local record.
+   After an operator restores history, explicitly rebuild the browser's
+   acknowledged cache and pull cursor after exporting its data. Preserve
+   and reconcile the pending queue.
 
 ## Migration, backup and rollback
 
@@ -239,24 +245,27 @@ for that account. The shared-browser threat model is an open decision.
    reconcile both exports before switching back. Keep the Pages URL as a
    fallback. Confirm controls, MIDI permission and sound on the Railway
    origin with the MPS-850.
-3. Enable automated Railway volume backups. Proposed schedule is daily and
-   weekly, with monthly retention subject to owner review. Rehearse a
-   restore with synthetic data before relying on the schedule. For a
-   portable pre-migration or pre-clear snapshot, create a SQLite-consistent
+3. Enable automated daily, weekly and monthly Railway volume backups in EU
+   West. Keep production and test data isolated, with synthetic fixtures and
+   separate volumes or local files for tests. Rehearse a restore with
+   synthetic data before relying on the schedule. For a
+   portable pre-migration or pre-recovery snapshot, create a SQLite-consistent
    copy with the SQLite backup API, run integrity and foreign-key checks and
    keep a protected off-volume copy. Maintain separate owner-held JSON
    exports for origin moves and recovery. Railway restores are limited to
    the same project and environment.
    [Railway volume backups](https://docs.railway.com/volumes/backups) ·
    [Python SQLite backup API](https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.backup)
-4. Roll back application code to a known-good image while preserving the
-   volume when the schema is compatible. For incompatible schema or data
-   damage, pause writes and sync, export the latest readable server history
+4. For operator-controlled recovery, roll back to a known-good image while
+   preserving the volume when the schema is compatible. For incompatible
+   schema or data damage, pause writes and sync, export the latest readable server history
    and each outstanding queue, preserve the current volume, restore a
-   verified backup, check it, then rotate history generation and revoke
-   auth sessions before reopening. Reimport reviewed post-backup records by
-   ID. To return to Pages, combine Railway and browser exports through the
-   Pages importer and verify the parity report. Record backup age,
+   verified backup, check it, then revoke auth sessions. Reimport reviewed
+   post-backup records by ID. With the owner, export the acknowledged cache
+   and queue from each affected browser, reset its cache and pull cursor, and
+   reconcile pending entries before resuming sync. To return to Pages, combine
+   Railway and browser exports through the Pages importer and verify the parity
+   report. Record backup age,
    restoration time and any unreconciled records during the rehearsal.
 
 ## Implementation stages
@@ -271,26 +280,35 @@ On completion, update current guides and record the decisions in
 | Stage and status | Acceptance and required tests | Suggested commit |
 | --- | --- | --- |
 | **0 · Discovery complete** | Compare repos and verify GitHub and Railway read access. Review local links and confirm the diff contains planning documentation only. | `docs: plan the backend migration` |
-| **1 · Local service and tooling** | Locked Python environment starts FastAPI and serves the existing artifact in opt-in mode. Run Ruff, pytest route/health/cache/MIME checks and Playwright against the API mount. Build the unchanged Pages artifact and check both static mounts. | `build: serve the packaged frontend with FastAPI` |
+| **1 · Local service and tooling complete** | Locked Python environment starts FastAPI and serves the existing artifact in opt-in mode. Run Ruff, pytest route/health/cache/MIME checks and Playwright against the API mount. Build the unchanged Pages artifact and check both static mounts. | `build: serve the packaged frontend with FastAPI` |
 | **2 · SQLite and authentication** | One operator-created account can sign in and out. Fresh DB and repeated startup work, invalid mounts or migrations fail readiness, and DB state survives restart. Test migration failure, constraints, expiry/revocation, origin checks, bad credentials, rate limiting, cookie flags and isolation with two test users. | `feat: add SQLite storage and sign-in` |
-| **3 · History contract and API** | API round-trips complete version 1–3 scoring records in the v1 envelope. Shared Node/pytest fixtures cover missing or null Stability, date splits, revision aliases, zero-time records, malformed fields, duplicate and conflicting IDs, concurrent writes, rollback, import retry and paged reads. Compare normalized payloads and progression before and after import. Add and test the clear transaction if approved. | `feat: persist and import practice history` |
-| **4 · Browser queue and history UI** | Practice and local history remain available during network failure. Playwright covers offline Stop, tab hide/close, reload, two tabs, timeouts after commit, auth expiry, quota/write failure, merge and cache refresh, and full/daily export with pending records. If clear is approved, test stale clients, pending entries and explicit reimport. Re-run the existing Progress, transport, analytics and MIDI scenarios in both modes. | `feat: synchronize practice history from the browser` |
+| **3 · History contract and API** | API round-trips complete version 1–3 scoring records in the v1 envelope. Shared Node/pytest fixtures cover missing or null Stability, date splits, revision aliases, zero-time records, malformed fields, duplicate and conflicting IDs, concurrent writes, rollback, import retry and paged reads. Compare normalized payloads and progression before and after import. Test acceptance and full round-trip of unfamiliar scoring and mastery versions without schema changes. | `feat: persist and import practice history` |
+| **4 · Browser queue and history UI** | Practice and local history remain available during network failure. Playwright covers offline Stop, tab hide/close, reload, two tabs, timeouts after commit, auth expiry, quota/write failure, merge and cache refresh, and full/daily export with pending records. Test first-use sign-in, offline practice for a returning user and event-triggered pulls without polling. Re-run the existing Progress, transport, analytics and MIDI scenarios in both modes. | `feat: synchronize practice history from the browser` |
 | **5 · Image, backups and release rehearsal** | Build with locked dependencies and a dummy secret/DB exclusion check. Run container health and static tests with a mounted temp directory, restart, snapshot and restore, and compare fixture history and parity reports. Add the Railway setup and rollback runbook. Provision and rehearse on Railway only after explicit approval. | `build: package and verify the Railway deployment` |
 | **6 · Approved rollout** | Verify deployment, scheduled backups, restore rehearsal, reimport parity on the owner's export and real-kit Chrome checks. Verify Pages still serves normally. Record deployment and rollback checkpoints in the roadmap using non-private references. | `docs: record migration and cutover checks` |
 
-## Decisions for review and risks
+### Stage 1 implementation
 
-- Confirm the proposed sign-in duration and owner password recovery process.
-  Decide whether shared-device use requires additional browser-cache
-  protection. Browser storage can be read by someone using the same profile.
-- Confirm whether **Clear practice history** on Railway should delete server
-  history across browsers as proposed. Review the required export and stale
-  queue handling before implementing the destructive route.
-- Choose the Railway workspace, region, HTTPS domain and deployment branch
-  policy at provisioning. Confirm acceptable downtime, backup retention and
-  off-volume storage location. Estimate capacity from a sanitized history
-  size and set a recovery point and recovery time target.
-- Confirm which Chrome profiles supply source exports and whether to carry
-  over settings and last Score card values outside detailed history. Browser
-  storage can be lost before sync if it is cleared or evicted. Report pending
-  writes in the UI and rehearse failure and recovery before cutover.
+The [local service setup](development.md#local-fastapi-service) uses locked
+Python 3.12 dependencies in `.venv-backend`. The FastAPI app serves the
+opt-in artifact, exposes `/healthz` and reserves `/api/v1`. The backend
+workflow runs lint, HTTP tests and the Chrome scenarios against Uvicorn.
+On 2026-12-16, Ruff, 5 backend pytest tests, 9 Python tooling tests and
+244 Node tests passed. Chrome passed 4 scenarios through Uvicorn and 27
+scenarios on each of the two static mounts. All 245 files in the Pages
+artifact matched the prior builder byte for byte.
+Stage 2 adds SQLite and authentication to this local service.
+
+## Remaining rollout decisions and risks
+
+- Choose the Railway workspace, HTTPS domain and deployment branch policy
+  at provisioning. Use EU West, one replica and daily, weekly and monthly
+  backups. Brief deployment downtime is acceptable. Keep production and
+  test data isolated. Set recovery point and recovery time targets from the
+  restore rehearsal, and choose a protected off-volume storage location.
+- Identify the Chrome profiles that supply source exports and reconcile them
+  before cutover. Preferences and last Score card values remain local. Report
+  pending writes in the UI and rehearse failure and recovery before cutover.
+- Access is limited to the operator-created account. The implementation uses
+  SQLite and built-in authentication with a 30-day session. Public
+  registration, external auth providers and PostgreSQL are out of scope.

@@ -16,7 +16,33 @@ sh scripts/install-hooks.sh
 ```
 
 The lint command uses Ruff from `.venv` when present. Chrome is required for
-browser checks. npm and Python dependencies are development tools.
+browser checks. The static app uses npm and Python dependencies for
+development checks.
+
+### Local FastAPI service
+
+Use Python 3.12 and uv for the backend. Run from the repository root.
+
+```sh
+export UV_PROJECT_ENVIRONMENT=.venv-backend
+uv sync --locked --python 3.12
+uv run --locked python scripts/site.py build --backend --output _backend_site
+uv run --locked uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Open [localhost:8000](http://localhost:8000). The service serves the frontend
+and responds at `/healthz`. Practice history still uses localStorage in this
+stage. Use a fresh output directory to rebuild. If you choose a different
+directory, set `RHYTHM_TRAINER_SITE_DIR` to it before starting Uvicorn. To
+verify on a fresh browser profile, leave Uvicorn running and run the Chrome
+check from another terminal.
+
+```sh
+npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/
+```
+
+The [migration roadmap](backend-migration.md#implementation-stages) tracks
+the remaining backend stages.
 
 ### Git hooks
 
@@ -38,6 +64,7 @@ run after branch switches. Integrate an existing custom hook before installing.
 | --- | --- |
 | JavaScript or Python source | `npm run lint` runs ESLint and Ruff. Use `npm run lint:js` or `npm run lint:python` to run one linter. |
 | Code or lessons | `npm test` generates the catalog and runs Node unit and integration tests. To rerun one file after generating the catalog, use `node --test test/practice-progress.test.js`. |
+| Local FastAPI service | With the [backend environment](#local-fastapi-service), run `uv run --locked ruff check backend test/backend`, `uv run --locked ruff format --check backend test/backend`, `uv run --locked python -m pytest` and the Chrome check above. |
 | Fast verification before a push | `npm run check:fast` runs the linters and Node tests. |
 | Python tooling, catalog or packaging | `npm run test:tools` runs Python tests, including a real HTTP server on `127.0.0.1`. |
 | Dynamics and Stability UI | `npm run test:browser -- --analytics-only` checks the scores, notation, velocity markers, storage and layout. Use `--stability-only` for the focused Stability check. |

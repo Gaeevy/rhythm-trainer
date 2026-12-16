@@ -89,16 +89,19 @@ def write_catalog(root: Path) -> None:
     target.write_text(source, encoding="utf-8")
 
 
-def build_site(root: Path, *, output: Path | None = None) -> Path:
+def build_site(root: Path, *, output: Path | None = None, backend: bool = False) -> Path:
     """Package runtime files, replacing only the default Pages output.
 
     Args:
         root: Repository root containing the runtime files.
         output: New directory for an isolated build. Defaults to `root/_site`.
+        backend: Mark the HTML for backend mode. Requires an isolated output.
 
     Returns:
         Directory containing the built site.
     """
+    if backend and (output is None or output.resolve() == (root / "_site").resolve()):
+        raise ValueError("Backend builds require a separate --output directory")
     source = catalog_source(root)
     names = ("index.html", "style.css", "src", "lessons", "config", "assets")
     # Pages artifacts cannot contain links. Check before replacing an old build.
@@ -142,7 +145,10 @@ def build_site(root: Path, *, output: Path | None = None) -> Path:
         digest.update(len(body).to_bytes(8, "big") + body)
     version = digest.hexdigest()[:16]
     runtime.rename(runtime.with_name(version))
-    html = html.replace("<head>", f'<head>\n  <base href="./runtime/{version}/">', 1)
+    head = f'<head>\n  <base href="./runtime/{version}/">'
+    if backend:
+        head += '\n  <meta name="rhythm-trainer-mode" content="backend">'
+    html = html.replace("<head>", head, 1)
     (output / "index.html").write_text(html, encoding="utf-8")
     (output / ".nojekyll").touch()
     return output
@@ -183,14 +189,17 @@ def main() -> None:
     parser.add_argument("command", nargs="?", choices=("serve", "catalog", "build"), default="serve")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--output", type=Path, help="new directory for build output")
+    parser.add_argument("--backend", action="store_true", help="mark an isolated build for backend mode")
     args = parser.parse_args()
     if args.output is not None and args.command != "build":
         parser.error("--output requires build")
+    if args.backend and (args.command != "build" or args.output is None):
+        parser.error("--backend requires build and --output")
     try:
         if args.command == "catalog":
             write_catalog(ROOT)
         elif args.command == "build":
-            print(build_site(ROOT, output=args.output))
+            print(build_site(ROOT, output=args.output, backend=args.backend))
         else:
             catalog_source(ROOT)
             with create_server(ROOT, args.port) as server:

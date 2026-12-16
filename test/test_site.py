@@ -183,6 +183,15 @@ class SiteTests(unittest.TestCase):
         isolated = self.root / "isolated"
         self.assertEqual(build_site(self.root, output=isolated), isolated)
         self.assertEqual((isolated / "index.html").read_bytes(), (output / "index.html").read_bytes())
+        backend = build_site(self.root, output=self.root / "backend", backend=True)
+        marker = '<meta name="rhythm-trainer-mode" content="backend">'
+        self.assertIn(marker, (backend / "index.html").read_text())
+        self.assertNotIn(marker, (output / "index.html").read_text())
+        self.assertTrue((backend / "runtime" / runtime.name / CATALOG_PATH).is_file())
+        with self.assertRaisesRegex(ValueError, "separate --output"):
+            build_site(self.root, backend=True)
+        with self.assertRaisesRegex(ValueError, "separate --output"):
+            build_site(self.root, output=output, backend=True)
         self.assertTrue((output / "stale.txt").exists())
         with self.assertRaises(FileExistsError):
             build_site(self.root, output=output)
