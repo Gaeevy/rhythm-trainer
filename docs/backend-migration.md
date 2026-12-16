@@ -155,7 +155,8 @@ out of Git, the static artifact and the image.
 
 Store each session as immutable JSON with minimal columns for lookup and
 paging. Accept current UUIDs, the historical 32-hex fallback and other
-nonempty IDs accepted by the v1 importer. Keep IDs in request bodies.
+nonempty text IDs. IDs must be valid Unicode text without a NUL character.
+Keep IDs in request bodies.
 Validate the supported envelope, identity, timestamps, duration and date
 split invariants, and fields shared across scoring versions. Preserve
 complete original payloads, including absent fields, unknown fields and
@@ -179,16 +180,31 @@ different payload and report the conflicting ID.
 | `GET /api/v1/auth/session` | Return `{ "id": 1, "username": "owner" }` for a valid session or `401`. |
 | `POST /api/v1/auth/login` | Accept JSON with `username` and `password`. Return the same user object and set the session cookie on `200`. Return `401` for invalid credentials or `429` with `Retry-After` when limited. |
 | `POST /api/v1/auth/logout` | Revoke the session, expire the cookie and return `204`, including for repeated requests. |
-| `GET /api/v1/practice-sessions` | User-scoped pages of complete sessions by ascending `row_id`. An optional cursor continues after the last stored row. Capture a high-water mark on the first page so each pull finishes. |
-| `POST /api/v1/practice-sessions` | Submit a complete record. Return `201` for new, `200` for an identical retry and `409` for conflicting content. |
-| `POST /api/v1/practice-history/import` | Accept the v1 envelope. Validate before writing and commit the file atomically. Return inserted and identical counts. On invalid records or conflicts, report affected rows and leave server history intact. |
+| `GET /api/v1/practice-sessions` | Return `{sessions, cursor, hasMore}` by ascending `row_id`. The optional `cursor` query parameter continues after the last row. Default `limit` is 25, allowed range is 1–100. The first page captures a high-water mark so each pull finishes. |
+| `POST /api/v1/practice-sessions` | Submit a complete record. Return `{inserted, identical}` with `201` for a new record or `200` for an identical retry. Return `409` for conflicting content. |
+| `POST /api/v1/practice-history/import` | Accept the v1 envelope and return `{inserted, identical}` on `200`. Validate before writing and commit the file atomically. The counts include each input row, including identical repetitions in the same file. |
 | `GET /api/v1/practice-history/export` | Download the v1 envelope from a consistent user-scoped snapshot. Browser exports also include local unsynced sessions. |
 
-History is append-only in v1. Use the operator recovery procedure below for
-data repair. Server identity supplies `user_id` for every query and write.
-Enforce documented request and record limits, chosen using synthetic large
-exports. Acknowledge only after commit. Use the same ID and equality rules
-for single writes and imports.
+Treat the cursor as an opaque string. Start without a cursor and send the
+returned cursor until `hasMore` is false. Use the final cursor to start the
+next pull. Stage 4 must persist a returned cursor only after its complete
+page is durable locally. Exports stream complete records up to the
+high-water mark captured when the request starts.
+
+Write requests accept UTF-8 `application/json`. Invalid records return
+`422` with `detail.invalid` entries of `{record, field}`. Conflicts return
+`409` with `detail.conflicts` entries of `{record, id}`. Record numbers start
+at 1. Both failures leave prior history intact. The server acknowledges
+writes after commit. Authentication supplies `user_id` for all history
+operations. Use the operator recovery procedure below for data repair.
+
+A single write has a 128 KiB body limit. Imports allow 16 MiB per body and
+5,000 records. Each record must fit in 128 KiB when encoded as compact JSON
+with non-ASCII characters escaped. Record values allow up to 64 levels of
+nesting. Exceeding a size or count limit returns `413`. For an export above
+the import limit, retain the original file and divide its sessions into
+separate v1 envelopes. Each envelope commits independently. Compare the
+combined result with the original after importing all batches.
 
 ## Authentication and synchronization
 
@@ -294,7 +310,7 @@ On completion, update current guides and record the decisions in
 | **1 · Local service and tooling complete** | Locked Python environment starts FastAPI and serves the existing artifact in opt-in mode. Run Ruff, pytest route/health/cache/MIME checks and Playwright against the API mount. Build the unchanged Pages artifact and check both static mounts. | `build: serve the packaged frontend with FastAPI` |
 | **1.1 · Developer tooling and reproducibility complete** | Verify pinned standard CPython 3.14, locked installs, Task commands, hook checks, both static mounts and FastAPI through CI. Preserve Pages deploy guards and defer the production Docker image to Stage 5. | `build: standardize toolchain and development workflows` |
 | **2 · SQLite and authentication complete** | One operator-created account can sign in and out. Fresh DB and repeated startup work, invalid mounts or migrations fail readiness, and DB state survives restart. Test migration failure, constraints, expiry/revocation, origin checks, bad credentials, rate limiting, cookie flags and isolation with two test users. | `feat: add SQLite storage and sign-in` |
-| **3 · History contract and API** | API round-trips complete version 1–3 scoring records in the v1 envelope. Shared Node/pytest fixtures cover missing or null Stability, date splits, revision aliases, zero-time records, malformed fields, duplicate and conflicting IDs, concurrent writes, rollback, import retry and paged reads. Compare normalized payloads and progression before and after import. Test acceptance and full round-trip of unfamiliar scoring and mastery versions without schema changes. | `feat: persist and import practice history` |
+| **3 · History contract and API complete** | API round-trips complete version 1–3 scoring records in the v1 envelope. Shared Node/pytest fixtures cover missing or null Stability, date splits, revision aliases, zero-time records, malformed fields, duplicate and conflicting IDs, concurrent writes, rollback, import retry and paged reads. Compare normalized payloads and progression before and after import. Test acceptance and full round-trip of unfamiliar scoring and mastery versions without schema changes. | `feat: persist and import practice history` |
 | **4 · Browser queue and history UI** | Practice and local history remain available during network failure. Playwright covers offline Stop, tab hide/close, reload, two tabs, timeouts after commit, auth expiry, quota/write failure, merge and cache refresh, and full/daily export with pending records. Test first-use sign-in, offline practice for a returning user and event-triggered pulls without polling. Re-run the existing Progress, transport, analytics and MIDI scenarios in both modes. | `feat: synchronize practice history from the browser` |
 | **5 · Image, backups and release rehearsal** | Build with locked dependencies and a dummy secret/DB exclusion check. Run container health and static tests with a mounted temp directory, restart, snapshot and restore, and compare fixture history and parity reports. Add the Railway setup and rollback runbook. Provision and rehearse on Railway only after explicit approval. | `build: package and verify the Railway deployment` |
 | **6 · Approved rollout** | Verify deployment, scheduled backups, restore rehearsal, reimport parity on the owner's export and real-kit Chrome checks. Verify Pages still serves normally. Record deployment and rollback checkpoints in the roadmap using non-private references. | `docs: record migration and cutover checks` |
@@ -338,8 +354,7 @@ Sign-in issues an opaque 30-day cookie and saves only its token hash.
 The single-process login limiter allows five attempts per peer and twenty
 total per 60-second window, with at most two concurrent password checks.
 Stage 5 must verify the Railway healthcheck and trusted proxy behavior with
-the deployed app. Stage 3 will use the `require_user` dependency for
-user-scoped history routes. Stage 4 will add the browser sign-in workflow.
+the deployed app. Stage 4 will add the browser sign-in workflow.
 
 On 2026-12-16, `task check` passed lint and format checks, 244 Node tests and
 32 Python tests. The backend tests covered transaction rollback, startup
@@ -347,6 +362,34 @@ and restart, database constraints, authentication and two-user isolation.
 A loopback HTTP smoke test verified sign-in, session lookup and logout.
 Chrome passed four FastAPI scenarios. All 245 files in the static Pages
 artifact matched Stage 1.1 byte for byte.
+
+### Stage 3 implementation
+
+The [history routes](../backend/history.py) use the Stage 2 schema and
+`require_user`. Single writes and imports share validation and equality
+rules. The write transaction serializes concurrent writers and keeps the
+first accepted payload. The [storage contract](../backend/history_contract.py)
+checks common fields and leaves version-specific algorithm data intact.
+Object key order and legacy missing Stability scores affect comparison
+only. Storage schema and browser scoring versions remain independent.
+
+The [shared synthetic export](../test/fixtures/practice-history-v1.json)
+covers scoring versions 1–3, midnight splits, zero logged time, a removed
+lesson, legacy mastery and a prior lesson revision. Pytest compares the
+complete API export with the fixture. The Node tests verify matching
+sessions, per-day and per-lesson totals and Mastered BPM after overlapping
+daily imports. A separate 5,000-record, 10.30 MiB synthetic import
+round-tripped and reimported with zero inserts.
+
+On 2026-12-16, `task check` passed lint and format checks, 246 Node tests
+and 56 Python tests, including 24 history API tests. A loopback HTTP
+round-trip preserved normalized payloads and browser progression. Chrome
+passed four scenarios through FastAPI. All 245 static Pages artifact files
+matched Stage 2 byte for byte.
+
+Stage 4 should use the [API contracts](#storage-and-api) for its queue and
+cache. It owns browser sign-in, user-scoped browser storage, rendering and
+retention of unfamiliar versions, and sync triggers.
 
 ## Remaining rollout decisions and risks
 

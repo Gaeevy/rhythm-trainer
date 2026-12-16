@@ -16,6 +16,7 @@ from starlette.types import Scope
 from backend.auth import auth_routes
 from backend.config import RAILWAY_HEALTH_HOST, Settings
 from backend.db import check_schema, connect, initialize_database
+from backend.history import history_routes
 
 DEFAULT_SITE = Path(__file__).resolve().parent.parent / "_backend_site"
 VERSIONED_ASSET = re.compile(r"runtime/[0-9a-f]{16}/")
@@ -64,6 +65,7 @@ def create_app(site_dir: Path | None = None, *, settings: Settings | None = None
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     api.state.settings = settings
     api.include_router(auth_routes(settings))
+    api.include_router(history_routes(settings.database))
     allowed_origins = {settings.host: settings.origin}
     if settings.local:
         allowed_origins[settings.host.replace("localhost", "127.0.0.1")] = settings.origin.replace(
