@@ -12,6 +12,7 @@
     "lint:python": "PATH=\".venv/bin:$PATH\" python3 -m ruff check scripts test",
     "check:fast": "npm run lint && npm test",
     "test": "node --test",
+    "pretest:browser": "python3 scripts/site.py catalog",
     "test:browser": "node scripts/browser-smoke.mjs",
     "pretest": "python3 scripts/site.py catalog",
     "test:tools": "python3 -m unittest discover -s test -p 'test_*.py'",

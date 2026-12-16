@@ -297,6 +297,8 @@ On 2026-12-16, Ruff, 5 backend pytest tests, 9 Python tooling tests and
 244 Node tests passed. Chrome passed 4 scenarios through Uvicorn and 27
 scenarios on each of the two static mounts. All 245 files in the Pages
 artifact matched the prior builder byte for byte.
+The browser test command generates the source catalog before loading its
+test modules, so it also runs from a clean checkout.
 Stage 2 adds SQLite and authentication to this local service.
 
 ## Remaining rollout decisions and risks
