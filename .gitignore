@@ -1,5 +1,5 @@
 node_modules
-.venv
+.venv*/
 .ruff_cache/
 .idea/
 
@@ -9,4 +9,3 @@ __pycache__/
 /generated/
 /_site/
 /_backend_site/
-/.venv-backend/

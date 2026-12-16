@@ -12,27 +12,14 @@ jobs:
   local-service:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      UV_PROJECT_ENVIRONMENT: .venv-backend
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          python-version: '3.12'
-      - run: uv sync --locked
-      - run: uv run --locked ruff check backend test/backend
-      - run: uv run --locked ruff format --check backend test/backend
-      - run: uv run --locked python -m pytest
-      - run: npm ci
+      - uses: ./.github/actions/setup-toolchain
+      - run: task check
       - run: npx playwright install --with-deps chrome
       - name: Test the packaged site through FastAPI
         run: |
-          uv run --locked python scripts/site.py build --backend --output _backend_site
-          uv run --locked uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8000 &
+          uv run --locked python -m scripts.dev --output _backend_site &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:8000/healthz

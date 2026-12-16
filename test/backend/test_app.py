@@ -13,9 +13,7 @@ from scripts.site import ROOT, build_site
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    return build_site(
-        ROOT, output=tmp_path_factory.mktemp("backend") / "site", backend=True
-    )
+    return build_site(ROOT, output=tmp_path_factory.mktemp("backend") / "site", backend=True)
 
 
 @pytest.fixture
@@ -42,9 +40,7 @@ async def test_health_and_index(client: AsyncClient) -> None:
     assert index.headers["content-type"].startswith("text/html")
     assert index.headers["cache-control"] == "no-cache"
     assert '<meta name="rhythm-trainer-mode" content="backend">' in index.text
-    revalidated = await client.get(
-        "/", headers={"If-None-Match": index.headers["etag"]}
-    )
+    revalidated = await client.get("/", headers={"If-None-Match": index.headers["etag"]})
     assert revalidated.status_code == 304
     assert revalidated.headers["cache-control"] == "no-cache"
 
@@ -57,9 +53,7 @@ async def test_runtime_asset_types_and_cache(client: AsyncClient, site: Path) ->
     release = base[1]
     wave = next((site / release / "assets").rglob("*.wav")).relative_to(site / release)
     midi = next((site / release / "lessons").rglob("*.mid")).relative_to(site / release)
-    lesson = next((site / release / "lessons").rglob("*.json")).relative_to(
-        site / release
-    )
+    lesson = next((site / release / "lessons").rglob("*.json")).relative_to(site / release)
     for path, content_types in (
         ("src/app.js", ("text/javascript", "application/javascript")),
         ("generated/lesson-catalog.js", ("text/javascript", "application/javascript")),
@@ -93,9 +87,7 @@ async def test_missing_api_and_static_files_return_404(client: AsyncClient) -> N
 
 
 @pytest.mark.anyio
-async def test_site_directory_from_environment(
-    site: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_site_directory_from_environment(site: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("RHYTHM_TRAINER_SITE_DIR", str(site))
     async with AsyncClient(
         transport=ASGITransport(app=create_app()), base_url="http://testserver"

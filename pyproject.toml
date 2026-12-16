@@ -1,7 +1,7 @@
 [project]
 name = "rhythm-trainer"
 version = "1.0.0"
-requires-python = "==3.12.*"
+requires-python = "==3.14.*"
 dependencies = [
     "fastapi>=0.128,<1",
     "uvicorn>=0.40,<1",
@@ -15,4 +15,14 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["test/backend"]
+testpaths = ["test"]
+
+[tool.ruff]
+include = ["*.py", "*.pyi", "pyproject.toml"]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.uv]
+python-preference = "only-managed"

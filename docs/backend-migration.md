@@ -87,27 +87,35 @@ documented service settings are sufficient for this proposal.
 [Railway configuration](https://docs.railway.com/config-as-code)
 
 Local discovery found authenticated Git and gh access, Railway CLI 5.71.0,
-Node 24.22.1 and npm 11.19.1 with project dependencies installed, uv 0.9.9,
-Ruff 0.17.7 and the SQLite CLI. The current system and Rhythm Trainer virtual
-environment use Python 3.9.6. The Stage 1 backend uses a separate uv-managed
-Python 3.12 environment. The Docker client is installed and its daemon was
-unreachable during discovery. Use the CI image
-test or start a local daemon when image work begins.
+Node 24.22.1, npm 11.19.1, uv 0.9.9, Ruff 0.17.7 and the SQLite CLI.
+The original tooling used Python 3.9.6 and Stage 1 initially used a separate
+Python 3.12 environment. Stage 1.1 moved both modes to standard CPython 3.14.
+The Docker client was installed and its daemon was unreachable during
+discovery. Use the CI image test or start a local daemon when image work begins.
 
 ## Target architecture and repository
 
 Serve the existing frontend and a versioned REST API from **one FastAPI
-service** on Railway over HTTPS. Use Python **3.12** to match current
-Rhythm Trainer CI, uv and a lockfile, Uvicorn with one worker, Pydantic for the
-HTTP contract, stdlib `sqlite3` for transactions, and Ruff and pytest with
+service** on Railway over HTTPS. Use the Python **3.14** patch pinned in
+[.tool-versions](../.tool-versions), uv and a lockfile, Uvicorn with one worker,
+Pydantic for the HTTP contract, stdlib `sqlite3` for transactions, and Ruff and pytest with
 HTTPX for backend checks. FastAPI fits the JSON-first interface and provides
 schema validation and in-process HTTP testing. The existing browser code
 requires no Flask or template integration. The small number of tables and
 queries fit explicit SQL and numbered migrations.
 [FastAPI static files](https://fastapi.tiangolo.com/tutorial/static-files/)
 
-Build the same content-hashed static artifact for Docker. Add an explicit
-opt-in marker for API mode to the Railway artifact. Register `/api/v1` and
+Use one multi-stage Docker image built from this repository for one Railway
+service. Build the content-hashed frontend with the existing Pages packaging
+pipeline and package it with FastAPI. Take Node.js, Python and uv versions
+from `.tool-versions` in the image build and check them in CI when the
+Dockerfile is added. Install Python production dependencies from `uv.lock`
+with `uv sync --locked --no-dev`. Copy the packaged frontend, backend and
+production dependencies into the runtime image with the matching Python
+interpreter at the path expected by the virtual environment. Keep the build tools and
+development dependencies in the build stages. Mount SQLite on the Railway
+persistent volume. Add an explicit opt-in marker for API mode to the Railway
+artifact. Register `/api/v1` and
 `/healthz` before the root static mount. Test a JSON API 404, a real static
 404 and correct root asset URLs. In API mode resolve the API from the origin,
 independently of the HTML base URL. Serve HTML with revalidation, hashed
@@ -281,6 +289,7 @@ On completion, update current guides and record the decisions in
 | --- | --- | --- |
 | **0 · Discovery complete** | Compare repos and verify GitHub and Railway read access. Review local links and confirm the diff contains planning documentation only. | `docs: plan the backend migration` |
 | **1 · Local service and tooling complete** | Locked Python environment starts FastAPI and serves the existing artifact in opt-in mode. Run Ruff, pytest route/health/cache/MIME checks and Playwright against the API mount. Build the unchanged Pages artifact and check both static mounts. | `build: serve the packaged frontend with FastAPI` |
+| **1.1 · Developer tooling and reproducibility complete** | Verify pinned standard CPython 3.14, locked installs, Task commands, hook checks, both static mounts and FastAPI through CI. Preserve Pages deploy guards and defer the production Docker image to Stage 5. | `build: standardize toolchain and development workflows` |
 | **2 · SQLite and authentication** | One operator-created account can sign in and out. Fresh DB and repeated startup work, invalid mounts or migrations fail readiness, and DB state survives restart. Test migration failure, constraints, expiry/revocation, origin checks, bad credentials, rate limiting, cookie flags and isolation with two test users. | `feat: add SQLite storage and sign-in` |
 | **3 · History contract and API** | API round-trips complete version 1–3 scoring records in the v1 envelope. Shared Node/pytest fixtures cover missing or null Stability, date splits, revision aliases, zero-time records, malformed fields, duplicate and conflicting IDs, concurrent writes, rollback, import retry and paged reads. Compare normalized payloads and progression before and after import. Test acceptance and full round-trip of unfamiliar scoring and mastery versions without schema changes. | `feat: persist and import practice history` |
 | **4 · Browser queue and history UI** | Practice and local history remain available during network failure. Playwright covers offline Stop, tab hide/close, reload, two tabs, timeouts after commit, auth expiry, quota/write failure, merge and cache refresh, and full/daily export with pending records. Test first-use sign-in, offline practice for a returning user and event-triggered pulls without polling. Re-run the existing Progress, transport, analytics and MIDI scenarios in both modes. | `feat: synchronize practice history from the browser` |
@@ -289,9 +298,8 @@ On completion, update current guides and record the decisions in
 
 ### Stage 1 implementation
 
-The [local service setup](development.md#local-fastapi-service) uses locked
-Python 3.12 dependencies in `.venv-backend`. The FastAPI app serves the
-opt-in artifact, exposes `/healthz` and reserves `/api/v1`. The backend
+Stage 1 introduced the [local FastAPI service](development.md#local-fastapi-service).
+It serves the opt-in artifact, exposes `/healthz` and reserves `/api/v1`. The backend
 workflow runs lint, HTTP tests and the Chrome scenarios against Uvicorn.
 On 2026-12-16, Ruff, 5 backend pytest tests, 9 Python tooling tests and
 244 Node tests passed. Chrome passed 4 scenarios through Uvicorn and 27
@@ -299,7 +307,21 @@ scenarios on each of the two static mounts. All 245 files in the Pages
 artifact matched the prior builder byte for byte.
 The browser test command generates the source catalog before loading its
 test modules, so it also runs from a clean checkout.
-Stage 2 adds SQLite and authentication to this local service.
+
+### Stage 1.1 implementation
+
+The canonical toolchain is [`.tool-versions`](../.tool-versions). Stage 1.1
+verified standard CPython 3.14.11, Node.js 24.22.1, uv 0.13.16 and Go Task
+3.55.0. The Taskfile, Git hooks and both CI workflows use the locked Python
+and Node dependencies. Ruff and pytest configuration live in `pyproject.toml`.
+A clean runtime-only install excluded development dependencies. The Pages
+artifact matched all 245 files from the Python 3.12 build byte for byte.
+On 2026-12-16, all seven Task commands were exercised. Lint and format
+checks passed, along with 244 Node tests, 14 Python tests, 54 Chrome
+scenarios across both Pages mounts, and 4 through FastAPI. The toolchain
+check rejected a mismatched Python pin.
+See [development setup](development.md#setup) for command usage. Stage 2
+adds SQLite and authentication to this local service.
 
 ## Remaining rollout decisions and risks
 

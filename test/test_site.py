@@ -36,16 +36,21 @@ class SiteTests(unittest.TestCase):
         source = catalog_source(self.root)
         catalog = json.loads(source.split("Object.freeze(")[1].removesuffix(");\n"))
         self.assertTrue(all(entry.pop("lessonRevision") for entry in catalog))
-        self.assertEqual(catalog, [
-            {"id": "swing-01", "title": 'First "lesson"', "path": "swing-01.json", "group": ""},
-            {"id": "swing-02", "title": "Second", "path": "swing-02.json", "group": ""},
-        ])
+        self.assertEqual(
+            catalog,
+            [
+                {"id": "swing-01", "title": 'First "lesson"', "path": "swing-01.json", "group": ""},
+                {"id": "swing-02", "title": "Second", "path": "swing-02.json", "group": ""},
+            ],
+        )
 
     def test_folders_group_lessons_and_moves_preserve_ids(self) -> None:
         self.add_lesson("Swing [YouTube]/swing-03", "Third")
         (self.root / "lessons/Songs").mkdir()
         (self.root / "lessons/swing-01.json").rename(self.root / "lessons/Songs/swing-01.json")
-        catalog = json.loads(catalog_source(self.root).split("Object.freeze(")[1].removesuffix(");\n"))
+        catalog = json.loads(
+            catalog_source(self.root).split("Object.freeze(")[1].removesuffix(");\n")
+        )
         moved = next(entry for entry in catalog if entry["id"] == "swing-01")
         self.assertEqual(moved["group"], "Songs")
         self.assertEqual(moved["path"], "Songs/swing-01.json")
@@ -56,7 +61,7 @@ class SiteTests(unittest.TestCase):
 
     def test_invalid_catalog_has_filename_in_error(self) -> None:
         path = self.root / "lessons/swing-01.json"
-        for content in ('{', 'null', '{"title": " "}', '{"title": 12}'):
+        for content in ("{", "null", '{"title": " "}', '{"title": 12}'):
             with self.subTest(content=content):
                 path.write_text(content)
                 with self.assertRaisesRegex(ValueError, "swing-01.json"):
@@ -64,33 +69,62 @@ class SiteTests(unittest.TestCase):
 
     def test_revision_tracks_assessable_content_and_catalog_carries_target_bpm(self) -> None:
         lesson = {
-            "title": "Original", "bpm": 65, "targetBpm": 100, "bars": 1,
-            "time_signature": [4, 4], "tracks": [
+            "title": "Original",
+            "bpm": 65,
+            "targetBpm": 100,
+            "bars": 1,
+            "time_signature": [4, 4],
+            "tracks": [
                 {"instrument": "snare", "notes": [0, 96], "dynamics": {"unmarked": "ghost"}},
                 {"instrument": "kick", "notes": [0]},
             ],
         }
         original = assessment_revision(lesson)
-        self.assertEqual(original, assessment_revision({
-            **lesson, "title": "Renamed", "bpm": 75, "targetBpm": 110,
-            "tracks": list(reversed(lesson["tracks"])),
-        }))
-        self.assertEqual(original, assessment_revision({
-            **lesson, "tracks": [
-                {**lesson["tracks"][0], "dynamics": {"ghosts": [96, 0]}},
-                lesson["tracks"][1],
-            ],
-        }))
-        self.assertNotEqual(original, assessment_revision({
-            **lesson, "tracks": [
-                {**lesson["tracks"][0], "notes": [0, 48]}, lesson["tracks"][1],
-            ],
-        }))
+        self.assertEqual(
+            original,
+            assessment_revision(
+                {
+                    **lesson,
+                    "title": "Renamed",
+                    "bpm": 75,
+                    "targetBpm": 110,
+                    "tracks": list(reversed(lesson["tracks"])),
+                }
+            ),
+        )
+        self.assertEqual(
+            original,
+            assessment_revision(
+                {
+                    **lesson,
+                    "tracks": [
+                        {**lesson["tracks"][0], "dynamics": {"ghosts": [96, 0]}},
+                        lesson["tracks"][1],
+                    ],
+                }
+            ),
+        )
+        self.assertNotEqual(
+            original,
+            assessment_revision(
+                {
+                    **lesson,
+                    "tracks": [
+                        {**lesson["tracks"][0], "notes": [0, 48]},
+                        lesson["tracks"][1],
+                    ],
+                }
+            ),
+        )
         self.assertNotEqual(original, assessment_revision({**lesson, "bars": 2}))
-        self.assertEqual(original, assessment_revision({**lesson, "stabilityTracks": ["snare", "kick"]}))
+        self.assertEqual(
+            original, assessment_revision({**lesson, "stabilityTracks": ["snare", "kick"]})
+        )
         path = self.root / "lessons/swing-01.json"
         path.write_text(json.dumps(lesson))
-        catalog = json.loads(catalog_source(self.root).split("Object.freeze(")[1].removesuffix(");\n"))
+        catalog = json.loads(
+            catalog_source(self.root).split("Object.freeze(")[1].removesuffix(");\n")
+        )
         self.assertEqual(catalog[0]["lessonRevision"], original)
         self.assertEqual(catalog[0]["targetBpm"], 100)
         path.write_text(json.dumps({**lesson, "targetBpm": True}))
@@ -98,20 +132,34 @@ class SiteTests(unittest.TestCase):
             catalog_source(self.root)
 
     def test_dynamics_migration_applies_only_to_the_reviewed_destination_revision(self) -> None:
-        lesson = {"title": "Swing", "bars": 1, "time_signature": [4, 4], "tracks": [
-            {"instrument": "snare", "notes": [0, 64], "dynamics": {"accents": [0]}},
-        ]}
+        lesson = {
+            "title": "Swing",
+            "bars": 1,
+            "time_signature": [4, 4],
+            "tracks": [
+                {"instrument": "snare", "notes": [0, 64], "dynamics": {"accents": [0]}},
+            ],
+        }
         path = self.root / "lessons/swing-01.json"
         path.write_text(json.dumps(lesson))
         migration = self.root / "config/dynamics-v2-lesson-revisions.json"
         migration.parent.mkdir()
-        original = assessment_revision({**lesson, "tracks": [
-            {**lesson["tracks"][0], "dynamics": {"accents": [0], "unmarked": "ghost"}},
-        ]})
-        migration.write_text(json.dumps({"swing-01": {"from": original, "to": assessment_revision(lesson)}}))
+        original = assessment_revision(
+            {
+                **lesson,
+                "tracks": [
+                    {**lesson["tracks"][0], "dynamics": {"accents": [0], "unmarked": "ghost"}},
+                ],
+            }
+        )
+        migration.write_text(
+            json.dumps({"swing-01": {"from": original, "to": assessment_revision(lesson)}})
+        )
 
         def swing_entry() -> dict:
-            return json.loads(catalog_source(self.root).split("Object.freeze(")[1].removesuffix(");\n"))[0]
+            return json.loads(
+                catalog_source(self.root).split("Object.freeze(")[1].removesuffix(");\n")
+            )[0]
 
         self.assertEqual(swing_entry()["previousDynamicsRevision"], original)
         path.write_text(json.dumps({**lesson, "bars": 2}))
@@ -142,11 +190,13 @@ class SiteTests(unittest.TestCase):
         try:
             connection = http.client.HTTPConnection("127.0.0.1", server.server_port)
             self.addCleanup(connection.close)
+
             def request(method: str = "GET") -> tuple[int, bytes]:
                 connection.request(method, "/" + CATALOG_PATH)
                 response = connection.getresponse()
                 self.assertEqual(response.getheader("Cache-Control"), "no-store")
                 return response.status, response.read()
+
             self.assertEqual(request()[0], 200)
             self.add_lesson("Swing/new-lesson", "New lesson")
             self.assertIn(b'"id": "new-lesson"', request()[1])
@@ -167,7 +217,9 @@ class SiteTests(unittest.TestCase):
             (self.root / name / ".secret").write_text("private")
         for name in ("index.html", "style.css", "AGENTS.md", "private.txt"):
             (self.root / name).write_text("test")
-        (self.root / "index.html").write_text("<!doctype html><html><head></head><body></body></html>")
+        (self.root / "index.html").write_text(
+            "<!doctype html><html><head></head><body></body></html>"
+        )
         self.add_lesson("Swing [YouTube]/nested-lesson", "Nested")
         output = build_site(self.root)
         runtime = next((output / "runtime").iterdir())
@@ -178,11 +230,15 @@ class SiteTests(unittest.TestCase):
         self.assertFalse((output / "AGENTS.md").exists())
         self.assertFalse((output / "private.txt").exists())
         self.assertRegex(runtime.name, r"^[a-f0-9]{16}$")
-        self.assertIn(f'<base href="./runtime/{runtime.name}/">', (output / "index.html").read_text())
+        self.assertIn(
+            f'<base href="./runtime/{runtime.name}/">', (output / "index.html").read_text()
+        )
         (output / "stale.txt").touch()
         isolated = self.root / "isolated"
         self.assertEqual(build_site(self.root, output=isolated), isolated)
-        self.assertEqual((isolated / "index.html").read_bytes(), (output / "index.html").read_bytes())
+        self.assertEqual(
+            (isolated / "index.html").read_bytes(), (output / "index.html").read_bytes()
+        )
         backend = build_site(self.root, output=self.root / "backend", backend=True)
         marker = '<meta name="rhythm-trainer-mode" content="backend">'
         self.assertIn(marker, (backend / "index.html").read_text())
@@ -210,12 +266,21 @@ class SiteTests(unittest.TestCase):
             (self.root / name / "asset.js").write_text("original")
         (self.root / "index.html").write_text("<html><head></head></html>")
         (self.root / "style.css").write_text("original")
+
         def release() -> str:
             output = build_site(self.root)
             return next((output / "runtime").iterdir()).name
+
         previous = release()
         self.assertEqual(release(), previous)
-        for name in ("style.css", "src/asset.js", "assets/asset.js", "config/asset.js", "lessons/swing-01.json", "index.html"):
+        for name in (
+            "style.css",
+            "src/asset.js",
+            "assets/asset.js",
+            "config/asset.js",
+            "lessons/swing-01.json",
+            "index.html",
+        ):
             path = self.root / name
             path.write_text(path.read_text() + "\n")
             current = release()

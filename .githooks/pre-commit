@@ -21,7 +21,7 @@ xargs -0 sh -c '
         git show ":$path" > "$staged" || exit 1
         case "$path" in
             *.js|*.mjs) node --input-type=module --check < "$staged" ;;
-            *.py) python3 -c "import sys; compile(sys.stdin.buffer.read(), sys.argv[1], \"exec\")" "$path" < "$staged" ;;
+            *.py) uv run --locked python -c "import sys; compile(sys.stdin.buffer.read(), sys.argv[1], \"exec\")" "$path" < "$staged" ;;
             *.json) node -e "JSON.parse(require(\"node:fs\").readFileSync(0, \"utf8\"))" < "$staged" ;;
         esac || {
             printf "Syntax check failed for staged file %s\n" "$path" >&2

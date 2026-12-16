@@ -68,7 +68,7 @@ async function run({ flows, mount, site, backendUrl }) {
     const root = site ? resolve(site) : join(temporary, "site");
     try {
         if (temporary) {
-            execFileSync("python3", ["scripts/site.py", "build", "--output", root], { stdio: "inherit" });
+            execFileSync("uv", ["run", "--locked", "python", "scripts/site.py", "build", "--output", root], { stdio: "inherit" });
         }
         await loadArtifact(root);
         // launch() creates a disposable profile. Never use connectOverCDP or launchPersistentContext.

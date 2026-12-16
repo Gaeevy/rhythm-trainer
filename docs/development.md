@@ -2,71 +2,78 @@
 
 ## Setup
 
-[Run locally](../README.md#run-locally). For checks, initialize
-[fnm](https://github.com/Schniz/fnm) and use the Node version in
-[`.node-version`](../.node-version).
+Put the Node.js, uv and Go Task versions in [`.tool-versions`](../.tool-versions)
+on your PATH using your version manager or the official release binaries. uv
+installs the pinned standard CPython into its managed runtimes. Run from the
+repository root. [Node.js releases](https://nodejs.org/en/download) ·
+[uv installation](https://docs.astral.sh/uv/getting-started/installation/) ·
+[Go Task releases](https://github.com/go-task/task/releases)
+
+If you use fnm, read the Node.js version from the shared pin.
 
 ```sh
-fnm install
-fnm use
-npm ci
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-dev.txt
-sh scripts/install-hooks.sh
+node_version=$(awk '$1 == "nodejs" {print $2}' .tool-versions)
+fnm install "$node_version"
+fnm use "$node_version"
 ```
 
-The lint command uses Ruff from `.venv` when present. Chrome is required for
-browser checks. The static app uses npm and Python dependencies for
-development checks.
+```sh
+task setup
+task dev
+```
+
+Open [localhost:8000](http://localhost:8000) in Chrome. `task setup` installs
+dependencies from `uv.lock` and `package-lock.json` and installs the Git
+hooks. `task dev` builds an isolated artifact in a temporary directory,
+serves it through FastAPI and responds at `/healthz`. Restart after frontend
+edits to rebuild. Run `task dev:static` for the static development server
+with live catalog generation. Both modes use browser-local practice history.
+Use `task dev -- --port 8001` to choose another port.
+
+### Toolchain updates
+
+Edit [`.tool-versions`](../.tool-versions) first. After changing Python,
+derive uv's pin from it with
+`awk '$1 == "python" {print $2}' .tool-versions > .python-version`. On a minor
+upgrade, update `requires-python` in `pyproject.toml` and refresh `uv.lock`
+with `uv lock`. `task toolchain` checks the derived pin, the Python constraint
+and the actual runtime versions and Python build. Both CI workflows use the
+same [setup action](../.github/actions/setup-toolchain/action.yml) to read
+the canonical pins and run the same check. The future image build must
+consume those pins and verify its installed versions. See
+[the migration roadmap](backend-migration.md#target-architecture-and-repository).
 
 ### Local FastAPI service
 
-Use Python 3.12 and uv for the backend. Run from the repository root.
+Use an explicit build directory to run the backend Chrome scenarios. Leave
+the server running and run the browser command from a second terminal. The
+output directory must be new.
 
 ```sh
-export UV_PROJECT_ENVIRONMENT=.venv-backend
-uv sync --locked --python 3.12
-uv run --locked python scripts/site.py build --backend --output _backend_site
-uv run --locked uvicorn backend.app:create_app --factory --host 127.0.0.1 --port 8000
-```
-
-Open [localhost:8000](http://localhost:8000). The service serves the frontend
-and responds at `/healthz`. Practice history still uses localStorage in this
-stage. Use a fresh output directory to rebuild. If you choose a different
-directory, set `RHYTHM_TRAINER_SITE_DIR` to it before starting Uvicorn. To
-verify on a fresh browser profile, leave Uvicorn running and run the Chrome
-check from another terminal.
-
-```sh
+task dev -- --output _backend_site
 npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/
 ```
 
-The [migration roadmap](backend-migration.md#implementation-stages) tracks
-the remaining backend stages.
-
 ### Git hooks
 
-Run `sh scripts/install-hooks.sh` once per clone and again after a hook changes.
-The installer copies the tracked hooks into Git's hooks directory so they also
-run after branch switches. Integrate an existing custom hook before installing.
+`task setup` installs the tracked hooks into Git's hooks directory. Run
+`sh scripts/install-hooks.sh` after a hook changes. The installer preserves
+existing custom hooks and asks for integration if it finds one.
 
-- **Pre-commit** blocks direct commits to `main` and checks the staged files
-  for whitespace errors and JavaScript, Python and JSON syntax errors.
-- **Pre-push** runs the fast checks from a temporary copy of each branch tip
-  being pushed. It uses the checkout's npm dependencies and automatically uses
-  `.venv` when present. For tips that predate the hook, it runs `npm test`.
-  Tag pushes and branch deletions skip these checks. CI runs the HTTP and
-  Chrome checks on PRs and on `main`.
+- **Pre-commit** blocks direct commits to `main` and checks staged whitespace
+  and JavaScript, Python and JSON syntax.
+- **Pre-push** runs `task check:fast` against a temporary archive of the commit
+  being pushed, with the checkout's npm dependencies. Tag pushes and branch
+  deletions skip these checks.
 
 ## Checks
 
 | Change | Check |
 | --- | --- |
-| JavaScript or Python source | `npm run lint` runs ESLint and Ruff. Use `npm run lint:js` or `npm run lint:python` to run one linter. |
-| Code or lessons | `npm test` generates the catalog and runs Node unit and integration tests. To rerun one file after generating the catalog, use `node --test test/practice-progress.test.js`. |
-| Local FastAPI service | With the [backend environment](#local-fastapi-service), run `uv run --locked ruff check backend test/backend`, `uv run --locked ruff format --check backend test/backend`, `uv run --locked python -m pytest` and the Chrome check above. |
-| Fast verification before a push | `npm run check:fast` runs the linters and Node tests. |
-| Python tooling, catalog or packaging | `npm run test:tools` runs Python tests, including a real HTTP server on `127.0.0.1`. |
+| JavaScript or Python source | `task lint` runs ESLint and Ruff. `task format` formats Python source and tests with Ruff. |
+| Code or lessons | `task test` runs the Node tests and all Python tests. `npm test` runs only the Node suite and regenerates the catalog. |
+| Standard checks | `task check` verifies the toolchain, formatting, lint and all tests above. CI also runs the Chrome checks for each serving mode. |
+| Python tooling, catalog or packaging | `npm run test:tools` runs the packaging and catalog tests, including a real HTTP server on `127.0.0.1`. |
 | Dynamics and Stability UI | `npm run test:browser -- --analytics-only` checks the scores, notation, velocity markers, storage and layout. Use `--stability-only` for the focused Stability check. |
 | Practice panel and velocity feedback | `npm run test:browser -- --compact-panel-only` checks sidebar and stacked layouts, pad score alignment, full-width meters, MIDI feedback and resets. |
 | Practice Progress or Live Mastery Meter UI | `npm run test:browser -- --progress-only` runs the focused suite. Other browser suites are listed by `npm run test:browser -- --list`. |
@@ -225,7 +232,7 @@ for qualification and the visible states.
 
 ## Packaging and release
 
-`npm run build` validates lessons and recreates `_site/` with runtime assets and
+`task build` validates lessons and recreates `_site/` with runtime assets and
 notices. The build owns that directory and `generated/lesson-catalog.js`.
 
 The generated index uses a relative base URL to `runtime/<content-hash>/`.

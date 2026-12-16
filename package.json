@@ -9,14 +9,14 @@
   "scripts": {
     "lint": "npm run lint:js && npm run lint:python",
     "lint:js": "eslint .",
-    "lint:python": "PATH=\".venv/bin:$PATH\" python3 -m ruff check scripts test",
+    "lint:python": "uv run --locked ruff check",
     "check:fast": "npm run lint && npm test",
     "test": "node --test",
-    "pretest:browser": "python3 scripts/site.py catalog",
+    "pretest:browser": "uv run --locked python scripts/site.py catalog",
     "test:browser": "node scripts/browser-smoke.mjs",
-    "pretest": "python3 scripts/site.py catalog",
-    "test:tools": "python3 -m unittest discover -s test -p 'test_*.py'",
-    "build": "npm test && python3 scripts/site.py build"
+    "pretest": "uv run --locked python scripts/site.py catalog",
+    "test:tools": "uv run --locked python -m pytest test/test_site.py",
+    "build": "npm test && uv run --locked python scripts/site.py build"
   },
   "private": true,
   "devDependencies": {
