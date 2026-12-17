@@ -174,7 +174,7 @@
               <button id="history-clear" type="button">Clear history</button>
               <button id="history-retry" type="button" hidden>Retry saving</button>
             </div>
-            <p class="settings-help">History is stored in this browser for this site.</p>
+            <p id="history-storage-help" class="settings-help">History is stored in this browser for this site.</p>
             <p id="history-status" class="settings-status" role="status"></p>
           </details>
           <p id="guide-sound-status" class="settings-help" role="status">Guide drums: acoustic recordings load on first Start.</p>
@@ -204,6 +204,8 @@
   <script type="module">
     import("./src/app.js").catch(error => {
       console.error("Could not load drum trainer", error);
+      document.getElementById("start-stop").disabled = true;
+      document.querySelector("main").inert = false;
       document.getElementById("lesson").replaceChildren(new Option("Could not load lessons", ""));
       document.getElementById("status").textContent = "Check the server connection, then reload the page.";
       const message = document.getElementById("lesson-error");

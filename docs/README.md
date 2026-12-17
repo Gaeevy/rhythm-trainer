@@ -11,6 +11,7 @@ These guides describe the current app. Use the history summaries only for contex
 | [Backing tracks](backing.md) | Prepare a MIDI clip or set a generated progression |
 | [Notation](notation.md) | Change layout, engraving or timing feedback |
 | [Development](development.md) | Set up checks, understand the code and release changes |
+| [Backend migration](backend-migration.md) | Review the architecture, migration guarantees and stage status |
 | [History](history/README.md) | Understand completed work and past decisions |
 
 [AGENTS.md](../AGENTS.md) contains working instructions for coding agents.

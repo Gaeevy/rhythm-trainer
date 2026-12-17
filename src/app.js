@@ -95,13 +95,32 @@ try { browserStorage = window.localStorage; } catch { /* Storage can be disabled
 const restoredPractice = loadPracticeSettings(browserStorage);
 const preferences = restoredPractice.settings;
 const lessonPicker = new LessonPicker(lessonSelect, element("lesson-menu"), lessonGroups(), id => loadLesson(id));
-const history = new SessionHistory(browserStorage);
+const backendMode = document.querySelector('meta[name="rhythm-trainer-mode"]')?.content === "backend";
+let accountView;
+let midiEnabled = false;
+const history = backendMode ? await createSyncedHistory() : new SessionHistory(browserStorage);
+async function createSyncedHistory() {
+    const { SyncedHistory } = await import("./synced-history.js");
+    return new SyncedHistory(browserStorage, () => {
+        accountView.update();
+        if (history.available !== midiEnabled) {
+            midiEnabled = history.available;
+            if (midiEnabled) midi.connect();
+            else midi.disconnect();
+        }
+        startButton.disabled = loading || !lesson || !history.available || history.loadingAccount;
+        progressView.update();
+    }, () => {
+        if (element("practice-activity").matches(":popover-open")) element("practice-activity").hidePopover();
+        stop("Account changed · Loop stopped");
+    });
+}
 const progressView = new PracticeProgressView(history, lessonPicker, () => ({
     entry: bundledLesson(activeLessonId), lastSession, showingSaved: !assessment,
     masteryMeter, masteryEligible, currentBpm,
 }));
 window.addEventListener("storage", event => {
-    if (event.storageArea !== browserStorage || (event.key !== HISTORY_KEY && event.key !== null)) return;
+    if (backendMode || event.storageArea !== browserStorage || (event.key !== HISTORY_KEY && event.key !== null)) return;
     history.refresh();
     progressView.update();
 });
@@ -378,7 +397,7 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
             loading = false;
             updateLessonPicker();
             lessonSelect.disabled = false;
-            startButton.disabled = !lesson;
+            startButton.disabled = !lesson || (backendMode && (!history.available || history.loadingAccount));
             startButton.removeAttribute("aria-busy");
         }
     }
@@ -389,7 +408,7 @@ startButton.addEventListener("click", async () => {
         stop();
         return;
     }
-    if (loading || !lesson) return;
+    if (loading || !lesson || (backendMode && (!history.available || history.loadingAccount))) return;
     const invalidSetting = [toleranceInput, latencyInput, ...Object.values(dynamicsInputs)]
         .find(input => !input.validity.valid);
     if (invalidSetting) {
@@ -585,7 +604,9 @@ document.addEventListener("visibilitychange", () => {
     if (!document.hidden) progressView.renderDailyGoal();
 });
 window.addEventListener("pagehide", () => { stop("Stopped", SessionEnd.EXIT); midi.disconnect(); });
-window.addEventListener("pageshow", event => { if (event.persisted) midi.connect(); });
+window.addEventListener("pageshow", event => {
+    if (event.persisted && (!backendMode || history.available)) midi.connect();
+});
 renderMidi(midi);
 countInInput.checked = preferences.countIn;
 updateAccompaniment();
@@ -607,4 +628,10 @@ updateKeyHints();
 updateLessonPicker();
 loadLesson(preferences.lastBundledLessonId, { initial: true });
 
-midi.connect();
+if (!backendMode) midi.connect();
+
+if (backendMode) {
+    const { HistoryAccountView } = await import("./history-account-view.js");
+    accountView = new HistoryAccountView(history);
+    history.start();
+}

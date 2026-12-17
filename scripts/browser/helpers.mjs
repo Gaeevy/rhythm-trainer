@@ -133,11 +133,24 @@ export async function observePlayback(page) {
     });
 }
 
-export async function timedKey(page, code, beat, errorMs = 0) {
-    return page.evaluate(({ code, beat, errorMs }) => {
-        const event = new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true });
-        Object.defineProperty(event, "timeStamp", { value: window.smoke.stamp(beat, errorMs) });
-        document.querySelector("#notation-panel").dispatchEvent(event);
-        return window.smoke.assessment.hits.at(-1);
-    }, { code, beat, errorMs });
+export async function timedKey(page, code, beat, errorMs = 0, { sharedAnchor = false } = {}) {
+    return page.evaluate(({ code, beat, errorMs, sharedAnchor }) => {
+        const context = window.smoke.audio.context;
+        const previous = Object.getOwnPropertyDescriptor(context, "getOutputTimestamp");
+        if (sharedAnchor) {
+            // A score assertion needs the timestamp generator and the input
+            // handler to use the same sample. Playback keeps its native clock.
+            const anchor = context.getOutputTimestamp();
+            Object.defineProperty(context, "getOutputTimestamp", { configurable: true, value: () => anchor });
+        }
+        try {
+            const event = new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true });
+            Object.defineProperty(event, "timeStamp", { value: window.smoke.stamp(beat, errorMs) });
+            document.querySelector("#notation-panel").dispatchEvent(event);
+            return window.smoke.assessment.hits.at(-1);
+        } finally {
+            if (sharedAnchor && previous) Object.defineProperty(context, "getOutputTimestamp", previous);
+            else if (sharedAnchor) delete context.getOutputTimestamp;
+        }
+    }, { code, beat, errorMs, sharedAnchor });
 }

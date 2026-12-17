@@ -1,0 +1,624 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "id": "0123456789abcdef0123456789abcdef",
+      "lessonId": "jazz-paradiddles-02-04-downbeat-accents",
+      "lessonTitle": "Synthetic downbeat accents",
+      "lessonRevision": "e7183313a71aad38af8557b0",
+      "startedAt": 1798761599000,
+      "endedAt": 1798761721200,
+      "practiceDate": "2026-12-31",
+      "bpm": 120,
+      "activeDurationMs": 122200,
+      "assessedDurationMs": 122000,
+      "loggedDurationMs": 122000,
+      "durationByDate": {
+        "2026-12-31": 1000,
+        "2027-01-01": 121000
+      },
+      "completedBars": 61,
+      "completedLoops": 61,
+      "enabledInstruments": [
+        "snare"
+      ],
+      "fullLessonConfiguration": true,
+      "inputMode": "midi",
+      "terminationReason": "manual-stop",
+      "scoringVersion": 1,
+      "assessment": {
+        "toleranceMs": 30,
+        "matchingWindowMs": 150,
+        "latencyOffsetMs": 0,
+        "dynamicsByInstrument": {
+          "snare": {
+            "ghostMaxVelocity": 65,
+            "accentMinVelocity": 75
+          }
+        }
+      },
+      "liveScores": {
+        "overall": 100,
+        "timing": 100,
+        "consistency": null,
+        "dynamics": null
+      },
+      "sessionScores": {
+        "timing": 100,
+        "consistency": null,
+        "dynamics": null,
+        "overall": 100
+      },
+      "counts": {
+        "simultaneousGroups": 0,
+        "expected": 244,
+        "matched": 244,
+        "missed": 0,
+        "extra": 0,
+        "dynamicsTargeted": 0,
+        "dynamicsValid": 0,
+        "dynamicsOnTarget": 0
+      },
+      "instruments": {
+        "snare": {
+          "counts": {
+            "expected": 244,
+            "matched": 244,
+            "missed": 0,
+            "extra": 0,
+            "dynamicsTargeted": 0,
+            "dynamicsValid": 0,
+            "dynamicsOnTarget": 0
+          },
+          "timing": 100,
+          "timingErrorsMs": {
+            "count": 244,
+            "sum": 0,
+            "absoluteSum": 0,
+            "sumSquares": 0
+          },
+          "velocities": {
+            "neutral": {
+              "count": 244,
+              "sum": 15128,
+              "sumSquares": 937936,
+              "min": 62,
+              "max": 62
+            },
+            "accent": {
+              "count": 0,
+              "sum": 0,
+              "sumSquares": 0,
+              "min": null,
+              "max": null
+            },
+            "ghost": {
+              "count": 0,
+              "sum": 0,
+              "sumSquares": 0,
+              "min": null,
+              "max": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "previous-export-id",
+      "lessonId": "jazz-paradiddles-02-04-downbeat-accents",
+      "lessonTitle": "Synthetic downbeat accents",
+      "lessonRevision": "unrelated",
+      "startedAt": 1798761599000,
+      "endedAt": 1798761722000,
+      "practiceDate": "2026-12-31",
+      "bpm": 140,
+      "activeDurationMs": 123000,
+      "assessedDurationMs": 121714,
+      "loggedDurationMs": 121714,
+      "durationByDate": {
+        "2026-12-31": 1000,
+        "2027-01-01": 120714
+      },
+      "completedBars": 71,
+      "completedLoops": 71,
+      "enabledInstruments": [
+        "snare"
+      ],
+      "fullLessonConfiguration": true,
+      "inputMode": "midi",
+      "terminationReason": "manual-stop",
+      "scoringVersion": 2,
+      "assessment": {
+        "toleranceMs": 30,
+        "matchingWindowMs": 150,
+        "latencyOffsetMs": 0,
+        "dynamicsByInstrument": {
+          "snare": {
+            "ghostMaxVelocity": 65,
+            "accentMinVelocity": 75
+          }
+        }
+      },
+      "liveScores": {
+        "overall": 100,
+        "timing": 100,
+        "consistency": null,
+        "dynamics": null,
+        "stability": 89
+      },
+      "sessionScores": {
+        "timing": 100,
+        "consistency": null,
+        "dynamics": null,
+        "overall": 100,
+        "stability": 90
+      },
+      "counts": {
+        "simultaneousGroups": 0,
+        "expected": 284,
+        "matched": 284,
+        "missed": 0,
+        "extra": 0,
+        "dynamicsTargeted": 0,
+        "dynamicsValid": 0,
+        "dynamicsOnTarget": 0
+      },
+      "instruments": {
+        "snare": {
+          "counts": {
+            "expected": 284,
+            "matched": 284,
+            "missed": 0,
+            "extra": 0,
+            "dynamicsTargeted": 0,
+            "dynamicsValid": 0,
+            "dynamicsOnTarget": 0
+          },
+          "timing": 100,
+          "timingErrorsMs": {
+            "count": 284,
+            "sum": 0,
+            "absoluteSum": 0,
+            "sumSquares": 0
+          },
+          "velocities": {
+            "neutral": {
+              "count": 284,
+              "sum": 17608,
+              "sumSquares": 1091696,
+              "min": 62,
+              "max": 62
+            },
+            "accent": {
+              "count": 0,
+              "sum": 0,
+              "sumSquares": 0,
+              "min": null,
+              "max": null
+            },
+            "ghost": {
+              "count": 0,
+              "sum": 0,
+              "sumSquares": 0,
+              "min": null,
+              "max": null
+            }
+          },
+          "stability": 90
+        }
+      },
+      "stability": {
+        "pairCount": 15,
+        "qualitySum": 13.5,
+        "algorithmVersion": 1,
+        "minimumPairs": 8,
+        "velocityWidth": 15,
+        "weight": 0.1,
+        "enabledTracks": [
+          "snare"
+        ],
+        "pads": {
+          "snare": {
+            "pairCount": 15,
+            "qualitySum": 13.5,
+            "categories": {
+              "neutral": {
+                "pairCount": 15,
+                "qualitySum": 13.5
+              },
+              "accent": {
+                "pairCount": 0,
+                "qualitySum": 0
+              },
+              "ghost": {
+                "pairCount": 0,
+                "qualitySum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "85434b52-18ed-4c3b-8c43-9632e49d7113",
+      "lessonId": "jazz-paradiddles-02-04-downbeat-accents",
+      "lessonTitle": "Synthetic downbeat accents",
+      "lessonRevision": "ef0dd1d2e268599fd10e7a01",
+      "startedAt": 1798761599000,
+      "endedAt": 1798761722000,
+      "practiceDate": "2026-12-31",
+      "bpm": 126,
+      "activeDurationMs": 123000,
+      "assessedDurationMs": 121905,
+      "loggedDurationMs": 121905,
+      "durationByDate": {
+        "2026-12-31": 1000,
+        "2027-01-01": 120905
+      },
+      "completedBars": 64,
+      "completedLoops": 64,
+      "enabledInstruments": [
+        "snare"
+      ],
+      "fullLessonConfiguration": true,
+      "inputMode": "midi",
+      "terminationReason": "manual-stop",
+      "scoringVersion": 3,
+      "assessment": {
+        "toleranceMs": 30,
+        "matchingWindowMs": 150,
+        "latencyOffsetMs": 0,
+        "dynamicsByInstrument": {
+          "snare": {
+            "ghostMaxVelocity": 65,
+            "accentMinVelocity": 75
+          }
+        }
+      },
+      "liveScores": {
+        "overall": 100.00000000000001,
+        "timing": 100.00000000000001,
+        "consistency": null,
+        "dynamics": null,
+        "stability": null
+      },
+      "sessionScores": {
+        "timing": 100,
+        "consistency": null,
+        "dynamics": null,
+        "stability": null,
+        "overall": 100
+      },
+      "counts": {
+        "simultaneousGroups": 0,
+        "expected": 256,
+        "matched": 256,
+        "missed": 0,
+        "extra": 0,
+        "dynamicsTargeted": 0,
+        "dynamicsValid": 0,
+        "dynamicsOnTarget": 0
+      },
+      "instruments": {
+        "snare": {
+          "counts": {
+            "expected": 256,
+            "matched": 256,
+            "missed": 0,
+            "extra": 0,
+            "dynamicsTargeted": 0,
+            "dynamicsValid": 0,
+            "dynamicsOnTarget": 0
+          },
+          "timing": 100,
+          "timingErrorsMs": {
+            "count": 256,
+            "sum": 0,
+            "absoluteSum": 0,
+            "sumSquares": 0
+          },
+          "velocities": {
+            "neutral": {
+              "count": 256,
+              "sum": 15872,
+              "sumSquares": 984064,
+              "min": 62,
+              "max": 62
+            },
+            "accent": {
+              "count": 0,
+              "sum": 0,
+              "sumSquares": 0,
+              "min": null,
+              "max": null
+            },
+            "ghost": {
+              "count": 0,
+              "sum": 0,
+              "sumSquares": 0,
+              "min": null,
+              "max": null
+            }
+          },
+          "dynamics": null,
+          "stability": null
+        }
+      },
+      "dynamics": {
+        "algorithmVersion": 2,
+        "contrastTarget": 25,
+        "penaltyWidth": 10,
+        "windowSize": 12,
+        "minimumCategorySamples": 4,
+        "halfLifeBars": 2,
+        "observationExpiryBars": 8,
+        "scoreStaleAfterBars": 4,
+        "objectives": {
+          "contrast": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          },
+          "ghost": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          },
+          "accentFallback": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          }
+        },
+        "pads": {
+          "snare": {
+            "applicable": {
+              "contrast": null,
+              "ghost": false,
+              "accentFallback": false
+            },
+            "objectives": {
+              "contrast": {
+                "evaluationCount": 0,
+                "qualitySum": 0
+              },
+              "ghost": {
+                "evaluationCount": 0,
+                "qualitySum": 0
+              },
+              "accentFallback": {
+                "evaluationCount": 0,
+                "qualitySum": 0
+              }
+            }
+          }
+        }
+      },
+      "stability": {
+        "algorithmVersion": 2,
+        "weight": 0.1,
+        "windowSize": 12,
+        "minimumSamples": 8,
+        "velocityWidth": 8,
+        "halfLifeBars": 2,
+        "observationExpiryBars": 8,
+        "scoreStaleAfterBars": 4,
+        "enabledTracks": [],
+        "evaluationCount": 0,
+        "qualitySum": 0,
+        "categories": {
+          "neutral": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          },
+          "accent": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          },
+          "ghost": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          }
+        },
+        "pads": {}
+      },
+      "mastery": {
+        "policyVersion": 2,
+        "threshold": 85,
+        "requiredSeconds": 120,
+        "decayMultiplier": 3,
+        "eligible": true,
+        "achieved": true,
+        "achievedAt": 1798761722000,
+        "finalProgressSeconds": 120,
+        "peakProgressSeconds": 120,
+        "qualifyingDurationSeconds": 121.9047619047619,
+        "belowThresholdDurationSeconds": 0
+      },
+      "extraDetails": {
+        "drummer": "fixture 🎵",
+        "flags": [
+          true,
+          null,
+          2.75
+        ],
+        "stability": null
+      }
+    },
+    {
+      "id": "zero-time",
+      "lessonId": "removed-from-catalog",
+      "lessonTitle": "Synthetic downbeat accents",
+      "lessonRevision": "e7183313a71aad38af8557b0",
+      "startedAt": 1798761599000,
+      "endedAt": 1798761599200,
+      "practiceDate": "2026-12-31",
+      "bpm": 120,
+      "activeDurationMs": 200,
+      "assessedDurationMs": 0,
+      "loggedDurationMs": 0,
+      "durationByDate": {},
+      "completedBars": 0,
+      "completedLoops": 0,
+      "enabledInstruments": [
+        "snare"
+      ],
+      "fullLessonConfiguration": true,
+      "inputMode": "midi",
+      "terminationReason": "manual-stop",
+      "scoringVersion": 3,
+      "assessment": {
+        "toleranceMs": 30,
+        "matchingWindowMs": 150,
+        "latencyOffsetMs": 0,
+        "dynamicsByInstrument": {
+          "snare": {
+            "ghostMaxVelocity": 65,
+            "accentMinVelocity": 75
+          }
+        }
+      },
+      "liveScores": {
+        "overall": null,
+        "timing": null,
+        "consistency": null,
+        "dynamics": null,
+        "stability": null
+      },
+      "sessionScores": {
+        "timing": null,
+        "consistency": null,
+        "dynamics": null,
+        "stability": null,
+        "overall": null
+      },
+      "counts": {
+        "simultaneousGroups": 0,
+        "expected": 0,
+        "matched": 0,
+        "missed": 0,
+        "extra": 0,
+        "dynamicsTargeted": 0,
+        "dynamicsValid": 0,
+        "dynamicsOnTarget": 0
+      },
+      "instruments": {
+        "snare": {
+          "counts": {
+            "expected": 0,
+            "matched": 0,
+            "missed": 0,
+            "extra": 0,
+            "dynamicsTargeted": 0,
+            "dynamicsValid": 0,
+            "dynamicsOnTarget": 0
+          },
+          "timing": null,
+          "timingErrorsMs": {
+            "count": 0,
+            "sum": 0,
+            "absoluteSum": 0,
+            "sumSquares": 0
+          },
+          "velocities": {
+            "neutral": {
+              "count": 0,
+              "sum": 0,
+              "sumSquares": 0,
+              "min": null,
+              "max": null
+            },
+            "accent": {
+              "count": 0,
+              "sum": 0,
+              "sumSquares": 0,
+              "min": null,
+              "max": null
+            },
+            "ghost": {
+              "count": 0,
+              "sum": 0,
+              "sumSquares": 0,
+              "min": null,
+              "max": null
+            }
+          },
+          "dynamics": null,
+          "stability": null
+        }
+      },
+      "dynamics": {
+        "algorithmVersion": 2,
+        "contrastTarget": 25,
+        "penaltyWidth": 10,
+        "windowSize": 12,
+        "minimumCategorySamples": 4,
+        "halfLifeBars": 2,
+        "observationExpiryBars": 8,
+        "scoreStaleAfterBars": 4,
+        "objectives": {
+          "contrast": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          },
+          "ghost": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          },
+          "accentFallback": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          }
+        },
+        "pads": {
+          "snare": {
+            "applicable": {
+              "contrast": null,
+              "ghost": false,
+              "accentFallback": false
+            },
+            "objectives": {
+              "contrast": {
+                "evaluationCount": 0,
+                "qualitySum": 0
+              },
+              "ghost": {
+                "evaluationCount": 0,
+                "qualitySum": 0
+              },
+              "accentFallback": {
+                "evaluationCount": 0,
+                "qualitySum": 0
+              }
+            }
+          }
+        }
+      },
+      "stability": {
+        "algorithmVersion": 2,
+        "weight": 0.1,
+        "windowSize": 12,
+        "minimumSamples": 8,
+        "velocityWidth": 8,
+        "halfLifeBars": 2,
+        "observationExpiryBars": 8,
+        "scoreStaleAfterBars": 4,
+        "enabledTracks": [],
+        "evaluationCount": 0,
+        "qualitySum": 0,
+        "categories": {
+          "neutral": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          },
+          "accent": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          },
+          "ghost": {
+            "evaluationCount": 0,
+            "qualitySum": 0
+          }
+        },
+        "pads": {}
+      }
+    }
+  ]
+}

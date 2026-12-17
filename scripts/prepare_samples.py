@@ -51,21 +51,32 @@ def prepare(item: tuple[str, tuple[str, float]]) -> dict[str, str | float]:
         original = Path(directory) / "source.flac"
         converted = Path(directory) / "converted.wav"
         original.write_bytes(download(source))
-        subprocess.run([
-            "/usr/bin/afconvert", "-f", "WAVE", "-d", "LEI16@44100", "-c", "1",
-            str(original), str(converted),
-        ], check=True, capture_output=True)
+        subprocess.run(
+            [
+                "/usr/bin/afconvert",
+                "-f",
+                "WAVE",
+                "-d",
+                "LEI16@44100",
+                "-c",
+                "1",
+                str(original),
+                str(converted),
+            ],
+            check=True,
+            capture_output=True,
+        )
         # afconvert writes an extensible PCM header; Python <3.12 needs its
         # equivalent ordinary PCM tag. Audio bytes and channel data are unchanged.
         data = bytearray(converted.read_bytes())
         offset = 12
         while offset + 8 <= len(data):
-            chunk = data[offset:offset + 4]
+            chunk = data[offset : offset + 4]
             length = struct.unpack_from("<I", data, offset + 4)[0]
             body = offset + 8
             if chunk == b"fmt " and struct.unpack_from("<H", data, body)[0] == 65534:
                 pcm_guid = bytes.fromhex("0100000000001000800000aa00389b71")
-                if data[body + 24:body + 40] != pcm_guid:
+                if data[body + 24 : body + 40] != pcm_guid:
                     raise ValueError("Expected integer PCM from afconvert")
                 struct.pack_into("<H", data, body, 1)
                 break
@@ -81,7 +92,7 @@ def prepare(item: tuple[str, tuple[str, float]]) -> dict[str, str | float]:
             raise ValueError(f"Silent source: {instrument}")
         onset = next(index for index, value in enumerate(samples) if abs(value) >= peak * 0.005)
         start = max(0, onset - round(rate * 0.002))
-        samples = samples[start:start + round(maximum_seconds * rate)]
+        samples = samples[start : start + round(maximum_seconds * rate)]
         gain = 0.75 * 32767 / max(map(abs, samples))
         fade = min(len(samples), round(rate * 0.04))
         for index, value in enumerate(samples):
@@ -92,8 +103,12 @@ def prepare(item: tuple[str, tuple[str, float]]) -> dict[str, str | float]:
         with wave.open(str(OUTPUT / f"{instrument}.wav"), "wb") as audio:
             audio.setparams((1, 2, rate, 0, "NONE", "not compressed"))
             audio.writeframes(samples.tobytes())
-    return {"instrument": instrument, "source": source, "maximum_seconds": maximum_seconds,
-            "trimmed_leading_seconds": start / rate}
+    return {
+        "instrument": instrument,
+        "source": source,
+        "maximum_seconds": maximum_seconds,
+        "trimmed_leading_seconds": start / rate,
+    }
 
 
 def main() -> None:
@@ -102,13 +117,22 @@ def main() -> None:
     with ThreadPoolExecutor(max_workers=4) as executor:
         sources = list(executor.map(prepare, SOURCES.items()))
     (OUTPUT / "LICENSE-CC0.txt").write_bytes(download("LICENSE"))
-    (OUTPUT / "sources.json").write_text(json.dumps({
-        "author": "Karoryfer Samples", "library": "Big Rusty Drums", "license": "CC0-1.0",
-        "repository": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums",
-        "revision": REVISION, "format": "44100 Hz mono 16-bit PCM WAV",
-        "processing": "Trim leading silence with 2 ms attack padding; limit tail; normalize peak to 0.75; fade last 40 ms.",
-        "samples": sources,
-    }, indent=2) + "\n")
+    (OUTPUT / "sources.json").write_text(
+        json.dumps(
+            {
+                "author": "Karoryfer Samples",
+                "library": "Big Rusty Drums",
+                "license": "CC0-1.0",
+                "repository": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums",
+                "revision": REVISION,
+                "format": "44100 Hz mono 16-bit PCM WAV",
+                "processing": "Trim leading silence with 2 ms attack padding; limit tail; normalize peak to 0.75; fade last 40 ms.",
+                "samples": sources,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
     print(f"Prepared {len(sources)} recordings in {OUTPUT}")
 
 

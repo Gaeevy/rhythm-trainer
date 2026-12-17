@@ -1,5 +1,5 @@
 node_modules
-.venv
+.venv*/
 .ruff_cache/
 .idea/
 
@@ -8,3 +8,7 @@ __pycache__/
 *.pyc
 /generated/
 /_site/
+/_backend_site/
+/.rhythm-trainer/
+*.sqlite3
+*.sqlite3-*
