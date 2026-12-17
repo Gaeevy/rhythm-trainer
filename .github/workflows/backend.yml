@@ -25,3 +25,56 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$db_dir"' EXIT
           curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:8000/healthz
           npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/ --backend-db-dir "$db_dir"
+
+  release-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-toolchain
+      - name: Check that the build context excludes local data
+        run: |
+          context_test=$(mktemp -d)
+          trap 'rm -rf "$context_test"' EXIT
+          mkdir "$context_test/source"
+          git archive HEAD | tar -xf - -C "$context_test/source"
+          cd "$context_test/source"
+          mkdir .rhythm-trainer
+          touch .env backend/.env .rhythm-trainer/rhythm-trainer.sqlite3 \
+            assets/rehearsal.sqlite3 lessons/rehearsal.sqlite3-wal
+          docker build --file - --output "type=local,dest=$context_test/exported" . <<'DOCKER'
+          FROM scratch
+          COPY . /
+          DOCKER
+          test -f "$context_test/exported/backend/app.py"
+          test -f "$context_test/exported/.tool-versions"
+          test ! -e "$context_test/exported/.env"
+          test ! -e "$context_test/exported/backend/.env"
+          test ! -e "$context_test/exported/.rhythm-trainer"
+          test ! -e "$context_test/exported/assets/rehearsal.sqlite3"
+          test ! -e "$context_test/exported/lessons/rehearsal.sqlite3-wal"
+      - name: Build the release image
+        run: docker build --tag rhythm-trainer:rehearsal .
+      - name: Verify the runtime image
+        run: |
+          python_pin=$(awk '$1 == "python" {print $2}' .tool-versions)
+          docker run --rm --entrypoint /app/.venv/bin/python rhythm-trainer:rehearsal -c '
+          import importlib.util
+          import shutil
+          import sys
+          from pathlib import Path
+          assert ".".join(map(str, sys.version_info[:3])) == sys.argv[1]
+          assert all(importlib.util.find_spec(name) is None for name in ("ruff", "pytest", "httpx"))
+          assert all(shutil.which(name) is None for name in ("node", "uv"))
+          assert not any(Path("/app").rglob("*.sqlite3*"))
+          ' "$python_pin"
+          artifact_test=$(mktemp -d)
+          container=$(docker create rhythm-trainer:rehearsal)
+          trap 'docker rm "$container" >/dev/null; rm -rf "$artifact_test"' EXIT
+          uv run --locked python scripts/site.py build --backend --output "$artifact_test/native"
+          docker cp "$container:/app/_backend_site" "$artifact_test/image"
+          diff -qr "$artifact_test/native" "$artifact_test/image"
+      - name: Rehearse database restart and recovery
+        run: |
+          uv run --locked python scripts/site.py catalog
+          uv run --locked python -m scripts.container_smoke rhythm-trainer:rehearsal

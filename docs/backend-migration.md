@@ -274,29 +274,14 @@ caching and PWA functionality are outside the Stage 4 scope.
    reconcile both exports before switching back. Keep the Pages URL as a
    fallback. Confirm controls, MIDI permission and sound on the Railway
    origin with the MPS-850.
-3. Enable automated daily, weekly and monthly Railway volume backups in EU
-   West. Keep production and test data isolated, with synthetic fixtures and
-   separate volumes or local files for tests. Rehearse a restore with
-   synthetic data before relying on the schedule. For a
-   portable pre-migration or pre-recovery snapshot, create a SQLite-consistent
-   copy with the SQLite backup API, run integrity and foreign-key checks and
-   keep a protected off-volume copy. Maintain separate owner-held JSON
-   exports for origin moves and recovery. Railway restores are limited to
-   the same project and environment.
-   [Railway volume backups](https://docs.railway.com/volumes/backups) ·
-   [Python SQLite backup API](https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.backup)
-4. For operator-controlled recovery, roll back to a known-good image while
-   preserving the volume when the schema is compatible. For incompatible
-   schema or data damage, pause writes and sync, export the latest readable server history
-   and each outstanding queue, preserve the current volume, restore a
-   verified backup, check it, then use
-   [`revoke-sessions`](development.md#account-commands). Reimport reviewed
-   post-backup records by ID. With the owner, export the acknowledged cache
-   and queue from each affected browser, reset its cache and pull cursor, and
-   reconcile pending entries before resuming sync. To return to Pages, combine
-   Railway and browser exports through the Pages importer and verify the parity
-   report. Record backup age,
-   restoration time and any unreconciled records during the rehearsal.
+3. Use daily, weekly and monthly Railway volume backups in EU West. Keep
+   an off-volume SQLite snapshot and separate owner-held JSON exports.
+   Verify recovery with synthetic data before relying on the schedule.
+   [Backup procedure](railway.md#back-up-the-volume-and-history)
+4. Choose rollback or restore based on SQLite schema compatibility and data
+   integrity. Reconcile browser queues and server exports before resuming
+   sync. Record backup age, restoration time and unreconciled sessions.
+   [Recovery procedure](railway.md#roll-back-or-restore)
 
 ## Implementation stages
 
@@ -315,7 +300,7 @@ On completion, update current guides and record the decisions in
 | **2 · SQLite and authentication complete** | One operator-created account can sign in and out. Fresh DB and repeated startup work, invalid mounts or migrations fail readiness, and DB state survives restart. Test migration failure, constraints, expiry/revocation, origin checks, bad credentials, rate limiting, cookie flags and isolation with two test users. | `feat: add SQLite storage and sign-in` |
 | **3 · History contract and API complete** | API round-trips complete version 1–3 scoring records in the v1 envelope. Shared Node/pytest fixtures cover missing or null Stability, date splits, revision aliases, zero-time records, malformed fields, duplicate and conflicting IDs, concurrent writes, rollback, import retry and paged reads. Compare normalized payloads and progression before and after import. Test acceptance and full round-trip of unfamiliar scoring and mastery versions without schema changes. | `feat: persist and import practice history` |
 | **4 · Browser queue and history UI complete** | An already-loaded app keeps practicing during a connection loss. Playwright covers offline Stop, tab hide and close, recovery of persisted queues when the app loads again, two tabs, timeouts after commit, auth expiry, quota/write failure, cache refresh, and full and daily exports with pending records. Test first-use sign-in and event-triggered pulls. Run the existing Progress, transport, analytics and MIDI scenarios in both modes. | `feat: synchronize practice history from the browser` |
-| **5 · Image, backups and release rehearsal** | Build with locked dependencies and a dummy secret/DB exclusion check. Run container health and static tests with a mounted temp directory, restart, snapshot and restore, and compare fixture history and parity reports. Add the Railway setup and rollback runbook. Provision and rehearse on Railway only after explicit approval. | `build: package and verify the Railway deployment` |
+| **5 · Image and local recovery rehearsed** | Build with locked dependencies and a dummy secret/DB exclusion check. Run container health and static tests with a mounted temp directory, restart, snapshot and restore, and compare fixture history and parity reports. Add the Railway setup and rollback runbook. Provision and rehearse on Railway only after explicit approval. | `build: package and verify the Railway deployment` |
 | **6 · Approved rollout** | Verify deployment, scheduled backups, restore rehearsal, reimport parity on the owner's export and real-kit Chrome checks. Verify Pages still serves normally. Record deployment and rollback checkpoints in the roadmap using non-private references. | `docs: record migration and cutover checks` |
 
 ### Stage 1 implementation
@@ -422,6 +407,33 @@ and audible sound quality remain part of the rollout checks.
 A repeat run found that sampling the native output clock twice could change
 the rounded score in the saved Score card test. That test now uses one clock
 sample for each simulated hit and verifies the exact saved score.
+Both backend CI runs and the full Pages CI suite passed on that revision.
+
+### Stage 5 implementation
+
+The [Dockerfile](../Dockerfile) builds the backend-mode site with the pinned
+Node.js, Python and uv tools. The runtime keeps the packaged site, standard
+CPython and locked production dependencies. It runs one Uvicorn worker on
+the injected port and uses the mounted SQLite volume. The runtime ignores
+forwarding headers for client identity. The
+[Railway runbook](railway.md) owns the setup, backup and recovery procedures.
+
+On 2026-12-17, `task check` passed 248 Node tests and 58 Python tests. The
+image built for Linux arm64 and amd64. The Docker context excluded dummy
+secrets, SQLite and WAL files. The 249 frontend files in the arm64 image
+matched the ordinary backend-mode build byte for byte.
+
+The [local Docker rehearsal](railway.md#rehearse-locally) verified health,
+static assets, persistence after restart, snapshot integrity, session
+revocation and exact payloads after restore. The fixture retained 4 distinct
+IDs, 365,619 ms of logged practice and 126 Mastered BPM for its current
+lesson revision. Restore and verification took 1.2 seconds on arm64 and
+2.0 seconds on amd64, using snapshots 0.3 and 0.5 seconds old respectively.
+Both left zero unreconciled records. These measurements cover the small
+synthetic fixture and a local volume.
+
+Railway provisioning and the deployment-side health, proxy and scheduled
+backup checks await approval for a separate rehearsal environment.
 
 ## Remaining rollout decisions and risks
 

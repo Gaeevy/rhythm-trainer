@@ -292,6 +292,9 @@ keyboard/MIDI, mixer and console. Record verification in the PR or handoff.
 README screenshots in `docs/images/` show simulated input in the actual app;
 refresh them after major UI changes.
 
+The [Railway runbook](railway.md) covers the production image, local
+container rehearsal, backups and recovery.
+
 ## Asset sources
 
 Keep credits and licenses beside the assets. The
