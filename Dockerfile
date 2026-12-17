@@ -15,8 +15,7 @@ COPY .tool-versions .python-version pyproject.toml uv.lock package.json ./
 RUN set -eu; \
     uv_pin="$(awk '$1 == "uv" {print $2}' .tool-versions)"; \
     node_pin="$(awk '$1 == "nodejs" {print $2}' .tool-versions)"; \
-    python_pin="$(awk '$1 == "python" {print $2}' .tool-versions)"; \
-    test "$(cat .python-version)" = "$python_pin"; \
+    python_pin="$(cat .python-version)"; \
     curl -fsSL "https://astral.sh/uv/$uv_pin/install.sh" -o /tmp/install-uv.sh; \
     UV_UNMANAGED_INSTALL=/opt/bin sh /tmp/install-uv.sh; \
     test "$(uv --version | cut -d ' ' -f 2)" = "$uv_pin"; \
@@ -37,7 +36,7 @@ RUN set -eu; \
     rm "$archive" SHASUMS256.txt install-uv.sh; \
     cd /app; \
     uv sync --locked --no-dev; \
-    .venv/bin/python -c 'import sys, sysconfig; assert ".".join(map(str, sys.version_info[:3])) == sys.argv[1] and sys.implementation.name == "cpython" and sys.version_info.releaselevel == "final" and not sysconfig.get_config_var("Py_GIL_DISABLED")' "$python_pin"
+    .venv/bin/python -c 'import sys, sysconfig; assert ".".join(map(str, sys.version_info[:len(sys.argv[1].split("."))])) == sys.argv[1] and sys.implementation.name == "cpython" and sys.version_info.releaselevel == "final" and not sysconfig.get_config_var("Py_GIL_DISABLED")' "$python_pin"
 
 COPY scripts/site.py scripts/site.py
 COPY index.html style.css ./

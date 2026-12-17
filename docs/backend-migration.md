@@ -96,8 +96,8 @@ discovery. Use the CI image test or start a local daemon when image work begins.
 ## Target architecture and repository
 
 Serve the existing frontend and a versioned REST API from **one FastAPI
-service** on Railway over HTTPS. Use the Python **3.14** patch pinned in
-[.tool-versions](../.tool-versions), uv and a lockfile, Uvicorn with one worker,
+service** on Railway over HTTPS. Use the Python version pinned in
+[.python-version](../.python-version), uv and a lockfile, Uvicorn with one worker,
 Pydantic for the HTTP contract, stdlib `sqlite3` for transactions, and Ruff and pytest with
 HTTPX for backend checks. FastAPI fits the JSON-first interface and provides
 schema validation and in-process HTTP testing. The existing browser code
@@ -107,9 +107,9 @@ queries fit explicit SQL and numbered migrations.
 
 Use one multi-stage Docker image built from this repository for one Railway
 service. Build the content-hashed frontend with the existing Pages packaging
-pipeline and package it with FastAPI. Take Node.js, Python and uv versions
-from `.tool-versions` in the image build and check them in CI when the
-Dockerfile is added. Install Python production dependencies from `uv.lock`
+pipeline and package it with FastAPI. Take Node.js and uv versions from
+`.tool-versions`, and Python from `.python-version`, in the image build and
+check them in CI when the Dockerfile is added. Install Python production dependencies from `uv.lock`
 with `uv sync --locked --no-dev`. Copy the packaged frontend, backend and
 production dependencies into the runtime image with the matching Python
 interpreter at the path expected by the virtual environment. Keep the build tools and
@@ -317,8 +317,8 @@ test modules, so it also runs from a clean checkout.
 
 ### Stage 1.1 implementation
 
-The canonical toolchain is [`.tool-versions`](../.tool-versions). Stage 1.1
-verified standard CPython 3.14.11, Node.js 24.22.1, uv 0.13.16 and Go Task
+At Stage 1.1, the toolchain pins specified standard CPython 3.14.11, Node.js
+24.22.1, uv 0.13.16 and Go Task
 3.55.0. The Taskfile, Git hooks and both CI workflows use the locked Python
 and Node dependencies. Ruff and pytest configuration live in `pyproject.toml`.
 A clean runtime-only install excluded development dependencies. The Pages

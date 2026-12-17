@@ -16,11 +16,12 @@ Python serves it locally and packages it for GitHub Pages.
 
 ## Run locally
 
-Install the tools in [`.tool-versions`](.tool-versions), then run:
+Install the repository-pinned tools with mise or asdf. With mise, run
+`mise install`, then:
 
 ```sh
-task setup
-task dev
+mise exec -- task setup
+mise exec -- task dev
 ```
 
 Use `task dev:static` for the static development server. See

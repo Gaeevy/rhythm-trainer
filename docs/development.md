@@ -2,12 +2,22 @@
 
 ## Setup
 
-Put the Node.js, uv and Go Task versions in [`.tool-versions`](../.tool-versions)
-on your PATH using your version manager or the official release binaries. uv
-installs the pinned standard CPython into its managed runtimes. Run from the
-repository root. [Node.js releases](https://nodejs.org/en/download) ·
+The repository pins Node.js, uv and Go Task in
+[`.tool-versions`](../.tool-versions). On macOS, install mise with
+`brew install mise`, then run `mise install` from the repository root. mise
+reads this existing file and keeps each pinned tool in its own install
+directory. Use `mise exec -- <command>` to run a command with these versions,
+without changing your global PATH. asdf also reads `.tool-versions`.
+
+uv installs the Python version in
+[`.python-version`](../.python-version) into its managed runtimes. This file
+accepts a major.minor or major.minor.patch pin.
+[Node.js releases](https://nodejs.org/en/download) ·
 [uv installation](https://docs.astral.sh/uv/getting-started/installation/) ·
 [Go Task releases](https://github.com/go-task/task/releases)
+
+If `uv sync` reports that no managed Python interpreter is available, install
+the pinned version with `mise exec -- uv python install "$(cat .python-version)"`.
 
 If you use fnm, read the Node.js version from the shared pin.
 
@@ -18,9 +28,18 @@ fnm use "$node_version"
 ```
 
 ```sh
-task setup
-task dev
+mise exec -- task setup
+mise exec -- task dev
 ```
+
+To run `task` directly in zsh, add this line to `~/.zshrc`, open a new
+terminal, then run `mise install` in the repository:
+
+```sh
+eval "$(mise activate zsh)"
+```
+
+With mise or asdf active, `task setup` and `task dev` use the repository pins.
 
 Open [localhost:8000](http://localhost:8000) in Chrome. `task setup` installs
 dependencies from `uv.lock` and `package-lock.json` and installs the Git
@@ -34,15 +53,16 @@ port. [Account commands](#account-commands)
 
 ### Toolchain updates
 
-Edit [`.tool-versions`](../.tool-versions) first. After changing Python,
-derive uv's pin from it with
-`awk '$1 == "python" {print $2}' .tool-versions > .python-version`. On a minor
-upgrade, update `requires-python` in `pyproject.toml` and refresh `uv.lock`
-with `uv lock`. `task toolchain` checks the derived pin, the Python constraint
-and the actual runtime versions and Python build. Both CI workflows use the
+Edit [`.python-version`](../.python-version) to change Python. Keep its major
+and minor version aligned with `requires-python` in `pyproject.toml`, then
+refresh `uv.lock` with `uv lock` when dependencies or the Python constraint
+change. `task toolchain` checks the Python constraint and actual runtime
+version and build. Edit [`.tool-versions`](../.tool-versions) for Node.js, uv
+and Go Task. Both CI workflows use the
 same [setup action](../.github/actions/setup-toolchain/action.yml) to read
-the canonical pins and run the same check. The future image build must
-consume those pins and verify its installed versions. See
+the Node.js, uv and Go Task pins and run the same check. The image build
+uses the Python pin from `.python-version` and the other pins from
+`.tool-versions`. See
 [the migration roadmap](backend-migration.md#target-architecture-and-repository).
 
 ### Local FastAPI service
@@ -81,9 +101,9 @@ sessions. Use `revoke-sessions` after restoring a database and before reopening
 the service. The password commands prompt twice without showing the password.
 
 ```sh
-uv run --locked python -m backend.accounts --local create-user owner
-uv run --locked python -m backend.accounts --local reset-password owner
-uv run --locked python -m backend.accounts --local revoke-sessions
+mise exec -- uv run --locked python -m backend.accounts --local create-user owner
+mise exec -- uv run --locked python -m backend.accounts --local reset-password owner
+mise exec -- uv run --locked python -m backend.accounts --local revoke-sessions
 ```
 
 For a custom local directory, place `--db-dir DIR` before the command name.

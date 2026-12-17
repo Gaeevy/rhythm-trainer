@@ -57,13 +57,13 @@ jobs:
         run: docker build --tag rhythm-trainer:rehearsal .
       - name: Verify the runtime image
         run: |
-          python_pin=$(awk '$1 == "python" {print $2}' .tool-versions)
+          python_pin=$(cat .python-version)
           docker run --rm --entrypoint /app/.venv/bin/python rhythm-trainer:rehearsal -c '
           import importlib.util
           import shutil
           import sys
           from pathlib import Path
-          assert ".".join(map(str, sys.version_info[:3])) == sys.argv[1]
+          assert ".".join(map(str, sys.version_info[:len(sys.argv[1].split("."))])) == sys.argv[1]
           assert all(importlib.util.find_spec(name) is None for name in ("ruff", "pytest", "httpx"))
           assert all(shutil.which(name) is None for name in ("node", "uv"))
           assert not any(Path("/app").rglob("*.sqlite3*"))

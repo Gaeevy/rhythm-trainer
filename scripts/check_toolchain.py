@@ -1,4 +1,4 @@
-"""Verify that installed tools and Python metadata match .tool-versions."""
+"""Verify that installed tools match their canonical version files."""
 
 import json
 import re
@@ -22,19 +22,27 @@ def command_version(command: str) -> str:
 
 
 def main() -> None:
-    """Check the runtime, exact uv pin, and supported Python minor version."""
+    """Check tool pins, Python runtime, and supported Python minor version."""
     versions = dict(line.split() for line in (ROOT / ".tool-versions").read_text().splitlines())
-    python = versions["python"]
-    minor = python.rsplit(".", 1)[0]
+    python = (ROOT / ".python-version").read_text().strip()
+    python_parts = python.split(".")
+    if len(python_parts) not in (2, 3) or not all(part.isdigit() for part in python_parts):
+        raise SystemExit(
+            f".python-version: expected MAJOR.MINOR or MAJOR.MINOR.PATCH, found {python!r}"
+        )
+    minor = ".".join(python_parts[:2])
     node_major = int(versions["nodejs"].split(".")[0])
     node_range = f">={node_major} <{node_major + 1}"
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text())
     package = json.loads((ROOT / "package.json").read_text())
     package_lock = json.loads((ROOT / "package-lock.json").read_text())
     checks = [
-        (".python-version", (ROOT / ".python-version").read_text().strip(), python),
         ("requires-python", pyproject["project"]["requires-python"], f"=={minor}.*"),
-        ("Python runtime", ".".join(map(str, sys.version_info[:3])), python),
+        (
+            "Python runtime",
+            ".".join(map(str, sys.version_info[: len(python_parts)])),
+            python,
+        ),
         ("Python implementation", sys.implementation.name, "cpython"),
         ("Python release", sys.version_info.releaselevel, "final"),
         (
@@ -59,7 +67,7 @@ def main() -> None:
     ]
     if errors:
         raise SystemExit("\n".join(errors))
-    print("Toolchain matches .tool-versions.")
+    print("Toolchain matches the version pins.")
 
 
 if __name__ == "__main__":
