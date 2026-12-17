@@ -11,7 +11,7 @@ permissions:
 jobs:
   local-service:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-toolchain
@@ -24,4 +24,4 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; rm -rf "$db_dir"' EXIT
           curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:8000/healthz
-          npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/
+          npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/ --backend-db-dir "$db_dir"

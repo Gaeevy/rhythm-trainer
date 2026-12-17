@@ -27,8 +27,10 @@ dependencies from `uv.lock` and `package-lock.json` and installs the Git
 hooks. `task dev` builds an isolated artifact in a temporary directory,
 serves it through FastAPI and responds at `/healthz`. Restart after frontend
 edits to rebuild. Run `task dev:static` for the static development server
-with live catalog generation. Both modes use browser-local practice history.
-Use `task dev -- --port 8001` to choose another port.
+with live catalog generation and browser-local practice history. FastAPI
+mode uses an account and syncs practice history. Create the local account
+once before signing in. Use `task dev -- --port 8001` to choose another
+port. [Account commands](#account-commands)
 
 ### Toolchain updates
 
@@ -45,13 +47,23 @@ consume those pins and verify its installed versions. See
 
 ### Local FastAPI service
 
-Use an explicit build directory to run the backend Chrome scenarios. Leave
-the server running and run the browser command from a second terminal. The
-output directory must be new.
+Use a new build directory and an empty disposable database for the backend
+Chrome scenarios. In the first terminal, start the service and note the test
+database path.
 
 ```sh
-task dev -- --output _backend_site
-npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/
+test_db_dir=$(mktemp -d)
+printf '%s\n' "$test_db_dir"
+task dev -- --output _backend_site --db-dir "$test_db_dir"
+```
+
+Open a second terminal and pass that path to the browser runner. The runner
+seeds synthetic accounts and rejects a database that already contains users.
+Use a fresh build directory and database for each run. Add `--sync-only` for
+the account and synchronization scenarios.
+
+```sh
+npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/ --backend-db-dir TEMP_DB_DIR
 ```
 
 FastAPI keeps local SQLite data in `.rhythm-trainer/rhythm-trainer.sqlite3`
@@ -83,8 +95,9 @@ Railway. The backend checks that this directory is mounted and writable.
 
 The local auth API accepts `localhost` and `127.0.0.1` on the selected port.
 For each API write, the `Origin` header must match the host used for that
-request. Stage 4 will add the sign-in UI and connect it to browser practice.
-See the [API contract](backend-migration.md#storage-and-api) for server routes.
+request. Use the sign-in form to open the FastAPI practice page.
+See the [API contract](backend-migration.md#storage-and-api) for server routes
+and [Practice History](practice.md#practice-progress) for browser sync.
 
 ### Git hooks
 
@@ -305,8 +318,8 @@ instrument and by prescribed category. Scoring version 2 records retain
 their pair counts and scores. Scoring version 1 records can lack Stability.
 History keeps velocity aggregates and practice durations across versions.
 
-[History](../src/session-history.js) stores `{ version: 1, sessions: [...] }`
-under `rhythm-trainer.history.v1`. Each record has a session ID, lesson
+[Pages history](../src/session-history.js) stores the v1 envelope under
+`rhythm-trainer.history.v1` in localStorage. Each record has a session ID, lesson
 identity and revision, timestamps and local practice date, BPM, active,
 assessed and logged durations, date splits, completed bars and loops, track
 configuration, input mode, stop reason, scoring version and effective
@@ -339,11 +352,10 @@ use the same logged duration.
 
 The live achievement contributes to lesson progression before finalization.
 The app finalizes before changing assessment configuration and writes
-history once per session. A pending session remains in memory after a write
-failure and is included in exports. History imports validate before writing.
-A save rereads storage to pick up completed writes from other tabs. Concurrent
-writes from separate tabs can race because localStorage has no transaction
-across read and write. The legacy Score card record remains separate because
-it has no reliable practice date, track configuration or detailed statistics.
+history once per session. Both modes retain a session in memory if a write
+fails and include that session in exports. Pages rereads localStorage when
+saving. Separate Pages tabs can still race during read and write. FastAPI
+mode uses a durable queue and an IndexedDB history cache. The last Score
+card uses separate local storage. [Authentication and synchronization](backend-migration.md#authentication-and-synchronization)
 
 See [Checks](#checks) for the focused Practice Progress and Live Mastery Meter suite.

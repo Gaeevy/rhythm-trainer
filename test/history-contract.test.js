@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { parseHistoryPage } from "../src/history-api.js";
 import { bundledLesson } from "../src/lesson-catalog.js";
 import { indexPractice, lessonProgress } from "../src/practice-progress.js";
 import { parseHistory, SessionHistory } from "../src/session-history.js";
@@ -47,4 +48,23 @@ test("migration fixture keeps the first record on malformed imports and ID confl
     assert.equal(parseHistory(envelope(legacy, parseHistory(envelope(legacy))[0])).length, 1);
     assert.throws(() => parseHistory(envelope(legacy, { ...legacy, bpm: 121 })), /conflict/);
     assert.throws(() => parseHistory(envelope(legacy, { ...legacy, durationByDate: {} })), /record 2/);
+});
+
+test("an unfamiliar score version contributes practice time without legacy score-based mastery", () => {
+    const [legacy] = JSON.parse(fixture).sessions;
+    const lesson = bundledLesson(legacy.lessonId);
+    const future = { ...legacy, scoringVersion: 75 };
+    const progress = lessonProgress(indexPractice([future]), lesson);
+    assert.equal(progress.durationMs, future.loggedDurationMs);
+    assert.equal(progress.masteredBpm, null);
+});
+
+test("history pages keep exact wire numbers for export and leave display values usable", () => {
+    const exact = "0.123456789012345678901234567891";
+    const text = `{"sessions":[{"id":"precise","scoringVersion":75,"future":${exact}},{"id":"normal","future":0.5}],"cursor":"2","hasMore":false}`;
+    const page = parseHistoryPage(text);
+    assert.equal(page.sessions[0].scoringVersion, 75);
+    assert.equal(typeof page.sessions[0].future, "number");
+    assert.equal(page.originals.get("precise"), `{"id":"precise","scoringVersion":75,"future":${exact}}`);
+    assert.equal(page.originals.has("normal"), false);
 });

@@ -243,6 +243,8 @@ class SiteTests(unittest.TestCase):
         marker = '<meta name="rhythm-trainer-mode" content="backend">'
         self.assertIn(marker, (backend / "index.html").read_text())
         self.assertNotIn(marker, (output / "index.html").read_text())
+        self.assertFalse((output / "offline-worker.js").exists())
+        self.assertFalse((backend / "offline-worker.js").exists())
         self.assertTrue((backend / "runtime" / runtime.name / CATALOG_PATH).is_file())
         with self.assertRaisesRegex(ValueError, "separate --output"):
             build_site(self.root, backend=True)

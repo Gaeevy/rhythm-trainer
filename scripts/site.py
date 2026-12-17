@@ -166,6 +166,7 @@ def build_site(root: Path, *, output: Path | None = None, backend: bool = False)
     head = f'<head>\n  <base href="./runtime/{version}/">'
     if backend:
         head += '\n  <meta name="rhythm-trainer-mode" content="backend">'
+        html = html.replace("<main>", "<main inert>")
     html = html.replace("<head>", head, 1)
     (output / "index.html").write_text(html, encoding="utf-8")
     (output / ".nojekyll").touch()

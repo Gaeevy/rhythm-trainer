@@ -243,6 +243,13 @@ async def test_paged_pull_and_account_isolation(service, records) -> None:
     assert (await owner.post(SESSIONS, json=records[0])).status_code == 201
     second_record = {**records[0], "bpm": 150, "user_id": 1}
     assert (await second.post(SESSIONS, json=second_record)).status_code == 201
+    # A tab with an old account selection cannot write using the new shared cookie.
+    wrong_account = {"X-Rhythm-Trainer-User": "1"}
+    assert (await second.post(SESSIONS, json=records[1], headers=wrong_account)).status_code == 401
+    assert (
+        await second.post(IMPORT, json=envelope(records[1]), headers=wrong_account)
+    ).status_code == 401
+    assert (await second.get(SESSIONS, headers=wrong_account)).status_code == 401
     assert (await second.get(EXPORT)).json() == envelope(second_record)
     assert (await second.get(SESSIONS)).json()["sessions"] == [second_record]
     for record in records[1:3]:

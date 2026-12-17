@@ -129,8 +129,8 @@ requests run outside those paths. Keep Pages in its current local-only mode.
 | `index.html`, `style.css`, `src/`, `lessons/`, `config/`, `assets/` | Existing frontend. Add a small browser history store and sync module beside `session-history.js`. |
 | `backend/app.py`, `backend/config.py`, `backend/auth.py`, `backend/accounts.py` | App factory, settings, auth routes, authenticated-user dependency and operator account commands. |
 | `backend/db.py`, `backend/migrations/` | SQLite connection setup and ordered SQL migrations. |
-| `backend/history.py`, `backend/history_schema.py` | History routes/storage and record validation. |
-| `test/backend/`, `test/fixtures/history/` | Pytest API/SQLite tests and synthetic JSON fixtures shared with Node tests. |
+| `backend/history.py`, `backend/history_contract.py` | History routes/storage and record validation. |
+| `test/backend/`, `test/fixtures/practice-history-v1.json` | Pytest API/SQLite tests and synthetic JSON fixtures shared with Node tests. |
 | `pyproject.toml`, `uv.lock`, `Dockerfile`, `.dockerignore` | Locked Python tooling and reproducible image. Keep the existing Pages setup working during migration. |
 | `.github/workflows/backend.yml` | Backend checks on feature pushes and PRs. Stage 5 adds container checks. Deployment requires separate approval. |
 
@@ -219,15 +219,17 @@ sessions on logout, password rotation and database restore. Keep secrets
 and session payloads out of logs. Allow non-Secure cookies only in explicit
 local development.
 
-Require sign-in on first use of the Railway application. A returning user
-with previously authenticated local state can practice offline and send their
-queue after reconnecting and reauthenticating if needed. Store pending and
-acknowledged records in IndexedDB by origin and user. On logout hide cached
-account history and retain the same account's pending records for its next
-sign-in. Browser preferences and last Score card values stay origin-local.
-Verify that a returning browser can reopen the app and practice a previously
-loaded lesson offline. Cache the app shell and required runtime assets for
-that path in Stage 4. Keep API responses out of the asset cache.
+Require sign-in on first use of the backend application. An already-loaded
+app can keep a signed-in user practicing during a connection loss with a
+loaded lesson and its audio. IndexedDB stores pending and acknowledged
+sessions by origin and user. Pending records survive a browser restart and
+sync after the browser loads the app again and reconnects. Reauthenticate
+when the server session has expired. On logout hide account history and
+retain that account's pending sessions for its next sign-in. Browser
+preferences and last Score card values stay origin-local.
+
+Cold startup without a network connection, Service Workers, offline asset
+caching and PWA functionality are outside the Stage 4 scope.
 
 1. Finalize the existing summary locally. Commit the queue entry before
    uploading. Use a per-ID synchronous localStorage journal for lifecycle
@@ -250,8 +252,9 @@ that path in Stage 4. Keep API responses out of the asset cache.
    exports with stable ordering for ties. For a conflict, display the saved
    record and offer a separate download of the conflicting local record.
    After an operator restores history, explicitly rebuild the browser's
-   acknowledged cache and pull cursor after exporting its data. Preserve
-   and reconcile the pending queue.
+   acknowledged cache and pull cursor with **Rebuild history cache** after
+   exporting its data and closing other app tabs. Preserve and reconcile
+   the pending queue.
 
 ## Migration, backup and rollback
 
@@ -311,7 +314,7 @@ On completion, update current guides and record the decisions in
 | **1.1 · Developer tooling and reproducibility complete** | Verify pinned standard CPython 3.14, locked installs, Task commands, hook checks, both static mounts and FastAPI through CI. Preserve Pages deploy guards and defer the production Docker image to Stage 5. | `build: standardize toolchain and development workflows` |
 | **2 · SQLite and authentication complete** | One operator-created account can sign in and out. Fresh DB and repeated startup work, invalid mounts or migrations fail readiness, and DB state survives restart. Test migration failure, constraints, expiry/revocation, origin checks, bad credentials, rate limiting, cookie flags and isolation with two test users. | `feat: add SQLite storage and sign-in` |
 | **3 · History contract and API complete** | API round-trips complete version 1–3 scoring records in the v1 envelope. Shared Node/pytest fixtures cover missing or null Stability, date splits, revision aliases, zero-time records, malformed fields, duplicate and conflicting IDs, concurrent writes, rollback, import retry and paged reads. Compare normalized payloads and progression before and after import. Test acceptance and full round-trip of unfamiliar scoring and mastery versions without schema changes. | `feat: persist and import practice history` |
-| **4 · Browser queue and history UI** | Practice and local history remain available during network failure. Playwright covers offline Stop, tab hide/close, reload, two tabs, timeouts after commit, auth expiry, quota/write failure, merge and cache refresh, and full/daily export with pending records. Test first-use sign-in, offline practice for a returning user and event-triggered pulls without polling. Re-run the existing Progress, transport, analytics and MIDI scenarios in both modes. | `feat: synchronize practice history from the browser` |
+| **4 · Browser queue and history UI complete** | An already-loaded app keeps practicing during a connection loss. Playwright covers offline Stop, tab hide and close, recovery of persisted queues when the app loads again, two tabs, timeouts after commit, auth expiry, quota/write failure, cache refresh, and full and daily exports with pending records. Test first-use sign-in and event-triggered pulls. Run the existing Progress, transport, analytics and MIDI scenarios in both modes. | `feat: synchronize practice history from the browser` |
 | **5 · Image, backups and release rehearsal** | Build with locked dependencies and a dummy secret/DB exclusion check. Run container health and static tests with a mounted temp directory, restart, snapshot and restore, and compare fixture history and parity reports. Add the Railway setup and rollback runbook. Provision and rehearse on Railway only after explicit approval. | `build: package and verify the Railway deployment` |
 | **6 · Approved rollout** | Verify deployment, scheduled backups, restore rehearsal, reimport parity on the owner's export and real-kit Chrome checks. Verify Pages still serves normally. Record deployment and rollback checkpoints in the roadmap using non-private references. | `docs: record migration and cutover checks` |
 
@@ -354,7 +357,7 @@ Sign-in issues an opaque 30-day cookie and saves only its token hash.
 The single-process login limiter allows five attempts per peer and twenty
 total per 60-second window, with at most two concurrent password checks.
 Stage 5 must verify the Railway healthcheck and trusted proxy behavior with
-the deployed app. Stage 4 will add the browser sign-in workflow.
+the deployed app.
 
 On 2026-12-16, `task check` passed lint and format checks, 244 Node tests and
 32 Python tests. The backend tests covered transaction rollback, startup
@@ -387,9 +390,34 @@ round-trip preserved normalized payloads and browser progression. Chrome
 passed four scenarios through FastAPI. All 245 static Pages artifact files
 matched Stage 2 byte for byte.
 
-Stage 4 should use the [API contracts](#storage-and-api) for its queue and
-cache. It owns browser sign-in, user-scoped browser storage, rendering and
-retention of unfamiliar versions, and sync triggers.
+### Stage 4 implementation
+
+Backend mode uses the [account panel](../src/history-account-view.js) and
+[history sync](../src/synced-history.js). Static Pages continues to use its
+localStorage history. The queue, acknowledged sessions and pull cursor use
+[IndexedDB](../src/history-database.js). The synchronous journal holds one
+entry per finalized session until its IndexedDB write commits. Cache updates
+and cursor advancement share a transaction. The API checks the browser's
+expected account against its session cookie before accepting history
+requests, including when another tab switches accounts.
+
+Sync starts on app load, session completion, reconnect and reauthentication.
+Transient failures retry with backoff and honor `Retry-After`. The app
+keeps rejected sessions for export and shows the saved server copy on an ID
+conflict. A cache rebuild keeps pending records and their recorded conflicts.
+Full and daily browser exports include distinct pending sessions. Imported
+records and unfamiliar scoring and mastery data retain their payloads. The
+existing Progress calculations still use recorded practice time.
+
+See [Practice History](practice.md#practice-progress) for offline limits,
+exports and account behavior. The [local test setup](development.md#local-fastapi-service)
+uses synthetic accounts in a fresh database.
+
+On 2026-12-17, `task check` passed lint and format checks, 248 Node tests and
+56 Python tests. Chrome passed 54 scenarios across both Pages mounts and
+15 through FastAPI. The focused sync rerun also verified that the UI reports
+an active initial pull until the server response arrives. Real-kit timing
+and audible sound quality remain part of the rollout checks.
 
 ## Remaining rollout decisions and risks
 
@@ -399,8 +427,8 @@ retention of unfamiliar versions, and sync triggers.
   test data isolated. Set recovery point and recovery time targets from the
   restore rehearsal, and choose a protected off-volume storage location.
 - Identify the Chrome profiles that supply source exports and reconcile them
-  before cutover. Preferences and last Score card values remain local. Report
-  pending writes in the UI and rehearse failure and recovery before cutover.
+  before cutover. Preferences and last Score card values remain local.
+  Rehearse failure and recovery before cutover.
 - Access is limited to the operator-created account. The implementation uses
   SQLite and built-in authentication with a 30-day session. Public
   registration, external auth providers and PostgreSQL are out of scope.

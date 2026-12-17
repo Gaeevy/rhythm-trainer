@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { BUNDLED_LESSONS } from "./server.mjs";
+import { exposeHistoryReader, readBackendSessions } from "./history-data.mjs";
 import { Assessment } from "../../src/assessment.js";
 import { scorePractice } from "../../src/analytics.js";
 import { summarizeSession } from "../../src/session-summary.js";
@@ -29,11 +30,18 @@ async function sample(entry, date, bpm, bars, id) {
     });
 }
 
-export async function practiceProgressFlow(browser, url) {
+async function savedHistory(page, backend, count) {
+    if (!backend) return page.evaluate(key => localStorage.getItem(key), HISTORY_KEY);
+    const sessions = await readBackendSessions(page, count);
+    return sessions.length ? JSON.stringify({ version: 1, sessions }) : null;
+}
+
+export async function practiceProgressFlow(browser, url, { backend = false } = {}) {
     const first = BUNDLED_LESSONS.find(entry => entry.id === FIRST_LESSON);
     const second = BUNDLED_LESSONS.find(entry => entry.id === SECOND_LESSON);
     const context = await browser.newContext({ viewport: { width: 1680, height: 1000 }, hasTouch: true, acceptDownloads: true });
     await mockMidi(context);
+    if (backend) await exposeHistoryReader(context);
     try {
         const page = await context.newPage();
         const errors = [];
@@ -63,7 +71,7 @@ export async function practiceProgressFlow(browser, url) {
         await timedKey(page, "KeyF", 4);
         await page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) >= 2);
         await setBpm(page, 125);
-        const firstExport = await page.evaluate(key => localStorage.getItem(key), HISTORY_KEY);
+        const firstExport = await savedHistory(page, backend, 1);
         const [played] = parseHistory(firstExport);
         assert.equal(played.terminationReason, SessionEnd.TEMPO);
         assert.equal(played.bpm, 120);
@@ -71,7 +79,7 @@ export async function practiceProgressFlow(browser, url) {
         assert.ok(played.sessionScores.overall < 85);
         assert.equal(played.loggedDurationMs, 2000, "One hit bar out of two is logged");
         await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
-        assert.equal(await page.evaluate(key => localStorage.getItem(key), HISTORY_KEY), firstExport);
+        assert.equal(await savedHistory(page, backend, 1), firstExport);
         assert.equal(await page.locator("#daily-time").textContent(), "<1 / 25 min");
         await page.reload();
         await waitForLesson(page, first.id);
@@ -179,12 +187,17 @@ export async function practiceProgressFlow(browser, url) {
 
         await page.locator("#practice-panel > summary").click();
         await importSessions(previousDayExport, 0);
-        page.once("dialog", dialog => dialog.dismiss());
-        await page.locator("#history-clear").click();
-        assert.equal(await page.locator("#daily-time").textContent(), "32 / 25 min");
-        page.once("dialog", dialog => dialog.accept());
-        await page.locator("#history-clear").click();
-        assert.equal(await page.locator("#daily-time").textContent(), "0 / 25 min");
+        if (backend) {
+            assert.equal(await page.locator("#history-clear").isVisible(), false);
+            assert.equal(await page.locator("#daily-time").textContent(), "32 / 25 min");
+        } else {
+            page.once("dialog", dialog => dialog.dismiss());
+            await page.locator("#history-clear").click();
+            assert.equal(await page.locator("#daily-time").textContent(), "32 / 25 min");
+            page.once("dialog", dialog => dialog.accept());
+            await page.locator("#history-clear").click();
+            assert.equal(await page.locator("#daily-time").textContent(), "0 / 25 min");
+        }
         assert.equal(await page.locator("#bpm-level").textContent(), "125");
         assert.match(await page.locator("#session-duration-label").textContent(), /Last session · 120 BPM/);
 
@@ -209,10 +222,11 @@ export async function practiceProgressFlow(browser, url) {
     } finally { await context.close(); }
 }
 
-export async function liveMasteryFlow(browser, url) {
+export async function liveMasteryFlow(browser, url, { backend = false } = {}) {
     const first = BUNDLED_LESSONS.find(entry => entry.id === FIRST_LESSON);
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     await mockMidi(context, { ports: ["kit"] });
+    if (backend) await exposeHistoryReader(context);
     try {
         const page = await context.newPage();
         const errors = [];
@@ -225,7 +239,7 @@ export async function liveMasteryFlow(browser, url) {
         const meter = page.locator("#live-mastery");
         const bar = page.locator("#live-mastery-bar");
         const progress = () => bar.evaluate(node => node.value);
-        const saved = () => page.evaluate(key => localStorage.getItem(key), HISTORY_KEY);
+        const saved = count => savedHistory(page, backend, count);
         const screenshot = async name => {
             if (new URL(url).pathname === "/") {
                 await page.screenshot({ path: `/tmp/rhythm-panel-v2-${name}.png`, fullPage: true });
@@ -294,14 +308,14 @@ export async function liveMasteryFlow(browser, url) {
         assert.equal(await progress(), 120);
         assert.equal(await page.locator("#start-stop").getAttribute("data-running"), "true");
         await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
-        const exported = await saved();
+        const exported = await saved(1);
         const [achieved] = parseHistory(exported);
         assert.equal(achieved.terminationReason, SessionEnd.EXIT);
         assert.equal(achieved.mastery.achieved, true);
         assert.equal(achieved.mastery.finalProgressSeconds, 120);
         assert.ok(achieved.sessionScores.overall < 85);
         await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
-        assert.equal(await saved(), exported);
+        assert.equal(await saved(1), exported);
 
         await page.reload();
         await waitForLesson(page, first.id);
@@ -325,7 +339,7 @@ export async function liveMasteryFlow(browser, url) {
         await setBpm(page, 125);
         assert.equal(await page.locator("#selected-bpm-mastery").isVisible(), false);
         assert.equal(await page.locator("#live-mastery-status").textContent(), "");
-        const [, repeat] = parseHistory(await saved());
+        const [, repeat] = parseHistory(await saved(2));
         assert.equal(repeat.terminationReason, SessionEnd.TEMPO);
         assert.equal(repeat.mastery.achieved, false);
 

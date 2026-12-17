@@ -84,6 +84,9 @@ def require_user(request: Request) -> User:
                 (token_hash(token), int(time.time())),
             ).fetchone()
         if user is not None:
+            expected = request.headers.getlist("X-Rhythm-Trainer-User")
+            if expected and expected != [str(user["id"])]:
+                raise HTTPException(401, "The signed-in account changed.")
             return User(id=user["id"], username=user["username"])
     raise HTTPException(401, "Sign-in required.")
 
