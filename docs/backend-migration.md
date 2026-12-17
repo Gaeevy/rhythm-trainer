@@ -419,6 +419,10 @@ On 2026-12-17, `task check` passed lint and format checks, 248 Node tests and
 an active initial pull until the server response arrives. Real-kit timing
 and audible sound quality remain part of the rollout checks.
 
+A repeat run found that sampling the native output clock twice could change
+the rounded score in the saved Score card test. That test now uses one clock
+sample for each simulated hit and verifies the exact saved score.
+
 ## Remaining rollout decisions and risks
 
 - Choose the Railway workspace, HTTPS domain and deployment branch policy

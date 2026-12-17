@@ -333,6 +333,7 @@ export async function lastSessionFlow(browser, url) {
             assert.equal(await timer.textContent(), duration);
             assert.equal(await label.textContent(), name);
         };
+        const scoreHit = errorMs => timedKey(page, "KeyF", 0, errorMs, { sharedAnchor: true });
         await choose(first);
         await expectCard("—", "0:00", "Session");
         await page.locator("#practice-panel > summary").click();
@@ -340,7 +341,7 @@ export async function lastSessionFlow(browser, url) {
         await observePlayback(page);
         await start();
         await observeClock();
-        await timedKey(page, "KeyF", 0);
+        await scoreHit(0);
         await scored();
         await start();
         await stopped(page);
@@ -360,7 +361,7 @@ export async function lastSessionFlow(browser, url) {
         await observePlayback(page);
         await start();
         await observeClock();
-        await timedKey(page, "KeyF", 0, 50);
+        await scoreHit(50);
         await scored();
         await page.reload();
         await waitForLesson(page, second);
@@ -391,7 +392,7 @@ export async function lastSessionFlow(browser, url) {
         await observePlayback(page);
         await start();
         await observeClock();
-        await timedKey(page, "KeyF", 0, 40);
+        await scoreHit(40);
         await scored();
         await start();
         await page.reload();
