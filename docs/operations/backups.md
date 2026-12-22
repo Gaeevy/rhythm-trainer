@@ -5,7 +5,8 @@
 The Railway dashboard on 2026-12-19 required Pro to create volume backups
 or enable schedules. On Hobby, use portable SQLite snapshots retained
 off-volume and keep the owner's JSON exports separately. Take a portable
-snapshot weekly and before merging application updates that trigger autodeploy.
+snapshot weekly and before a database migration or recovery. Routine frontend
+changes do not require a separate snapshot.
 Store timestamped snapshots under `~/Documents/Backups/Rhythm Trainer/SQLite`
 and JSON exports under
 the sibling `JSON` directory. Keep eight weekly copies. This is local
@@ -14,8 +15,16 @@ If managed backups become available, enable daily,
 weekly and monthly schedules and verify the first completed backup.
 [Railway backups](https://docs.railway.com/volumes/backups)
 
-Before a migration or recovery, create a portable SQLite snapshot from
-inside the running service. The backup command uses SQLite's backup API and
+On the Mac, use [`$backup`](../../.agents/skills/backup/SKILL.md) or run
+`mise exec -- uv run --locked python -m scripts.railway_backup` from the repository root.
+The [script](../../scripts/railway_backup.py) saves a private receipt beside the
+snapshot with the deployment, revision when available, UTC time and SHA-256.
+If a step fails, inspect the printed paths before retrying. No automatic
+pruning or scheduling is configured.
+
+### Manual snapshot
+
+Create a portable SQLite snapshot inside the running service. The backup command uses SQLite's backup API and
 publishes a private file only after schema, integrity and foreign-key checks.
 The destination must be a new path.
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Backup"
+  short_description: "Save and verify a Rhythm Trainer SQLite snapshot"
+  default_prompt: "Use $backup to save a verified Rhythm Trainer production SQLite snapshot to Documents on this Mac."
