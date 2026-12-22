@@ -136,6 +136,32 @@
           </div>
           <div class="analytics-pads" role="table" aria-label="Scores by pad"></div>
         </section>
+      <button id="open-report" type="button" aria-haspopup="dialog" hidden>Session report <span aria-hidden="true">↗</span></button>
+      <dialog id="session-report" aria-labelledby="report-title">
+        <header><h2 id="report-title">Session report</h2><form method="dialog"><button aria-label="Close report">×</button></form></header>
+        <p id="report-lesson"></p>
+        <select id="report-attempt" aria-label="Practice session"></select>
+        <p class="report-note">Whole session · All completed bars count equally.</p>
+        <p id="report-legacy" class="report-note" hidden>Pair offsets are unavailable for this session.</p>
+        <div id="report-scores"></div>
+        <section id="report-coordination">
+          <h3>Coordination</h3>
+          <select id="report-pair" aria-label="Instrument pair"></select>
+          <p id="report-bias"></p>
+          <p class="report-note" id="report-direction"></p>
+          <div id="report-distribution"></div>
+          <div class="report-scroll"><table>
+            <thead><tr><th>Beat</th><th>Pairs</th><th>Score</th><th>Bias</th><th>Gap</th><th>SD</th><th>≤20 ms</th></tr></thead>
+            <tbody id="report-beats"></tbody>
+          </table></div>
+          <p class="report-note">Bias is the mean offset in ms. Gap is the mean absolute difference. SD measures variation. Each beat includes its subdivisions. Missed pairs lower the pair score.</p>
+        </section>
+        <section>
+          <div class="report-heading"><h3>Practice by tempo</h3><select id="report-metric" aria-label="History metric"></select></div>
+          <div class="report-scroll"><table id="report-history"></table></div>
+          <p class="report-note">Last 30 practice dates · Latest measured result per day and BPM for this lesson revision, input, tracks and scoring version. Choose a cell to inspect that session.</p>
+        </section>
+      </dialog>
       <details class="session-details"><summary>Session totals</summary>
       <div class="session-summary" aria-label="Session totals">
         <div><span>On time</span><output id="score-on_time">0</output></div>

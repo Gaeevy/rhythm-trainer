@@ -34,6 +34,18 @@ qualifying and losing bar durations. The losing duration includes bars with
 expected notes and zero matches. The history envelope stays at version 1 and
 accepts older records without `mastery`.
 
+### Pair offsets
+
+Optional `coordination` version 1 stores a list of instrument pairs for
+the [session report](../practice/progress.md#session-report). Each pair has
+ordered `instruments`, `beats` keyed by beat number, and an offset histogram.
+The offset is the second hit time minus the first in milliseconds.
+Beat totals store expected and matched counts, signed and absolute sums,
+sum of squares, count within ±20 ms and summed consistency quality.
+Histogram bins cover matched pairs in 10 ms steps centered at −50 through
++50 ms, with overflow in the end bins. No raw hits are required.
+Missing or unsupported diagnostics leave the original scores usable.
+
 ### Lesson revisions
 
 The catalog revision hashes loop

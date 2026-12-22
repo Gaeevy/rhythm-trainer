@@ -111,6 +111,7 @@ async function createSyncedHistory() {
         startButton.disabled = loading || !lesson || !history.available || history.loadingAccount;
         progressView.update();
     }, () => {
+        element("session-report").close();
         if (element("practice-activity").matches(":popover-open")) element("practice-activity").hidePopover();
         stop("Account changed · Loop stopped");
     });
@@ -581,7 +582,7 @@ useDefaultThresholds.addEventListener("click", () => {
     persistPractice();
 });
 document.addEventListener("keydown", event => {
-    if (event.target.closest?.("#practice-activity")) return;
+    if (event.target.closest?.("#practice-activity, #session-report")) return;
     if (keyboardTransport(event)) {
         event.preventDefault();
         if (!startButton.disabled) startButton.click();

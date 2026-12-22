@@ -63,6 +63,7 @@ one updated head does not guarantee that a later hit has rendered.
 | Backing files and generated notes | [backing-file.js](../../src/backing-file.js), [backing-midi.js](../../src/backing-midi.js), [backing.js](../../src/backing.js) |
 | Input timestamps / assessment | [clock.js](../../src/clock.js), [assessment.js](../../src/assessment.js) |
 | Scores / panel | [analytics.js](../../src/analytics.js), [analytics-view.js](../../src/analytics-view.js) |
+| Session report | [coordination.js](../../src/coordination.js), [session-report.js](../../src/session-report.js) |
 | Saved Score card | [practice-session.js](../../src/practice-session.js) |
 | Detailed practice history | [session-summary.js](../../src/session-summary.js), [session-history.js](../../src/session-history.js) |
 | Progress and activity | [practice-progress.js](../../src/practice-progress.js), [practice-progress-view.js](../../src/practice-progress-view.js) |

@@ -39,6 +39,11 @@ the effective weights are 50.4% Timing, 21.6% Consistency, 18% Dynamics and
 10% Stability. Trends compare against the history ending eight bars
 earlier, require 16 completed bars and use a ±3-point threshold.
 
+At session end [pair diagnostics](history-format.md#pair-offsets) use the
+same finalized groups and consistency width. Each instrument pair is
+assessed independently, so a group of three with one miss still has one
+measured pair. These diagnostics do not affect scoring or mastery.
+
 ### Velocity scoring
 
 [Dynamics and Stability](../../src/dynamic-analytics.js) use finalized matched

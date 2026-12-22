@@ -5,7 +5,8 @@ course starts from a basic swing ride pattern, hi-hat pedal on beats 2 and 4
 and basic snare comping. Start at Stage 02 if you can already play
 **R L R R · L R L L** as even eighth notes.
 
-In Rhythm Trainer, open **Lesson → Jazz Paradiddles** for the 80 lessons
+In Rhythm Trainer, open **Lesson → Jazz Paradiddles** for 80 lessons with
+tempo targets and four [optional pedal exercises](jazz-paradiddles-rudiments.md#prepare-for-0209)
 across Stages 02–06. Stage 01 is the foundation practice plan. You can also
 use the existing **Swing: Jazz paradiddles** and **Paradiddle-diddle** series.
 
@@ -28,14 +29,14 @@ Where dynamics is specified, use **MIDI setup** to check velocity and
 [set thresholds for individual pads](controls.md#dynamics). MIDI measures
 pad, time and velocity. Check **R** and **L** yourself.
 
-The tables for Stages 02–06 show the **Start BPM** and the individual
-**Target BPM** for [Practice Progress](progress.md#practice-progress).
+The tables show **Start BPM** and **Target BPM** for [Practice Progress](progress.md#practice-progress).
+A dash means the exercise logs practice without adding a folder mastery target.
 
 ### Stability tracks
 
 | Stage | Snare | Kick | Toms |
 | --- | --- | --- | --- |
-| 02 · Swing Paradiddles | 02.01–02.15 | 02.13–02.14 | — |
+| 02 · Swing Paradiddles | 02.01–02.15 including 02.09A–D | 02.13–02.14 | — |
 | 03 · Six-note Rudiments | 03.01–03.16 | 03.16 | — |
 | 04 · Jazz Ride and Comping | 04.01–04.08, 04.14 | 04.13 | — |
 | 05 · Triplet Displacement | 05.01–05.12 | 05.09 | Tom 1 and Tom 3 in 05.12 |

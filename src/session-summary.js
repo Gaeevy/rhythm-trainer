@@ -5,7 +5,7 @@ import { BEATS_PER_BAR, TICKS_PER_BAR } from "./music-time.js";
 import { localDate } from "./practice-progress.js";
 import { fullLessonConfiguration } from "./mastery-meter.js";
 
-const SCORING_VERSION = 3;
+export const SCORING_VERSION = 3;
 
 function velocitySample() {
     return { count: 0, sum: 0, sumSquares: 0, min: null, max: null };
@@ -57,7 +57,7 @@ export function summarizeSession(assessment, {
     const assessedDurationMs = Math.min(activeDurationMs, Math.round(completedBars * barMs));
     const finalReport = liveReport ?? (completedBars ? scorePractice(assessment, completedBars) : null);
     const {
-        pads, dynamicsPads, dynamicsStats, stabilityPads, stabilityStats, simultaneousGroups, ...sessionScores
+        pads, dynamicsPads, dynamicsStats, stabilityPads, stabilityStats, simultaneousGroups, coordination, ...sessionScores
     } = scoreWholeSession(assessment, completedBars);
     const instruments = Object.fromEntries([...assessment.tracks.entries()].map(([instrument, track]) =>
         [instrument, {
@@ -124,6 +124,7 @@ export function summarizeSession(assessment, {
             stability: finalReport?.stability?.score ?? null,
         },
         sessionScores, counts, instruments, dynamics: dynamicsStats, stability: stabilityStats,
+        ...(coordination && { coordination }),
         ...(mastery && { mastery }),
     };
 }

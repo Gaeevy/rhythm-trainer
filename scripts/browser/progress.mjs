@@ -61,6 +61,7 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
         await observePlayback(page);
         await page.locator("#start-stop").click();
         await playing(page);
+        assert.equal(await page.locator("#open-report").isVisible(), false);
         await page.locator("#daily-practice").click();
         await page.locator("#practice-activity").waitFor();
         await page.keyboard.press("Tab");
@@ -78,6 +79,10 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
         assert.equal(played.counts.matched, 1);
         assert.ok(played.sessionScores.overall < 85);
         assert.equal(played.loggedDurationMs, 2000, "One hit bar out of two is logged");
+        await page.locator("#open-report").click();
+        assert.equal(await page.locator("#report-coordination").isVisible(), false);
+        assert.equal(await page.locator("#report-scores strong").first().textContent(), String(Math.round(played.sessionScores.overall)));
+        await page.keyboard.press("Escape");
         await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
         assert.equal(await savedHistory(page, backend, 1), firstExport);
         assert.equal(await page.locator("#daily-time").textContent(), "<1 / 25 min");
@@ -217,6 +222,15 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
         assert.equal(await page.locator("#mastered-bpm").textContent(), "300 / 100 BPM");
         assert.equal(await page.locator("#selected-bpm-mastery").isVisible(), true);
         assert.equal(await page.locator("#analytics").evaluate(node => node.scrollWidth <= node.clientWidth), true);
+        await page.locator("#open-report").click();
+        assert.equal(await page.locator("#report-beats tr").count(), 3);
+        assert.equal(await page.locator("#report-metric").inputValue(), "consistency");
+        assert.equal(await page.locator("#report-history button").count(), 2);
+        await page.locator("#report-history button").first().click();
+        assert.match(await page.locator("#report-attempt option:checked").textContent(), /65 BPM/);
+        await page.locator("#report-metric").selectOption("overall");
+        assert.equal(await page.locator("#session-report").evaluate(node => node.scrollWidth <= node.clientWidth), true);
+        await page.getByRole("button", { name: "Close report" }).click();
         assert.deepEqual(errors, []);
         console.log("PASS Practice Progress, recording, backup, calendar, keyboard and touch: " + new URL(url).pathname);
     } finally { await context.close(); }

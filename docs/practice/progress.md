@@ -27,6 +27,27 @@ on Stop or page exit. Each Start begins a fresh attempt.
 sessions still qualify with a whole-session score of at least 85, 120 seconds
 of assessed bars, all scoreable tracks enabled and at least one matched note.
 
+## Session report
+
+After stopping, open **Session report** below the pad scores. Choose a scored
+attempt for the current lesson revision. Each completed bar has equal weight.
+The live Score gives recent bars more weight.
+
+For simultaneous notes, choose a pair. **Bias** is the average offset of
+the second instrument relative to the first. **Gap** ignores the sign.
+If the pedal alternates between 30 ms early and 30 ms late, Bias is zero
+and Gap is 30 ms. **SD** shows how much offsets vary. Check **Pairs**
+(matched / expected) before interpreting the percentage within 20 ms.
+The table groups subdivisions with their beat across bars. A missing hit
+lowers the pair score and contributes no offset. Older sessions may have
+Consistency without pair data.
+
+In **Practice by tempo**, read down a BPM column to compare days or across
+a row to compare tempos. Each cell opens the last attempt with the selected
+metric that day at that BPM. The grid shows up to 30 practice dates with
+the same revision, enabled tracks, input mode and scoring version.
+Use the session selector for earlier attempts or different setups.
+
 ## Daily practice activity
 
 The header tracks **25 minutes of logged practice each day**. Click it to
