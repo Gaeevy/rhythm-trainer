@@ -13,14 +13,17 @@ preserves playback. Selecting a lesson resets practice. A failed load leaves
 the previous lesson available.
 Reloading restores the last selected lesson.
 
-Set **BPM** and use **Start loop** or **Space**. A successful Start resets the
+Set **BPM** with the slider or adjust it by **−5** or **+5** (20–300 BPM).
+Use **Start loop** or **Space**. A successful Start resets the
 session. Stop freezes results and saves the latest scored session for the lesson.
 Changes to lessons, BPM, accompaniment, count-in, timing,
 keys or enabled tracks stop playback. Volume and mute changes preserve it.
 Disabled tracks stay visible and dimmed and are removed from guide sound and
 scoring. When all tracks are disabled, the selected accompaniment still plays.
 
-Choose **Metronome** or **Backing track** under **Accompaniment**. Count-in
+Choose **Metronome** or **Backing track** under **Accompaniment**.
+The browser remembers tempo and accompaniment per lesson. New lessons start
+with Metronome. Mixer levels and mute settings apply across lessons. Count-in
 uses the metronome mixer settings. The backing and guide drums start together
 and may repeat at different lengths. If a clip fails to load, repair the named
 file and retry, or switch to Metronome.

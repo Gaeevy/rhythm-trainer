@@ -26,6 +26,15 @@ export async function toolbarFlow(browser, url) {
             await page.keyboard.press(key);
             assert.equal(await page.locator("#bpm-level").textContent(), String(expected));
         }
+        await page.locator("#bpm-up").click();
+        assert.equal(await page.locator("#bpm-level").textContent(), "295");
+        await page.locator("#bpm-up").click();
+        assert.equal(await page.locator("#bpm-up").isDisabled(), true);
+        await page.locator("#bpm").press("Home");
+        assert.equal(await page.locator("#bpm-down").isDisabled(), true);
+        await page.locator("#bpm-up").click();
+        await page.locator("#bpm-down").click();
+        assert.equal(await page.locator("#bpm-level").textContent(), "20");
         const range = await page.locator("#bpm").boundingBox();
         const values = [];
         for (const fraction of [0.4, 0.5, 0.8, 0.9]) {
@@ -88,8 +97,13 @@ export async function toolbarFlow(browser, url) {
 
         assert.equal(await page.evaluate(() => window.smoke.assessment.origin), origin);
         assert.equal(await page.locator("#start-stop").getAttribute("data-running"), "true");
-        await page.locator("#lesson-tempo").click();
+        await page.locator("#bpm-down").click();
         await stopped(page);
+        assert.equal(await page.locator("#bpm-level").textContent(), "86");
+        await page.reload();
+        await ready(page);
+        assert.equal(await page.locator("#bpm-level").textContent(), "86");
+        await page.locator("#lesson-tempo").click();
         assert.equal(await page.locator("#bpm-level").textContent(), "80");
         await page.reload();
         await ready(page);

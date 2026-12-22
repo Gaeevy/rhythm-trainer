@@ -5,6 +5,7 @@ For current behavior, use the [task index](../README.md).
 
 | Question | Decision |
 | --- | --- |
+| Why verify a history migration outside the original browser? | [Railway cutover and independent verification](history-migration.md) |
 | Why do some cymbals share stems while others stay independent? | [Voice selection and triplet readability](notation-voices.md) |
 | Why do Jazz paradiddle numbers differ from lesson IDs? | [Progression and saved settings](paradiddle-progression.md) |
 | Why replace binary velocity targets and pairwise Stability? | [Dynamics scoring and mastery migration](velocity-scoring.md) |

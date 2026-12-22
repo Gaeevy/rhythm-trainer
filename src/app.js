@@ -188,6 +188,8 @@ function setTempo(value) {
     bpmInput.setAttribute("aria-valuenow", String(currentBpm));
     bpmInput.setAttribute("aria-valuetext", `${currentBpm} BPM`);
     element("bpm-level").textContent = currentBpm;
+    element("bpm-down").disabled = !lesson || currentBpm <= MIN_BPM;
+    element("bpm-up").disabled = !lesson || currentBpm >= MAX_BPM;
     updateTempoReset();
     progressView.renderLesson();
 }
@@ -244,9 +246,11 @@ function updateMuteButton(bus, muted) {
 }
 
 function updateAccompaniment() {
-    accompanimentInput.value = preferences.accompaniment;
-    element("metronome-control").hidden = preferences.accompaniment !== "metronome";
-    element("backing-control").hidden = preferences.accompaniment !== "backing";
+    const mode = preferences.accompanimentByLesson[activeLessonId] ?? "metronome";
+    accompanimentInput.disabled = !activeLessonId;
+    accompanimentInput.value = mode;
+    element("metronome-control").hidden = mode !== "metronome";
+    element("backing-control").hidden = mode !== "backing";
 }
 
 function updateAnalyticsInstruments() {
@@ -372,6 +376,7 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
         lesson = nextLesson;
         lessonUrl = url;
         activeLessonId = id;
+        updateAccompaniment();
         lastSession = loadLastSession(browserStorage, id);
         preferences.lastBundledLessonId = id;
         assessment = null;
@@ -448,7 +453,7 @@ startButton.addEventListener("click", async () => {
         element("guide-sound-status").textContent = samplesReady ? "Guide drums: acoustic recordings."
             : "Could not load drum recordings. Check the connection, then press Start to retry.";
         if (!samplesReady) throw new Error("Drum recordings could not load. Press Start to retry.");
-        const backing = preferences.accompaniment === "backing";
+        const backing = accompanimentInput.value === "backing";
         let preparedBacking;
         if (backing && lesson.backing?.midi) {
             showStatus("Loading backing track…");
@@ -507,14 +512,18 @@ for (const bus of Object.keys(VOLUME_MAX)) {
         updateVolumes();
     });
 }
-bpmInput.addEventListener("input", () => {
+function changeTempo(value) {
     stop("Tempo changed · Press Start to restart", SessionEnd.TEMPO);
-    setTempo(bpmFromPosition(Number(bpmInput.value)));
+    setTempo(value);
     if (activeLessonId) {
         preferences.tempos[activeLessonId] = currentBpm;
         persistPractice();
     }
-});
+}
+
+bpmInput.addEventListener("input", () => changeTempo(bpmFromPosition(Number(bpmInput.value))));
+element("bpm-down").addEventListener("click", () => changeTempo(currentBpm - 5));
+element("bpm-up").addEventListener("click", () => changeTempo(currentBpm + 5));
 bindSliderKeys(bpmInput, {
     value: () => currentBpm, min: MIN_BPM, max: MAX_BPM, position: positionFromBpm,
 });
@@ -525,7 +534,7 @@ countInInput.addEventListener("change", () => {
 });
 accompanimentInput.addEventListener("change", () => {
     stop("Accompaniment changed · Press Start to restart", SessionEnd.SETTINGS);
-    preferences.accompaniment = accompanimentInput.value;
+    preferences.accompanimentByLesson[activeLessonId] = accompanimentInput.value;
     updateAccompaniment();
     persistPractice();
 });

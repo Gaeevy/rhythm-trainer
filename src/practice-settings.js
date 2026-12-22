@@ -6,13 +6,13 @@ import { bundledLesson, defaultLessonId } from "./lesson-catalog.js";
 import { DEFAULT_DYNAMICS, SNARE_GHOST_DEFAULT, validDynamicsThresholds } from "./dynamics.js";
 
 export const PRACTICE_SETTINGS_KEY = "rhythm-trainer.practice.v1";
-const BACKING_DEFAULTS = { accompaniment: "metronome", backingVolume: 55, backingMuted: false };
+const BACKING_DEFAULTS = { backingVolume: 55, backingMuted: false };
 
 export function defaultPracticeSettings() {
     return {
         version: 1, countIn: true, toleranceMs: 30, latencyOffsetMs: 0,
         guideVolume: 55, guideMuted: false, metronomeVolume: 35, metronomeMuted: false,
-        ...BACKING_DEFAULTS,
+        ...BACKING_DEFAULTS, accompanimentByLesson: {},
         ...DEFAULT_DYNAMICS,
         useSnareGhostDefault: true,
         dynamicsByInstrument: {},
@@ -28,7 +28,7 @@ function inRange(value, min, max) {
 export function validPracticeSettings(settings) {
     if (!settings || settings.version !== 1 || typeof settings.countIn !== "boolean"
         || typeof settings.guideMuted !== "boolean" || typeof settings.metronomeMuted !== "boolean"
-        || !["metronome", "backing"].includes(settings.accompaniment) || typeof settings.backingMuted !== "boolean"
+        || typeof settings.backingMuted !== "boolean"
         || !inRange(settings.toleranceMs, 0, 150) || !inRange(settings.latencyOffsetMs, -500, 500)
         || !inRange(settings.guideVolume, 0, VOLUME_MAX.guide) || !inRange(settings.metronomeVolume, 0, VOLUME_MAX.metronome)
         || !inRange(settings.backingVolume, 0, VOLUME_MAX.backing)
@@ -47,6 +47,9 @@ export function validPracticeSettings(settings) {
     if (entries.length !== Object.keys(INSTRUMENTS).length
         || entries.some(([code, instrument]) => !KEY_CODES.includes(code) || !Object.hasOwn(INSTRUMENTS, instrument))
         || new Set(entries.map(([, instrument]) => instrument)).size !== entries.length) return false;
+    const modes = settings.accompanimentByLesson;
+    if (!modes || typeof modes !== "object" || Array.isArray(modes)
+        || Object.values(modes).some(mode => !["metronome", "backing"].includes(mode))) return false;
     if (!settings.tempos || typeof settings.tempos !== "object" || Array.isArray(settings.tempos)) return false;
     return Object.values(settings.tempos).every(bpm => Number.isInteger(bpm) && inRange(bpm, MIN_BPM, MAX_BPM));
 }
@@ -60,6 +63,14 @@ export function loadPracticeSettings(storage) {
         // Keep existing controls and MIDI profiles when reserving Space for transport.
         if (settings?.version === 1) {
             delete settings.view;
+            // Only the last open lesson can be associated with the old global choice.
+            if (settings.accompanimentByLesson === undefined) {
+                settings.accompanimentByLesson = {};
+                if (settings.accompaniment && bundledLesson(settings.lastBundledLessonId)) {
+                    settings.accompanimentByLesson[settings.lastBundledLessonId] = settings.accompaniment;
+                }
+            }
+            delete settings.accompaniment;
             for (const [key, value] of Object.entries(BACKING_DEFAULTS)) settings[key] ??= value;
             // Older saves can contain an explicit adjustment to the global thresholds.
             settings.useSnareGhostDefault ??= !Object.keys(DEFAULT_DYNAMICS).some(key => Object.hasOwn(settings, key));

@@ -6,10 +6,14 @@ export class HistoryAccountView {
         this.panel.className = "history-account";
         this.panel.setAttribute("aria-label", "Practice account");
         this.panel.innerHTML = `
-            <div class="history-account-bar" hidden>
+            <div class="history-account-bar" role="group" aria-label="Practice account" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
                 <span data-account></span>
                 <button type="button" data-reauth hidden>Sign in</button>
-                <button type="button" data-logout>Sign out</button>
+                <button type="button" data-logout aria-label="Sign out" title="Sign out">
+                    <span>Sign out</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5"/></svg>
+                </button>
             </div>
             <form>
                 <h2>Sign in to Rhythm Trainer</h2>
@@ -23,6 +27,9 @@ export class HistoryAccountView {
         this.status = this.panel.querySelector("[data-account-status]");
         this.logout = this.panel.querySelector("[data-logout]");
         this.reauth = this.panel.querySelector("[data-reauth]");
+        this.bar = this.panel.querySelector(".history-account-bar");
+        this.name = this.bar.querySelector("[data-account]");
+        this.main.querySelector(".page-header").append(this.bar);
         this.main.before(this.panel);
         this.form.addEventListener("submit", async event => {
             event.preventDefault();
@@ -63,12 +70,13 @@ export class HistoryAccountView {
         const { available, verified, user, authMessage } = this.history;
         this.main.hidden = !available;
         this.main.inert = !available;
-        this.panel.querySelector(".history-account-bar").hidden = !available;
-        this.panel.querySelector("[data-account]").textContent = user ? user.username : "";
+        this.bar.hidden = !available;
+        this.name.textContent = this.name.title = user?.username ?? "";
         this.reauth.hidden = verified;
         this.reauth.setAttribute("aria-expanded", String(Boolean(this.expanded)));
         this.form.hidden = available && (verified || !this.expanded);
         this.status.textContent = this.error || authMessage;
         this.status.hidden = !this.status.textContent;
+        this.panel.hidden = this.form.hidden && this.status.hidden;
     }
 }

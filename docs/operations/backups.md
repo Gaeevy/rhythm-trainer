@@ -108,5 +108,4 @@ node scripts/history-parity.mjs --compare recovered.json original.json
 ```
 
 For an origin move, repeat the import and confirm it adds zero sessions.
-Before cutover, check the MPS-850 and audible sound in Chrome on the
-Railway origin.
+Before switching to a new origin, check the MPS-850 and audible sound in Chrome there.

@@ -55,6 +55,13 @@ export async function backingFlow(browser, url) {
 
         await selectLesson(page, "autumn-leaves");
         await waitForLesson(page, "autumn-leaves");
+        assert.equal(await mode.inputValue(), "metronome");
+        assert.equal(await page.locator("#metronome-volume").isVisible(), true);
+        await selectLesson(page, "swing-ride");
+        await waitForLesson(page, "swing-ride");
+        assert.equal(await mode.inputValue(), "backing");
+        await selectLesson(page, "autumn-leaves");
+        await waitForLesson(page, "autumn-leaves");
         await setBpm(page, 300);
         await page.locator("#practice-panel > summary").click();
         await page.locator("#count-in").uncheck();
@@ -95,6 +102,7 @@ export async function backingFlow(browser, url) {
 
         await selectLesson(page, "chop-suey");
         await waitForLesson(page, "chop-suey");
+        await mode.selectOption("backing");
         await setBpm(page, 300);
         await page.evaluate(() => { window.smoke.chords.length = 0; });
         await page.locator("#start-stop").click();
@@ -119,6 +127,7 @@ export async function backingFlow(browser, url) {
 
         await selectLesson(page, "fascination-street");
         await waitForLesson(page, "fascination-street");
+        await mode.selectOption("backing");
         await setBpm(page, 300);
         await page.evaluate(() => { window.smoke.chords.length = 0; });
         await page.locator("#start-stop").click();
