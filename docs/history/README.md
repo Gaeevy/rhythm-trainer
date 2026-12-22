@@ -33,3 +33,4 @@ Git and merged PRs retain detailed plans, intermediate reviews and release check
 | 2026-12-17 | [Browser practice history sync](2026-12-17-backend-history-sync.md) |
 | 2026-12-17 | [Production image and database recovery](2026-12-17-backend-release-rehearsal.md) |
 | 2026-12-17 | [Python version source of truth](2026-12-17-python-version-source-of-truth.md) |
+| 2026-12-22 | [Railway deployment and owner history migration](2026-12-22-railway-migration.md) |

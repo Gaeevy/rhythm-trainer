@@ -313,7 +313,8 @@ README screenshots in `docs/images/` show simulated input in the actual app;
 refresh them after major UI changes.
 
 The [Railway runbook](railway.md) covers the production image, local
-container rehearsal, backups and recovery.
+container rehearsal, backups and recovery. Follow its
+[GitHub release procedure](railway.md#release-from-github) after cutover.
 
 ## Asset sources
 

@@ -24,8 +24,9 @@ fixture and confirms that a restored session cookie has been revoked.
 ## Configure the service
 
 1. Get approval for the target Railway workspace, environment, source
-   tracking and public HTTPS domain. Rehearse in a separate environment with
-   a new volume and synthetic data before using owner data. Check
+   tracking and public HTTPS domain. Follow the [Stage 6A plan](plans/stage-6a.md)
+   to rehearse in the new production environment with synthetic data before
+   importing owner history. Check
    `railway whoami` and `railway status` before operating on a linked service.
 2. Connect the approved revision of **Rhythm Trainer** at the repository root.
    Clear any Start Command override and confirm the build log detects
@@ -57,10 +58,15 @@ fixture and confirms that a restored session cookie has been revoked.
 
 ## Back up the volume and history
 
-In the service's **Backups** tab, enable **Daily**, **Weekly** and **Monthly**
-schedules. Verify the schedules and the first completed backup. Railway
-retains those schedules for 6, 27 and 89 days respectively. Keep the owner’s
-JSON exports separately for migration and recovery.
+The Railway dashboard on 2026-12-19 required Pro to create volume backups
+or enable schedules. On Hobby, use portable SQLite snapshots retained
+off-volume and keep the owner's JSON exports separately. Take a portable
+snapshot weekly and before merging application updates that trigger autodeploy. Store timestamped snapshots
+under `~/Documents/Backups/Rhythm Trainer/SQLite` and JSON exports under
+the sibling `JSON` directory. Keep eight weekly copies. This is local
+storage until a separate Documents backup arrangement is configured.
+If managed backups become available, enable daily,
+weekly and monthly schedules and verify the first completed backup.
 [Railway backups](https://docs.railway.com/volumes/backups)
 
 Before a migration or recovery, create a portable SQLite snapshot from
@@ -82,6 +88,17 @@ the retained copy is confirmed. Use `uv run --locked python -m backend.backup
 verify PATH` on a local checkout of the compatible revision.
 [SQLite backup API](https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.backup) ·
 [Railway file transfer](https://docs.railway.com/cli/ssh)
+
+## Release from GitHub
+
+After the [Stage 6C cutover](plans/stage-6c.md), track `main` with GitHub
+autodeploy and **Wait for CI** enabled. Both Pages and backend workflows
+run on pushes to `main`. Review PR checks before merge and verify the
+resulting Railway deployment revision, `/healthz`, sign-in and practice
+history. Wait for CI checks workflow conclusions and can ignore a cancelled
+workflow when another workflow succeeded. Avoid cancelling required backend
+checks. A single volume-backed replica has brief deployment downtime.
+[Railway autodeploys](https://docs.railway.com/deployments/github-autodeploys)
 
 ## Roll back or restore
 

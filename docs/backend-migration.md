@@ -274,9 +274,9 @@ caching and PWA functionality are outside the Stage 4 scope.
    reconcile both exports before switching back. Keep the Pages URL as a
    fallback. Confirm controls, MIDI permission and sound on the Railway
    origin with the MPS-850.
-3. Use daily, weekly and monthly Railway volume backups in EU West. Keep
-   an off-volume SQLite snapshot and separate owner-held JSON exports.
-   Verify recovery with synthetic data before relying on the schedule.
+3. Keep off-volume SQLite snapshots and separate owner-held JSON exports.
+   Use managed Railway backups if the plan supports them. Verify recovery
+   with synthetic data before relying on the backup procedure.
    [Backup procedure](railway.md#back-up-the-volume-and-history)
 4. Choose rollback or restore based on SQLite schema compatibility and data
    integrity. Reconcile browser queues and server exports before resuming
@@ -301,7 +301,7 @@ On completion, update current guides and record the decisions in
 | **3 · History contract and API complete** | API round-trips complete version 1–3 scoring records in the v1 envelope. Shared Node/pytest fixtures cover missing or null Stability, date splits, revision aliases, zero-time records, malformed fields, duplicate and conflicting IDs, concurrent writes, rollback, import retry and paged reads. Compare normalized payloads and progression before and after import. Test acceptance and full round-trip of unfamiliar scoring and mastery versions without schema changes. | `feat: persist and import practice history` |
 | **4 · Browser queue and history UI complete** | An already-loaded app keeps practicing during a connection loss. Playwright covers offline Stop, tab hide and close, recovery of persisted queues when the app loads again, two tabs, timeouts after commit, auth expiry, quota/write failure, cache refresh, and full and daily exports with pending records. Test first-use sign-in and event-triggered pulls. Run the existing Progress, transport, analytics and MIDI scenarios in both modes. | `feat: synchronize practice history from the browser` |
 | **5 · Image and local recovery rehearsed** | Build with locked dependencies and a dummy secret/DB exclusion check. Run container health and static tests with a mounted temp directory, restart, snapshot and restore, and compare fixture history and parity reports. Add the Railway setup and rollback runbook. Provision and rehearse on Railway only after explicit approval. | `build: package and verify the Railway deployment` |
-| **6 · Approved rollout** | Verify deployment, scheduled backups, restore rehearsal, reimport parity on the owner's export and real-kit Chrome checks. Verify Pages still serves normally. Record deployment and rollback checkpoints in the roadmap using non-private references. | `docs: record migration and cutover checks` |
+| **6 · Approved rollout** | Verify deployment, portable backups, restore rehearsal, reimport parity on the owner's export and real-kit Chrome checks. Verify Pages still serves normally. Record deployment and rollback checkpoints in the roadmap using non-private references. | `docs: record migration and cutover checks` |
 
 ### Stage 1 implementation
 
@@ -432,19 +432,22 @@ lesson revision. Restore and verification took 1.2 seconds on arm64 and
 Both left zero unreconciled records. These measurements cover the small
 synthetic fixture and a local volume.
 
-Railway provisioning and the deployment-side health, proxy and scheduled
-backup checks await approval for a separate rehearsal environment.
+### Stage 6 rollout
+
+[Stage 6A](plans/stage-6a.md) deployed the backend branch to Railway and
+verified practice, redeploy persistence and recovery from a portable snapshot.
+[Stage 6B](plans/stage-6b.md) migrated owner history with full export parity
+and a verified production snapshot. Follow the [Stage 6C plan](plans/stage-6c.md)
+to merge, verify the `main` checks and switch Railway deployment tracking.
 
 ## Remaining rollout decisions and risks
 
-- Choose the Railway workspace, HTTPS domain and deployment branch policy
-  at provisioning. Use EU West, one replica and daily, weekly and monthly
-  backups. Brief deployment downtime is acceptable. Keep production and
-  test data isolated. Set recovery point and recovery time targets from the
-  restore rehearsal, and choose a protected off-volume storage location.
-- Identify the Chrome profiles that supply source exports and reconcile them
-  before cutover. Preferences and last Score card values remain local.
-  Rehearse failure and recovery before cutover.
+- Use one EU West replica and portable backups on Hobby. Brief deployment
+  downtime is acceptable. The first verified production snapshot is retained
+  on the owner's Mac. Off-device backup of Documents and backup automation
+  remain future work.
+- Reconcile any practice added on Pages since the migration before declaring
+  cutover. Preferences and last Score card values remain local.
 - Access is limited to the operator-created account. The implementation uses
   SQLite and built-in authentication with a 30-day session. Public
   registration, external auth providers and PostgreSQL are out of scope.
