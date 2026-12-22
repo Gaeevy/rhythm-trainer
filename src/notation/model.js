@@ -138,7 +138,7 @@ function independentQuarters(bar) {
         && tripletBeats.has(note.writtenTick / TICKS_PER_BEAT)).flatMap(note => note.refs.map(ref => ref.id)));
 }
 
-/** Select the voice strategy for the lesson. See docs/notation.md#notation-layout. */
+/** Select the voice strategy for the lesson. See docs/development/notation.md#notation-layout. */
 export function lessonNotation(lesson) {
     validateLesson(lesson);
     const source = prepareNotation(lesson);
