@@ -30,7 +30,6 @@
 
 ## Track project decisions
 
-- **Active work** — [Backend rollout](plans/backend-rollout.md#stage-6c--cutover) lists the remaining cutover checks.
 - **Decision history** — [Review evidence behind earlier choices](history/README.md) when reconsidering them.
 - **Coding agents** — [Working instructions](../AGENTS.md) link to the sections needed for each task.
 

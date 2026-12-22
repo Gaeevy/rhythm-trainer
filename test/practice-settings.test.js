@@ -41,7 +41,7 @@ test("practice controls and per-lesson tempo overrides survive storage without t
         ...defaultPracticeSettings(), countIn: false, toleranceMs: 12.5, latencyOffsetMs: -24.5,
         disabledInstruments: ["kick"], guideVolume: 20, guideMuted: true, metronomeVolume: 75, metronomeMuted: false,
         dynamicsByInstrument: { kick: { ghostMaxVelocity: 35, accentMinVelocity: 65 } },
-        accompaniment: "backing", backingVolume: 39, backingMuted: true,
+        accompanimentByLesson: { "swing-ride": "backing", "swing-01": "metronome" }, backingVolume: 39, backingMuted: true,
         keyBindings: remapKey(defaultPracticeSettings().keyBindings, "snare", "KeyQ"),
         tempos: { "swing-ride": 93, "basic-straight": 110, "mixed-subdivisions": 80 },
         lastBundledLessonId: "swing-01",
@@ -56,6 +56,7 @@ test("practice controls and per-lesson tempo overrides survive storage without t
 test("corrupt or incompatible preferences restore defaults with a useful warning", () => {
     const invalid = [null, {}, { ...defaultPracticeSettings(), version: 2 }];
     for (const [field, value] of [
+        ["accompanimentByLesson", []], ["accompanimentByLesson", { "swing-ride": "invalid" }],
         ["disabledInstruments", null], ["disabledInstruments", ["tom"]], ["disabledInstruments", ["kick", "kick"]],
         ["countIn", "false"], ["guideMuted", 1], ["metronomeMuted", null],
         ["toleranceMs", -1], ["toleranceMs", 151], ["latencyOffsetMs", 501],
@@ -139,13 +140,22 @@ test("retired view preferences are dropped without changing other settings", () 
 });
 
 
+test("the legacy accompaniment follows only the last open lesson", () => {
+    const old = { ...defaultPracticeSettings(), accompaniment: "backing", lastBundledLessonId: "swing-ride" };
+    delete old.accompanimentByLesson;
+    const { settings, warning } = loadPracticeSettings({ getItem: () => JSON.stringify(old) });
+    assert.equal(warning, "");
+    assert.deepEqual(settings.accompanimentByLesson, { "swing-ride": "backing" });
+    assert.equal(Object.hasOwn(settings, "accompaniment"), false);
+});
+
 test("obsolete master preferences are discarded without losing existing controls", () => {
     assert.equal(Object.hasOwn(defaultPracticeSettings(), "masterVolume"), false);
     const old = { ...defaultPracticeSettings(), view: "lanes", guideVolume: 18, metronomeVolume: 100,
         tempos: { "swing-ride": 90.5220994475138 }, latencyOffsetMs: 27 };
     old.masterVolume = 190;
     old.masterMuted = true;
-    delete old.accompaniment;
+    delete old.accompanimentByLesson;
     delete old.backingVolume;
     delete old.backingMuted;
     const restored = loadPracticeSettings({ getItem: () => JSON.stringify(old) });
@@ -157,7 +167,7 @@ test("obsolete master preferences are discarded without losing existing controls
     assert.equal(restored.settings.guideVolume, 18);
     assert.equal(restored.settings.metronomeVolume, 100);
     assert.equal(restored.settings.latencyOffsetMs, 27);
-    assert.equal(restored.settings.accompaniment, "metronome");
+    assert.deepEqual(restored.settings.accompanimentByLesson, {});
     assert.equal(restored.settings.backingVolume, 55);
     assert.equal(restored.settings.backingMuted, false);
     assert.equal(validPracticeSettings({ ...defaultPracticeSettings(), metronomeVolume: 300 }), true);

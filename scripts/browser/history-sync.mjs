@@ -14,6 +14,8 @@ async function signIn(page, account) {
     await page.locator(".history-account form button").click();
     await page.locator(".history-account form").waitFor({ state: "hidden" });
     await ready(page);
+    assert.equal(await page.locator(".page-header [data-account]").textContent(), account.username);
+    assert.equal(await page.locator(".page-header [data-logout]").isVisible(), true);
 }
 
 async function downloadText(page, target) {

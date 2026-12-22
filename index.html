@@ -54,7 +54,12 @@
           <div id="lesson-menu" class="lesson-menu" popover="auto" role="menu" aria-label="Lesson folders"></div>
         </div>
         <div class="tempo-control">
-          <label class="volume-label" for="bpm">BPM <output id="bpm-level">80</output></label>
+          <div class="volume-label tempo-heading">
+            <label for="bpm">BPM</label>
+            <button type="button" id="bpm-down" aria-label="Decrease tempo by 5 BPM" disabled>−5</button>
+            <output id="bpm-level" for="bpm">80</output>
+            <button type="button" id="bpm-up" aria-label="Increase tempo by 5 BPM" disabled>+5</button>
+          </div>
           <div class="volume-row"><input id="bpm" type="range" min="0" max="1000" step="1" value="512" aria-valuemin="20" aria-valuemax="300" aria-valuenow="80" aria-valuetext="80 BPM"><button id="lesson-tempo" type="button" class="mute-button tempo-reset" aria-label="Restore lesson tempo" title="Restore lesson tempo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg></button></div>
         </div>
         <div class="accompaniment-control">

@@ -56,7 +56,7 @@ fixture and confirms that a restored session cookie has been revoked.
 
 ## Release from GitHub
 
-Track `main` with GitHub autodeploy and **Wait for CI** enabled after cutover.
+Railway serves daily practice from `main` with GitHub autodeploy and **Wait for CI** enabled.
 The [CI workflow](../../.github/workflows/ci.yml) runs on pushes to `main`. Review PR checks before merge and verify the
 resulting Railway deployment revision, `/healthz`, sign-in and practice
 history. Wait for CI checks workflow conclusions and can ignore a cancelled
