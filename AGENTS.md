@@ -26,7 +26,7 @@ Use the [index](docs/README.md) for other tasks and active plans. Consult
 
 ## Project constraints
 
-- Keep GitHub Pages static and the Railway frontend in small JavaScript ES
+- Keep the local static and Railway frontends in small JavaScript ES
   modules, HTML/CSS and JSON. Keep realtime practice in the browser and
   authentication and persistence in FastAPI.
 - Build the score and controls from lesson tracks. Keep data, input, audio,

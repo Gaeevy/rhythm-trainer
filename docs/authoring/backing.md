@@ -28,7 +28,7 @@ programs below are the displayed numbers. Other programs use the piano voice.
 | Clean electric guitar | 28 |
 | Picked bass | 35 (33–40 share this voice) |
 
-Run `npm test` and practice two repeats to check the loop boundary.
+Run `task test:js` and practice two repeats to check the loop boundary.
 
 ## Generated backing
 

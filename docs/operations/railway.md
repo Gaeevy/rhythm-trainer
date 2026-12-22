@@ -7,12 +7,10 @@ tools](../development/setup.md#setup) on your path. The rehearsal mounts new tem
 directories and uses a synthetic account and history.
 
 ```sh
-docker build --tag rhythm-trainer:rehearsal .
-uv run --locked python scripts/site.py catalog
-uv run --locked python -m scripts.container_smoke rhythm-trainer:rehearsal
+task test:container
 ```
 
-The [backend workflow](../../.github/workflows/backend.yml) checks the build
+The [container check](../../scripts/test-container.sh) checks the build
 context with dummy secret, database and WAL paths. It builds the image and
 compares its frontend with the normal backend-mode build. Update
 `.dockerignore` when adding runtime assets so both builds serve the same
@@ -59,11 +57,10 @@ fixture and confirms that a restored session cookie has been revoked.
 ## Release from GitHub
 
 Track `main` with GitHub autodeploy and **Wait for CI** enabled after cutover.
-Both Pages and backend workflows
-run on pushes to `main`. Review PR checks before merge and verify the
+The [CI workflow](../../.github/workflows/ci.yml) runs on pushes to `main`. Review PR checks before merge and verify the
 resulting Railway deployment revision, `/healthz`, sign-in and practice
 history. Wait for CI checks workflow conclusions and can ignore a cancelled
-workflow when another workflow succeeded. Avoid cancelling required backend
+workflow when another workflow succeeded. Avoid cancelling required CI
 checks. A single volume-backed replica has brief deployment downtime.
 [Railway autodeploys](https://docs.railway.com/deployments/github-autodeploys)
 

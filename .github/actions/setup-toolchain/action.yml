@@ -19,4 +19,4 @@ runs:
       with:
         version: ${{ steps.versions.outputs.task }}
     - shell: bash
-      run: task setup
+      run: task deps

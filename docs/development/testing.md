@@ -2,17 +2,22 @@
 
 ## Checks
 
+Run from the repository root with [pinned tools](setup.md#setup).
+[Taskfile](../../Taskfile.yml) owns the commands shared by hooks and CI.
+
 | Change | Check |
 | --- | --- |
-| JavaScript or Python source | `task lint` runs ESLint and Ruff. `task format` formats Python source and tests with Ruff. |
-| Code or lessons | `task test` runs the Node tests and all Python tests. `npm test` runs only the Node suite and regenerates the catalog. |
-| Standard checks | `task check` verifies the toolchain, formatting, lint and all tests above. CI also runs the Chrome checks for each serving mode. |
-| Python tooling, catalog or packaging | `npm run test:tools` runs the packaging and catalog tests, including a real HTTP server on `127.0.0.1`. |
-| Dynamics and Stability UI | `npm run test:browser -- --analytics-only` checks the scores, notation, velocity markers, storage and layout. Use `--stability-only` for the focused Stability check. |
-| Practice panel and velocity feedback | `npm run test:browser -- --compact-panel-only` checks sidebar and stacked layouts, pad score alignment, full-width meters, MIDI feedback and resets. |
-| Practice Progress or Live Mastery Meter UI | `npm run test:browser -- --progress-only` runs the focused suite. Other browser suites are listed by `npm run test:browser -- --list`. |
-| Browser regression or release | `npm run test:browser` runs the full suite on both mounts. Allow about seven minutes. |
-| Docs only | Check links and examples. |
+| Local links and headings | `task check:docs` checks inline links in the root guides, docs and assets. |
+| Before push | `task check:fast` checks versions, links, Ruff formatting, ESLint, Ruff and Node tests. |
+| Standard checks | `task check` adds pytest. Use `task format` to apply Ruff formatting. |
+| Logic, catalog or packaging | `task test` runs both suites. Focus with `task test:js` or `task test:python -- test/test_site.py`. |
+| Browser regression | `task test:browser:backend` runs all shared scenarios and synchronization against FastAPI. |
+| Static development | `task test:browser:static -- --smoke` checks both mounts. Omit `--smoke` for the full static suite. |
+| Container release | [Docker and recovery](../operations/railway.md#rehearse-locally) |
+
+For a focused run use `task test:browser:backend -- --progress-only`,
+`--analytics-only`, `--compact-panel-only` or `--sync-only`. List options
+with `task test:browser:static -- --list`. The browser tests use Chrome.
 
 Use unit tests for calculation boundaries. Use Node integration tests when
 assessment, Score, progress or history need to agree. Use Chrome tests for
@@ -25,12 +30,12 @@ disabled tracks and restart.
 
 The [browser runner](../../scripts/browser-smoke.mjs) loads scenarios from
 [`scripts/browser/`](../../scripts/browser/). Shared input/clock/setup helpers live
-in `helpers.mjs` and `server.mjs` serves the artifact. Each run builds in its
-own temporary directory and serves `/` and `/rhythm-trainer/` with disposable
-Chrome profiles, simulated MIDI and native audio clocks. Use
-`--mount /rhythm-trainer/` with a focused suite while debugging one mount. Omit
-`--mount` for the final check. CI builds `_site` once and passes
-`--site _site` so Chrome tests the artifact that Pages will deploy.
+in `helpers.mjs` and `server.mjs` serves the artifact. Each run uses a temporary build, disposable
+Chrome profiles, simulated MIDI and native audio clocks. Static tests cover
+`/` and `/rhythm-trainer/`, including legacy cache, relative assets and local
+history. Use `--mount /` to debug one static mount. The backend runner uses
+a fresh SQLite database. CI splits its scenarios into `--group practice`
+(including synchronization) and `--group notation`.
 
 If Python or Playwright reports `EPERM` while binding to `127.0.0.1`, or Chrome
 exits before the first scenario in a restricted environment, check permissions
@@ -82,11 +87,11 @@ All runtime assets share that path, preventing new HTML from mixing cached
 assets from another release. Local serving disables caching; cached HTML still
 requires normal revalidation.
 
-Both [Pages](../../.github/workflows/pages.yml) and [backend](../../.github/workflows/backend.yml)
-workflows check PRs and pushes to `main`. Pages tests a static build and publishes
-it on `main`; backend tests the FastAPI build and Docker recovery. After approval,
-merge, wait for CI and verify deployment using the [Railway runbook](../operations/railway.md).
-Record verification in the PR or handoff.
+[CI](../../.github/workflows/ci.yml) runs checks, three Chrome jobs and a
+container rehearsal on PRs and pushes to main. Add any new required job to
+the `ci-passed` dependencies. The gate requires every dependency to succeed.
+Railway tracks main with Wait for CI. Verify the [release](../operations/railway.md#release-from-github)
+and record the deployed revision and verification in the PR or handoff.
 README screenshots in `docs/images/` show simulated input in the actual app;
 refresh them after major UI changes.
 

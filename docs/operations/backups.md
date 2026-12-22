@@ -91,8 +91,7 @@ synthetic history before using it on owner data.
    cache and pending queue, then use **Rebuild history cache** with other
    tabs closed. Compare the export before resuming practice.
 6. Record backup age, recovery time and unreconciled records. Re-enable
-   autodeploy after verification. If returning to Pages, combine the latest server and browser
-   exports with the Pages importer, then verify the combined history.
+   autodeploy after verification.
 
 ## Check export parity
 
@@ -104,10 +103,10 @@ session parser and progression functions. Keep the input files and report
 private.
 
 ```sh
-uv run --locked python scripts/site.py catalog
+task catalog
 node scripts/history-parity.mjs --compare recovered.json original.json
 ```
 
 For an origin move, repeat the import and confirm it adds zero sessions.
 Before cutover, check the MPS-850 and audible sound in Chrome on the
-Railway origin. Keep the Pages URL available for rollback.
+Railway origin.

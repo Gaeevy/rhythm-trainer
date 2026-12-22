@@ -2,12 +2,17 @@ version: '3'
 
 tasks:
   setup:
-    desc: Install locked dependencies and Git hooks
+    desc: Install locked dependencies and local Git hooks
+    cmds:
+      - task: deps
+      - task: toolchain
+      - sh scripts/install-hooks.sh
+
+  deps:
+    desc: Install locked dependencies
     cmds:
       - uv sync --locked
-      - task: toolchain
       - npm ci
-      - sh scripts/install-hooks.sh
 
   dev:
     desc: Run the local FastAPI application
@@ -18,35 +23,82 @@ tasks:
     cmd: uv run --locked python scripts/site.py serve {{.CLI_ARGS}}
 
   lint:
-    desc: Lint Python and JavaScript
-    cmd: npm run lint
+    desc: Lint JavaScript and Python
+    cmds:
+      - node_modules/.bin/eslint .
+      - uv run --locked ruff check
 
   format:
     desc: Format Python source and tests
     cmd: uv run --locked ruff format
 
-  test:
-    desc: Run Python and JavaScript tests
+  format:check:
+    cmd: uv run --locked ruff format --check
+
+  catalog:
+    cmd: uv run --locked python scripts/site.py catalog
+
+  test:js:
+    desc: Run Node tests with a current lesson catalog
     cmds:
-      - npm test
-      - uv run --locked python -m pytest
+      - task: catalog
+      - node --test
+
+  test:python:
+    desc: Run pytest with optional paths or flags
+    cmd: uv run --locked python -m pytest {{.CLI_ARGS}}
+
+  test:
+    desc: Run JavaScript and Python tests
+    cmds:
+      - task: test:js
+      - task: test:python
+
+  test:browser:static:
+    desc: Run Chrome on both static mounts or pass a focused suite
+    cmds:
+      - task: catalog
+      - node scripts/browser-smoke.mjs {{.CLI_ARGS}}
+
+  test:browser:backend:
+    desc: Run Chrome against an isolated FastAPI server and database
+    cmds:
+      - task: catalog
+      - uv run --locked sh scripts/test-backend.sh {{.CLI_ARGS}}
+
+  test:container:
+    desc: Verify Docker packaging, restart and recovery
+    cmds:
+      - task: catalog
+      - sh scripts/test-container.sh
+
+  check:docs:
+    desc: Check local Markdown links and headings
+    cmd: node scripts/check-docs.mjs
 
   check:fast:
-    desc: Verify tool versions, formatting, lint, and JavaScript tests
+    desc: Verify versions, links, formatting, lint and JavaScript tests
     cmds:
       - task: toolchain
-      - uv run --locked ruff format --check
-      - npm run check:fast
+      - task: check:docs
+      - task: format:check
+      - task: lint
+      - task: test:js
 
   check:
     desc: Run fast checks and Python tests
     cmds:
       - task: check:fast
-      - uv run --locked python -m pytest
+      - task: test:python
 
   build:
-    desc: Build the static Pages artifact
-    cmd: npm run build
+    desc: Build the static artifact
+    aliases: [build:static]
+    cmd: uv run --locked python scripts/site.py build
+
+  build:backend:
+    desc: Build a backend artifact in a new directory
+    cmd: uv run --locked python scripts/site.py build --backend --output {{.OUTPUT | default "_backend_site" | shellQuote}}
 
   toolchain:
     desc: Verify the installed versions and Python pins

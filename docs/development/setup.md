@@ -61,33 +61,18 @@ and minor version aligned with `requires-python` in `pyproject.toml`, then
 refresh `uv.lock` with `uv lock` when dependencies or the Python constraint
 change. `task toolchain` checks the Python constraint and actual runtime
 version and build. Edit [`.tool-versions`](../../.tool-versions) for Node.js, uv
-and Go Task. Both CI workflows use the
+and Go Task. CI uses the
 same [setup action](../../.github/actions/setup-toolchain/action.yml) to read
-the Node.js, uv and Go Task pins and run the same check. The image build
+the Node.js, uv and Go Task pins. The checks job verifies the toolchain. The image build
 uses the Python pin from `.python-version` and the other pins from
 `.tool-versions`. See
 [backend architecture](backend.md#service-and-storage).
 
 ### Local FastAPI service
 
-Use a new build directory and an empty disposable database for the backend
-Chrome scenarios. In the first terminal, start the service and note the test
-database path.
-
-```sh
-test_db_dir=$(mktemp -d)
-printf '%s\n' "$test_db_dir"
-task dev -- --output _backend_site --db-dir "$test_db_dir"
-```
-
-Open a second terminal and pass that path to the browser runner. The runner
-seeds synthetic accounts and rejects a database that already contains users.
-Use a fresh build directory and database for each run. Add `--sync-only` for
-the account and synchronization scenarios.
-
-```sh
-npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/ --backend-db-dir TEMP_DB_DIR
-```
+Run `task test:browser:backend` for a disposable database, isolated build
+and local FastAPI server. Use `TEST_PORT=8766 task test:browser:backend`
+if port 8765 is busy. See [browser suites](testing.md#checks).
 
 FastAPI keeps local SQLite data in `.rhythm-trainer/rhythm-trainer.sqlite3`
 across restarts. To isolate a test or a second local instance, create a

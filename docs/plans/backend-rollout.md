@@ -39,8 +39,9 @@ The local automated suite covers the authentication behaviors.
   the trigger tracks `main` with `checkSuites: true`, and `/healthz` is OK.
 - [ ] Verify deployed revision, HTTPS, `/healthz`, sign-in and history; compare
   a full export with the migration baseline, accounting for additional practice.
-- [ ] Check kit input and sound on Railway, and confirm Pages remains available.
-- [ ] Test autodeploy on the next documentation PR; record the result and
+- [x] Retire GitHub Pages after exporting history and verifying Railway health.
+- [ ] Check kit input and sound on Railway.
+- [ ] Test autodeploy on the documentation and CI PR; record the result and
   rollback checkpoint. Declare Railway the daily practice origin.
 
 Use the verified Stage 6B snapshot for this cutover as agreed. For subsequent

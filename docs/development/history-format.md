@@ -22,7 +22,7 @@ History keeps velocity aggregates and practice durations across versions.
 
 ### Session records
 
-[Pages history](../../src/session-history.js) stores the v1 envelope under
+[Static history](../../src/session-history.js) stores the v1 envelope under
 `rhythm-trainer.history.v1` in localStorage. Each record has a session ID, lesson
 identity and revision, timestamps and local practice date, BPM, active,
 assessed and logged durations, date splits, completed bars and loops, track
@@ -65,8 +65,8 @@ use the same logged duration.
 The live achievement contributes to lesson progression before finalization.
 The app finalizes before changing assessment configuration and writes
 history once per session. Both modes retain a session in memory if a write
-fails and include that session in exports. Pages rereads localStorage when
-saving. Separate Pages tabs can still race during read and write. FastAPI
+fails and include that session in exports. Static mode rereads localStorage when
+saving. Separate static tabs can still race during read and write. FastAPI
 mode uses a durable queue and an IndexedDB history cache. The last Score
 card uses separate local storage. [Browser sync](backend.md#browser-sync)
 

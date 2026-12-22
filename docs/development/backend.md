@@ -2,7 +2,7 @@
 
 One FastAPI service on Railway serves the packaged frontend and the versioned
 REST API over HTTPS. MIDI, audio, notation and scoring run in the browser.
-GitHub Pages remains a static fallback with browser-local history.
+Local development also supports a static mode with browser-local history.
 
 ## Service and storage
 

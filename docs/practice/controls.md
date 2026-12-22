@@ -1,8 +1,7 @@
 # Practice guide
 
 [Run locally](../../README.md#run-locally) or open the
-[live app](https://rhythm-trainer-production.up.railway.app/) in Chrome. Use
-[GitHub Pages](https://gaeevy.github.io/rhythm-trainer/) for static fallback.
+[live app](https://rhythm-trainer-production.up.railway.app/) in Chrome.
 
 ## Controls
 

@@ -18,14 +18,18 @@ import { offlineHistoryFlow, historyRetryFlow } from "./browser/history-sync.mjs
 
 const mounts = ["/", "/rhythm-trainer/"];
 const syncFlows = [offlineHistoryFlow, historyRetryFlow];
-const backendFlows = [catalogFlow, midiFlow, practiceFlow, backingFlow, trackFlow, failureRecovery,
-    practiceProgressFlow, liveMasteryFlow, analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, compactPanelFlow];
-const fullSuite = [
-    catalogFlow, lessonMenuFlow, practiceFlow, backingFlow, trackFlow, failureRecovery, midiFlow,
+const notationFlows = [
     notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationFeedbackFlow, noteheadMotionFlow,
-    missedNoteFlow, severityMotionFlow, mixedSwingFlow, notationCoverageFlow, cacheFlow, renderUpdatesFlow, toolbarFlow,
-    analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, sheetLayoutFlow, practiceProgressFlow, liveMasteryFlow, compactPanelFlow,
+    missedNoteFlow, severityMotionFlow, mixedSwingFlow, notationCoverageFlow, renderUpdatesFlow, sheetLayoutFlow,
 ];
+const practiceFlows = [
+    catalogFlow, lessonMenuFlow, practiceFlow, backingFlow, trackFlow, failureRecovery, midiFlow, toolbarFlow,
+    analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, practiceProgressFlow, liveMasteryFlow, compactPanelFlow,
+];
+const backendFlows = [...practiceFlows, ...notationFlows];
+// Only the static test server seeds a legacy cache. Exercise localStorage and asset paths on both mounts.
+const staticSmoke = [catalogFlow, cacheFlow, practiceFlow, midiFlow, backingFlow, stabilityFlow, practiceProgressFlow, liveMasteryFlow];
+const fullSuite = [...backendFlows, cacheFlow];
 const focusedSuites = {
     "progress-only": [practiceProgressFlow, liveMasteryFlow],
     "polish-only": [analyticsFlow, severityMotionFlow],
@@ -44,6 +48,8 @@ function readOptions(args) {
     const { values } = parseArgs({
         args,
         options: {
+            smoke: { type: "boolean" },
+            group: { type: "string" },
             list: { type: "boolean" },
             mount: { type: "string" },
             site: { type: "string" },
@@ -59,6 +65,9 @@ function readOptions(args) {
         throw new Error(`Unknown mount "${values.mount}". Use / or /rhythm-trainer/.`);
     }
     if (values.site === "") throw new Error("--site requires a build directory.");
+    if (values.smoke && (selected.length || values["backend-url"])) throw new Error("--smoke needs a static run without a focused suite.");
+    if (values.group !== undefined && (!values["backend-url"] || selected.length || values["sync-only"]
+        || !["practice", "notation"].includes(values.group))) throw new Error("Choose one backend group: practice or notation.");
     if (values["backend-url"] !== undefined) {
         if (!values.site || !values["backend-url"] || values.mount || (values["sync-only"] && selected.length)) {
             throw new Error("--backend-url requires a URL and --site. Choose at most one focused suite.");
@@ -68,11 +77,13 @@ function readOptions(args) {
             || url.pathname !== "/" || !values["backend-db-dir"]) {
             throw new Error("Backend checks require a loopback URL and --backend-db-dir for a fresh test database.");
         }
-        return { ...values, flows: values["sync-only"] ? [] : (focusedSuites[selected[0]] ?? backendFlows),
-            backendUrl: url.href, backendDbDir: values["backend-db-dir"], checkSync: selected.length === 0 };
+        const flows = values.group === "practice" ? practiceFlows : values.group === "notation" ? notationFlows : backendFlows;
+        const focused = focusedSuites[selected[0]]?.filter(flow => flow !== cacheFlow);
+        return { ...values, flows: values["sync-only"] ? [] : (focused ?? flows),
+            backendUrl: url.href, backendDbDir: values["backend-db-dir"], checkSync: selected.length === 0 && values.group !== "notation" };
     }
     if (values["sync-only"]) throw new Error("--sync-only requires the backend URL and test database.");
-    return { ...values, flows: focusedSuites[selected[0]] ?? fullSuite };
+    return { ...values, flows: values.smoke ? staticSmoke : focusedSuites[selected[0]] ?? fullSuite };
 }
 
 async function run({ flows, mount, site, backendUrl, backendDbDir, checkSync }) {
@@ -141,7 +152,7 @@ let options;
 try {
     options = readOptions(process.argv.slice(2));
 } catch (error) {
-    console.error(`${error.message}\nRun npm run test:browser -- --list for browser options.`);
+    console.error(`${error.message}\nRun task test:browser:static -- --list for browser options.`);
     process.exitCode = 2;
 }
 
@@ -150,6 +161,7 @@ if (options?.list) {
     for (const [name, flows] of Object.entries(focusedSuites)) {
         console.log(`--${name}: ${flows.map(flow => flow.name).join(", ")}`);
     }
+    console.log("--smoke: static CI suite. Backend groups: --group practice (includes sync) or --group notation.");
     console.log("--mount / or --mount /rhythm-trainer/: run on one mount");
     console.log("--site PATH: test an existing build");
     console.log(`--site PATH --backend-url URL --backend-db-dir DIR: ${[...backendFlows, ...syncFlows].map(flow => flow.name).join(", ")}`);

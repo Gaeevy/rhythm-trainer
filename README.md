@@ -1,8 +1,8 @@
 # Rhythm Trainer
 
-[**Open the trainer →**](https://rhythm-trainer-production.up.railway.app/) · [Static fallback](https://gaeevy.github.io/rhythm-trainer/) · [Documentation](docs/README.md)
+[**Open the trainer →**](https://rhythm-trainer-production.up.railway.app/) · [Documentation](docs/README.md)
 
-[![Check backend](https://github.com/Gaeevy/rhythm-trainer/actions/workflows/backend.yml/badge.svg)](https://github.com/Gaeevy/rhythm-trainer/actions/workflows/backend.yml) [![Check and deploy Pages](https://github.com/Gaeevy/rhythm-trainer/actions/workflows/pages.yml/badge.svg)](https://github.com/Gaeevy/rhythm-trainer/actions/workflows/pages.yml)
+[![CI](https://github.com/Gaeevy/rhythm-trainer/actions/workflows/ci.yml/badge.svg)](https://github.com/Gaeevy/rhythm-trainer/actions/workflows/ci.yml)
 
 A browser-based drum-practice app for the **Millenium MPS-850**, built for
 **Chrome on macOS**. Play with MIDI or a keyboard, loop custom JSON lessons,
@@ -13,7 +13,7 @@ a metronome or a [backing track](docs/authoring/backing.md).
 
 The screenshot shows a demo with simulated input. The app runs in the browser.
 FastAPI serves the production frontend and syncs practice history to SQLite.
-The static fallback keeps history in browser storage.
+The local static mode keeps history in browser storage.
 
 ## Run locally
 
