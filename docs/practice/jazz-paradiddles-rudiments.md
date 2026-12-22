@@ -32,6 +32,10 @@ have parenthesized noteheads.
 | 02.06 · Offbeat Accents I | 65 | 100 | 1 | Accent the offbeats after 1 and 3. |
 | 02.07 · Offbeat Accents II | 60 | 95 | 1 | Accent the offbeats after 2 and 4, the second strokes of the doubles. |
 | 02.08 · Moving Accents | 60 | 95 | 4 | Change accent position every bar in the order 02.04–02.07. |
+| 02.09A · Prep: Unison Strokes | 80 | — | 1 | Play R on 2 and L on 4, each with the pedal. Rest on 1 and 3. |
+| 02.09B · Prep: Swing Doubles | 80 | — | 1 | Add the swung second stroke of RR and LL. Close the pedal only on the first stroke of each double. |
+| 02.09C · Prep: Pedal on 2 | 80 | — | 1 | Play the full paradiddle. Close the pedal with R on 2 only. |
+| 02.09D · Prep: Pedal on 4 | 80 | — | 1 | Keep the same sticking. Close the pedal with L on 4 only. |
 | 02.09 · Swing Paradiddle with Hi-hat | 70 | 105 | 1 | Keep the snare even and add the hi-hat pedal on 2 and 4. |
 | 02.10 · Downbeat Accents with Hi-hat | 65 | 100 | 1 | Keep the pedal on 2 and 4 while accenting 1 and 3. |
 | 02.11 · Backbeat Accents with Hi-hat | 65 | 100 | 1 | Land each backbeat accent together with the pedal. |
@@ -54,6 +58,14 @@ consolidate those skills and are optional before Stage 03.
 Long-term practice targets are **100–120 BPM** for swing feel,
 **90–110 BPM** for accents and **80–100 BPM** for pedal independence,
 four-limb coordination and orchestration.
+
+### Prepare for 02.09
+
+Use A–D as optional drills. Spend about a minute on each, then play 02.09
+for two minutes at the same tempo. Set the full lesson to match the drills
+as it starts at 70 BPM. Listen for a single attack on each paired stroke.
+Compare Consistency in C and D at equal BPM. Alternate their order across
+days. The score identifies the beat. Check the prescribed hand yourself.
 
 ## Stage 03 — Six-note Rudiments
 

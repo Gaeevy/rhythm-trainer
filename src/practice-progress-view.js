@@ -1,3 +1,5 @@
+import { SCORING_VERSION } from "./session-summary.js";
+import { setupSessionReport, reportable } from "./session-report.js";
 import { activityLevel, calendarDate, indexPractice, lessonProgress, localDate,
     MINUTE_MS, offsetDays, PROGRESSION, recentDuration } from "./practice-progress.js";
 
@@ -26,6 +28,7 @@ function prepareDownload(link, text, filename) {
 export class PracticeProgressView {
     constructor(history, lessonPicker, currentLesson) {
         this.history = history;
+        setupSessionReport(() => this.attempts());
         this.lessonPicker = lessonPicker;
         this.currentLesson = currentLesson;
         this.trigger = element("daily-practice");
@@ -123,8 +126,20 @@ export class PracticeProgressView {
         this.scheduleMidnight();
     }
 
+    attempts() {
+        const { entry } = this.currentLesson();
+        return this.reports.get(entry?.id)?.filter(s => s.lessonRevision === entry.lessonRevision) ?? [];
+    }
+
     update(message = "", warning = false) {
-        this.index = indexPractice(this.history.sessions);
+        const sessions = this.history.sessions;
+        this.index = indexPractice(sessions);
+        this.reports = new Map();
+        for (const session of sessions) {
+            if (!reportable(session)) continue;
+            if (!this.reports.has(session.lessonId)) this.reports.set(session.lessonId, []);
+            this.reports.get(session.lessonId).push(session);
+        }
         this.lessonPicker.updateProgress(this.index, this.currentLesson().masteryMeter?.achievement);
         this.renderLesson();
         this.renderDailyGoal();
@@ -142,6 +157,7 @@ export class PracticeProgressView {
         const { entry, lastSession, showingSaved, masteryMeter, currentBpm } = this.currentLesson();
         this.renderMastery();
         element("lesson-history").hidden = !entry;
+        element("open-report").hidden = !this.attempts().length;
         if (!entry) return;
         const { historicalBpm, targetBpm, previouslyMastered, durationMs, latest } =
             lessonProgress(this.index, entry, { currentBpm });
@@ -167,7 +183,7 @@ export class PracticeProgressView {
         time.title = `Total logged practice for this lesson: ${time.textContent}`;
         time.setAttribute("aria-label", time.title);
 
-        const latestScore = latest && latest.scoringVersion <= 3 ? latest.liveScores.overall : null;
+        const latestScore = latest && latest.scoringVersion <= SCORING_VERSION ? latest.liveScores.overall : null;
         const score = latest ? (latestScore === null ? null : Math.round(latestScore)) : lastSession?.score;
         const lastBpm = latest?.bpm ?? lastSession?.bpm;
         const alreadyShown = showingSaved && lastSession && score === lastSession.score && lastBpm === lastSession.bpm;

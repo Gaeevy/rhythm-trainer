@@ -354,3 +354,61 @@ output { font-variant-numeric: tabular-nums; }
 .history-account [hidden] {
   display: none;
 }
+
+/* Session review stays out of the playing surface. */
+#open-report {
+  width: calc(100% - 40px); margin: 0 20px 16px; padding: 10px 12px;
+  color: var(--accent); background: #2a392b; border-color: #455441;
+  text-align: left; font-size: 13px; font-weight: 600;
+}
+#open-report span { float: right; }
+#open-report:hover { background: #354635; }
+.practice:has(#start-stop[data-running="true"]) #open-report { display: none; }
+#session-report {
+  width: min(660px, calc(100% - 20px)); max-width: none; max-height: 92dvh; padding: 22px;
+  background: #1d2921; color: #f2f0e7; border: 1px solid #435346; border-radius: 14px;
+  font-size: 13px; font-variant-numeric: tabular-nums; box-shadow: 0 16px 70px #0006;
+}
+#session-report::backdrop { background: #07140ede; }
+#session-report header, .report-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#session-report h2, #session-report h3 { margin: 0; }
+#session-report h3 { font-size: 15px; }
+#session-report header button { font-size: 22px; background: transparent; color: inherit; width: 32px; }
+#report-lesson { color: var(--accent); margin: 0 0 12px; }
+#session-report select { height: 36px; font-size: 13px; padding: 5px 8px; }
+#session-report section { margin-top: 16px; padding-top: 14px; border-top: 1px solid #405045; }
+#report-scores { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+#report-scores strong { display: block; color: #f2f0e7; font-size: 23px; margin-top: 3px; }
+#report-scores div:first-child strong { color: var(--accent); }
+#report-pair { margin-top: 10px; }
+#report-bias { margin: 12px 0 6px; }
+#report-distribution:not([hidden]) { display: flex; gap: 3px; padding: 6px 0 22px; }
+#report-distribution div { height: 48px; flex: 1; position: relative; border-bottom: 1px solid #536353; }
+#report-distribution i { position: absolute; bottom: 0; width: 100%; background: #98bdb0; border-radius: 3px 3px 0 0; }
+#report-distribution div:nth-child(n+7) i { background: #d7b27c; }
+#report-distribution div:nth-child(6) i { background: var(--accent); }
+#report-distribution span { position: absolute; top: 100%; width: 100%; text-align: center; font-size: 10px; color: var(--muted); padding-top: 4px; }
+.report-scroll { overflow: auto; margin-top: 8px; max-height: 235px; }
+#session-report table { border-spacing: 0; width: 100%; font-size: 12px; text-align: right; white-space: nowrap; }
+#session-report th, #session-report td { padding: 6px; }
+#session-report th { color: var(--muted); font-weight: 500; }
+#session-report th:first-child { text-align: left; }
+#session-report thead th { position: sticky; top: 0; background: #1d2921; z-index: 1; }
+#report-beats tr:first-child { background: #2a392b; color: var(--accent); }
+#session-report #report-metric { width: 130px; }
+#report-history :is(th,td) { text-align: center; }
+#report-history th:first-child { position: sticky; left: 0; background: #1d2921; width: 96px; }
+#report-history thead th:first-child { z-index: 2; }
+#report-history button {
+  width: 100%; min-width: 55px; padding: 7px; color: inherit; font-weight: 600;
+  background: color-mix(in srgb, #537742 var(--score), #243027);
+}
+#report-history button[aria-pressed="true"], #report-history button:hover { border-color: var(--accent); }
+.report-note { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 8px 0 0; }
+@media (max-width: 520px) {
+  #session-report { padding: 12px; }
+  #session-report th, #session-report td { padding: 6px 3px; font-size: 11px; }
+  #report-scores { font-size: 11px; gap: 5px; }
+  #report-scores strong { font-size: 18px; }
+  #session-report #report-metric { width: 114px; }
+}

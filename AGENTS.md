@@ -24,6 +24,13 @@ Use the [index](docs/README.md) for other tasks and active plans. Consult
 | Local setup, checks, source files | [Setup](docs/development/setup.md#setup) · [Checks](docs/development/testing.md#checks) · [Code map](docs/development/testing.md#code-map) |
 | CI, Railway, recovery | [CI](docs/development/testing.md#packaging-and-release) · [Release](docs/operations/railway.md#release-from-github) · [Snapshot](docs/operations/backups.md#back-up-the-volume-and-history) · [Restore](docs/operations/backups.md#roll-back-or-restore) |
 
+## Production migrations
+
+Before merging a SQLite migration that will autodeploy, or applying one
+directly, use the [backup skill](.agents/skills/backup/SKILL.md) with the
+owner's authorization. Confirm the snapshot passed verification before
+proceeding. See the [backup policy](docs/operations/backups.md#back-up-the-volume-and-history).
+
 ## Project constraints
 
 - Keep the local static and Railway frontends in small JavaScript ES

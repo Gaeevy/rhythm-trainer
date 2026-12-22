@@ -4,6 +4,7 @@
 
 - [Connect the kit and start a loop](practice/controls.md). Adjust sound and read feedback on the score.
 - [Track progress](practice/progress.md). Check mastery and daily practice time.
+  [Review a session](practice/progress.md#session-report) and compare tempos.
   [Move or recover practice history](practice/progress.md#import-export-and-sync) with a JSON export.
 - [Follow Jazz Paradiddles](practice/jazz-paradiddles.md). Pick a stage and set practice targets.
 

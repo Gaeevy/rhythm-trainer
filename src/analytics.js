@@ -1,3 +1,4 @@
+import { collectPairs } from "./coordination.js";
 import { TimingStatus } from "./assessment.js";
 import { barWeight, gaussianQuality } from "./score-quality.js";
 import { projectDynamicBars, summarizeDynamicBars } from "./dynamic-analytics.js";
@@ -86,7 +87,7 @@ function summarize(bars, instruments, hasConsistency, dynamics, stability, recen
     return { pads, timing: padScore, consistency, dynamics, stability, overall };
 }
 
-function projectBars(assessment, completedBars) {
+function projectBars(assessment, completedBars, pairs) {
     if (!Number.isSafeInteger(completedBars) || completedBars < 0) {
         throw new RangeError("completedBars must be a nonnegative safe integer");
     }
@@ -126,6 +127,7 @@ function projectBars(assessment, completedBars) {
                 errors.push(error);
             }
             if (members.length > 1) {
+                if (pairs) collectPairs(pairs, tick, members, errors, CONSISTENCY_WIDTH_MS);
                 bar.consistency.opportunities++;
                 if (errors.every(error => error !== null)) {
                     const spread = Math.max(...errors) - Math.min(...errors);
@@ -147,7 +149,8 @@ function projectBars(assessment, completedBars) {
 
 /** Score finalized assessment results without changing the assessment. */
 export function scoreWholeSession(assessment, completedBars) {
-    const { bars, instruments, hasConsistency } = projectBars(assessment, completedBars);
+    const pairs = new Map();
+    const { bars, instruments, hasConsistency } = projectBars(assessment, completedBars, pairs);
     const velocityBars = projectDynamicBars(assessment, completedBars);
     const { dynamics, stability, dynamicsPads, stabilityPads, dynamicsStats, stabilityStats } =
         summarizeDynamicBars(assessment, velocityBars, completedBars, false);
@@ -157,6 +160,7 @@ export function scoreWholeSession(assessment, completedBars) {
         dynamicsPads: padScores(dynamicsPads),
         stabilityPads: padScores(stabilityPads),
         dynamicsStats, stabilityStats,
+        coordination: pairs.size ? { version: 1, pairs: [...pairs.values()] } : null,
         simultaneousGroups: bars.reduce((total, bar) => total + bar.consistency.opportunities, 0),
     };
 }
