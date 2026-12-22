@@ -17,8 +17,8 @@ function quantity(count, singular) {
     return `${count} ${singular}${count === 1 ? "" : "s"}`;
 }
 
-function prepareDownload(link, history, filename, date) {
-    const data = new Blob([history.export(date)], { type: "application/json" });
+function prepareDownload(link, text, filename) {
+    const data = new Blob([text], { type: "application/json" });
     link.href = URL.createObjectURL(data);
     link.download = filename;
 }
@@ -78,9 +78,10 @@ export class PracticeProgressView {
             const file = fileInput.files[0];
             fileInput.value = "";
             if (!file) return;
+            this.update("Importing practice history…");
             try {
-                const added = history.import(await file.text());
-                this.update(`Imported ${quantity(added, "session")}. Existing sessions were kept.`);
+                const added = await history.import(await file.text());
+                if (added !== undefined) this.update(`Imported ${quantity(added, "session")}. Existing sessions were kept.`);
             } catch (error) {
                 this.update(error.message, true);
             }
@@ -94,10 +95,30 @@ export class PracticeProgressView {
                 this.update(`Could not clear practice history. ${error.message}`, true);
             }
         });
-        element("history-retry").addEventListener("click", () => {
-            history.retry();
-            this.update("Practice history saved.");
+        element("history-retry").addEventListener("click", async () => {
+            await history.retry();
+            this.update(history.backend ? "" : "Practice history saved.");
         });
+        if (history.backend) {
+            element("history-clear").hidden = true;
+            element("history-storage-help").textContent = "Exports include sessions waiting to sync. Imports need a server connection.";
+            this.conflictButton = document.createElement("button");
+            this.conflictButton.type = "button";
+            this.conflictButton.textContent = "Export conflicts";
+            this.conflictButton.addEventListener("click", () => this.download(
+                history.exportConflicts(), "rhythm-trainer-history-conflicts.json"));
+            const rebuild = document.createElement("button");
+            rebuild.type = "button";
+            rebuild.textContent = "Rebuild history cache";
+            rebuild.addEventListener("click", async () => {
+                if (!window.confirm("Rebuild saved history from the server? Export a backup and close other Rhythm Trainer tabs first. Sessions waiting to sync will be kept.")) return;
+                try {
+                    await history.rebuildCache();
+                    this.update();
+                } catch (error) { this.update(error.message, true); }
+            });
+            element("history-clear").after(this.conflictButton, rebuild);
+        }
         this.update();
         this.scheduleMidnight();
     }
@@ -109,9 +130,10 @@ export class PracticeProgressView {
         this.renderDailyGoal();
         if (this.popover.matches(":popover-open")) this.renderActivity();
         const status = element("history-status");
-        status.textContent = this.history.warning || message;
+        status.textContent = message || this.history.warning || this.history.syncStatus || "";
         status.dataset.warning = String(Boolean(this.history.warning || warning));
-        element("history-retry").hidden = !this.history.pending.length;
+        element("history-retry").hidden = !this.history.pending.length && !this.history.networkWarning;
+        if (this.conflictButton) this.conflictButton.hidden = !this.history.conflicts.length;
         element("history-warning").textContent = this.history.warning;
         element("history-warning").hidden = !this.history.warning;
     }
@@ -145,7 +167,7 @@ export class PracticeProgressView {
         time.title = `Total logged practice for this lesson: ${time.textContent}`;
         time.setAttribute("aria-label", time.title);
 
-        const latestScore = latest?.liveScores.overall;
+        const latestScore = latest && latest.scoringVersion <= 3 ? latest.liveScores.overall : null;
         const score = latest ? (latestScore === null ? null : Math.round(latestScore)) : lastSession?.score;
         const lastBpm = latest?.bpm ?? lastSession?.bpm;
         const alreadyShown = showingSaved && lastSession && score === lastSession.score && lastBpm === lastSession.bpm;
@@ -279,7 +301,7 @@ export class PracticeProgressView {
         }
         this.clearActivityDownload();
         if (this.index.days.has(this.selectedDay)) {
-            prepareDownload(this.activityExport, this.history, `rhythm-trainer-practice-${this.selectedDay}.json`, this.selectedDay);
+            prepareDownload(this.activityExport, this.history.export(this.selectedDay), `rhythm-trainer-practice-${this.selectedDay}.json`);
         }
         this.renderDay(this.selectedDay);
     }
@@ -311,12 +333,18 @@ export class PracticeProgressView {
         }));
     }
 
-    exportHistory() {
-        this.history.refresh();
+    download(text, filename) {
         const link = document.createElement("a");
-        prepareDownload(link, this.history, `rhythm-trainer-history-${localDate(Date.now())}.json`);
+        prepareDownload(link, text, filename);
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    async exportHistory() {
+        const revision = this.history.revision;
+        await this.history.refresh();
+        if (this.history.backend && (!this.history.available || revision !== this.history.revision)) return;
+        this.download(this.history.export(), `rhythm-trainer-history-${localDate(Date.now())}.json`);
         this.update("Practice history exported.");
     }
 }

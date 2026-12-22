@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { exposeHistoryReader, readBackendSessions } from "./history-data.mjs";
 import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
 
 export async function analyticsFlow(browser, url) {
@@ -332,6 +333,7 @@ export async function lastSessionFlow(browser, url) {
             assert.equal(await timer.textContent(), duration);
             assert.equal(await label.textContent(), name);
         };
+        const scoreHit = errorMs => timedKey(page, "KeyF", 0, errorMs, { sharedAnchor: true });
         await choose(first);
         await expectCard("—", "0:00", "Session");
         await page.locator("#practice-panel > summary").click();
@@ -339,7 +341,7 @@ export async function lastSessionFlow(browser, url) {
         await observePlayback(page);
         await start();
         await observeClock();
-        await timedKey(page, "KeyF", 0);
+        await scoreHit(0);
         await scored();
         await start();
         await stopped(page);
@@ -359,7 +361,7 @@ export async function lastSessionFlow(browser, url) {
         await observePlayback(page);
         await start();
         await observeClock();
-        await timedKey(page, "KeyF", 0, 50);
+        await scoreHit(50);
         await scored();
         await page.reload();
         await waitForLesson(page, second);
@@ -390,7 +392,7 @@ export async function lastSessionFlow(browser, url) {
         await observePlayback(page);
         await start();
         await observeClock();
-        await timedKey(page, "KeyF", 0, 40);
+        await scoreHit(40);
         await scored();
         await start();
         await page.reload();
@@ -403,9 +405,10 @@ export async function lastSessionFlow(browser, url) {
     } finally { await context.close(); }
 }
 
-export async function stabilityFlow(browser, url) {
+export async function stabilityFlow(browser, url, { backend = false } = {}) {
     const context = await browser.newContext({ viewport: { width: 1680, height: 1000 } });
     await mockMidi(context, { ports: ["kit"] });
+    if (backend) await exposeHistoryReader(context);
     try {
         const page = await context.newPage();
         const errors = [];
@@ -451,7 +454,8 @@ export async function stabilityFlow(browser, url) {
         assert.equal(await stability.textContent(), "75");
         await page.locator("#start-stop").click();
         await stopped(page);
-        const history = await page.evaluate(() => JSON.parse(localStorage.getItem("rhythm-trainer.history.v1")).sessions.at(-1));
+        const history = backend ? (await readBackendSessions(page, 1)).at(-1)
+            : await page.evaluate(() => JSON.parse(localStorage.getItem("rhythm-trainer.history.v1")).sessions.at(-1));
         assert.equal(history.stability.evaluationCount, 18);
         assert.equal(history.stability.pads.kick.evaluationCount, 5);
         assert.equal(history.scoringVersion, 3);

@@ -187,11 +187,22 @@ bars and unattended bars add no time. Partial-track practice counts, even
 with low scores. An attempt that ends before its first participating bar
 closes stays in history with zero logged time.
 
-In **Practice Settings → Practice History**, export a JSON backup, import a
-backup or clear detailed history with confirmation. Import keeps existing
-sessions and skips matching IDs with identical data. A conflicting ID
-rejects the import. History is local to the browser and site origin.
-Export and import to move between localhost, GitHub Pages or another
-browser. If storage is full or unavailable, export before closing the tab
-to keep unsaved sessions. Existing settings and saved Score card results
-have separate storage and remain available after clearing detailed history.
+In **Practice settings → Practice History**, export or import a JSON
+backup. Import keeps existing sessions and skips matching IDs with
+identical data. A conflicting ID rejects the import. Use export and
+import to move history between origins or browsers. Export before closing
+the tab if the app reports a storage failure.
+
+On GitHub Pages, the browser holds the history for that origin and
+**Clear history** removes it after confirmation. The FastAPI version
+requires sign-in and syncs append-only history. With the app already open,
+you can keep practicing during a connection loss once the lesson and its
+audio have loaded. Sessions waiting to sync survive browser restarts and
+are included in full and daily exports. Load the app with a connection
+after restarting. Sign in again if the session expired. Imports need a
+server connection.
+
+**Sign out** hides account history. The same account can sync its pending
+sessions after signing in again. Use **Export conflicts** to save any
+local copy that differs from a saved server session. Preferences and the
+last Score card stay in browser storage.

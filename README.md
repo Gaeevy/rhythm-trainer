@@ -16,9 +16,16 @@ Python serves it locally and packages it for GitHub Pages.
 
 ## Run locally
 
+Install the repository-pinned tools with mise or asdf. With mise, run
+`mise install`, then:
+
 ```sh
-python3 scripts/site.py
+mise exec -- task setup
+mise exec -- task dev
 ```
+
+Use `task dev:static` for the static development server. See
+[development setup](docs/development.md#setup) for toolchain details and checks.
 
 Open [localhost:8000](http://localhost:8000) in Chrome. Choose a lesson and press
 **Start loop** or **Space**. Connect the kit's USB MIDI port to use the pads.

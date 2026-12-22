@@ -352,3 +352,15 @@ export class SessionHistory {
         this.warning = "";
     }
 }
+
+/** Compare complete records with the same legacy Stability defaults as the v1 importer. */
+export function sameSession(left, right) {
+    function normalized(session) {
+        const scores = value => ({ stability: null, ...value });
+        return { ...session, liveScores: scores(session.liveScores), sessionScores: scores(session.sessionScores),
+            instruments: Object.fromEntries(Object.entries(session.instruments).map(([id, stats]) => [id, scores(stats)])) };
+    }
+    return JSON.stringify(canonical(normalized(left))) === JSON.stringify(canonical(normalized(right)));
+}
+
+export { serialize as serializeHistory };

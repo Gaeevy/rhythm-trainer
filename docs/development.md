@@ -2,44 +2,143 @@
 
 ## Setup
 
-[Run locally](../README.md#run-locally). For checks, initialize
-[fnm](https://github.com/Schniz/fnm) and use the Node version in
-[`.node-version`](../.node-version).
+The repository pins Node.js, uv and Go Task in
+[`.tool-versions`](../.tool-versions). On macOS, install mise with
+`brew install mise`, then run `mise install` from the repository root. mise
+reads this existing file and keeps each pinned tool in its own install
+directory. Use `mise exec -- <command>` to run a command with these versions,
+without changing your global PATH. asdf also reads `.tool-versions`.
+
+uv installs the Python version in
+[`.python-version`](../.python-version) into its managed runtimes. This file
+accepts a major.minor or major.minor.patch pin.
+[Node.js releases](https://nodejs.org/en/download) ·
+[uv installation](https://docs.astral.sh/uv/getting-started/installation/) ·
+[Go Task releases](https://github.com/go-task/task/releases)
+
+If `uv sync` reports that no managed Python interpreter is available, install
+the pinned version with `mise exec -- uv python install "$(cat .python-version)"`.
+
+If you use fnm, read the Node.js version from the shared pin.
 
 ```sh
-fnm install
-fnm use
-npm ci
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-dev.txt
-sh scripts/install-hooks.sh
+node_version=$(awk '$1 == "nodejs" {print $2}' .tool-versions)
+fnm install "$node_version"
+fnm use "$node_version"
 ```
 
-The lint command uses Ruff from `.venv` when present. Chrome is required for
-browser checks. npm and Python dependencies are development tools.
+```sh
+mise exec -- task setup
+mise exec -- task dev
+```
+
+To run `task` directly in zsh, add this line to `~/.zshrc`, open a new
+terminal, then run `mise install` in the repository:
+
+```sh
+eval "$(mise activate zsh)"
+```
+
+With mise or asdf active, `task setup` and `task dev` use the repository pins.
+
+Open [localhost:8000](http://localhost:8000) in Chrome. `task setup` installs
+dependencies from `uv.lock` and `package-lock.json` and installs the Git
+hooks. `task dev` builds an isolated artifact in a temporary directory,
+serves it through FastAPI and responds at `/healthz`. Restart after frontend
+edits to rebuild. Run `task dev:static` for the static development server
+with live catalog generation and browser-local practice history. FastAPI
+mode uses an account and syncs practice history. Create the local account
+once before signing in. Use `task dev -- --port 8001` to choose another
+port. [Account commands](#account-commands)
+
+### Toolchain updates
+
+Edit [`.python-version`](../.python-version) to change Python. Keep its major
+and minor version aligned with `requires-python` in `pyproject.toml`, then
+refresh `uv.lock` with `uv lock` when dependencies or the Python constraint
+change. `task toolchain` checks the Python constraint and actual runtime
+version and build. Edit [`.tool-versions`](../.tool-versions) for Node.js, uv
+and Go Task. Both CI workflows use the
+same [setup action](../.github/actions/setup-toolchain/action.yml) to read
+the Node.js, uv and Go Task pins and run the same check. The image build
+uses the Python pin from `.python-version` and the other pins from
+`.tool-versions`. See
+[the migration roadmap](backend-migration.md#target-architecture-and-repository).
+
+### Local FastAPI service
+
+Use a new build directory and an empty disposable database for the backend
+Chrome scenarios. In the first terminal, start the service and note the test
+database path.
+
+```sh
+test_db_dir=$(mktemp -d)
+printf '%s\n' "$test_db_dir"
+task dev -- --output _backend_site --db-dir "$test_db_dir"
+```
+
+Open a second terminal and pass that path to the browser runner. The runner
+seeds synthetic accounts and rejects a database that already contains users.
+Use a fresh build directory and database for each run. Add `--sync-only` for
+the account and synchronization scenarios.
+
+```sh
+npm run test:browser -- --site _backend_site --backend-url http://127.0.0.1:8000/ --backend-db-dir TEMP_DB_DIR
+```
+
+FastAPI keeps local SQLite data in `.rhythm-trainer/rhythm-trainer.sqlite3`
+across restarts. To isolate a test or a second local instance, create a
+private directory outside the site artifact and pass `--db-dir DIR` to
+`task dev --`. Tests and CI use temporary databases. FastAPI applies SQLite
+migrations before serving requests. `/healthz` checks that the database and
+expected schema are readable.
+
+### Account commands
+
+Run these commands from an interactive terminal. Use `create-user` once for
+the owner. Use `reset-password` to recover access and revoke that account's
+sessions. Use `revoke-sessions` after restoring a database and before reopening
+the service. The password commands prompt twice without showing the password.
+
+```sh
+mise exec -- uv run --locked python -m backend.accounts --local create-user owner
+mise exec -- uv run --locked python -m backend.accounts --local reset-password owner
+mise exec -- uv run --locked python -m backend.accounts --local revoke-sessions
+```
+
+For a custom local directory, place `--db-dir DIR` before the command name.
+On the production service, omit `--local` and use the service environment
+with the mounted volume. `RHYTHM_TRAINER_ORIGIN` specifies the public HTTPS
+origin without a trailing slash. `RAILWAY_VOLUME_MOUNT_PATH` is set by
+Railway. The backend checks that this directory is mounted and writable.
+[Railway volumes](https://docs.railway.com/volumes#provided-variables)
+
+The local auth API accepts `localhost` and `127.0.0.1` on the selected port.
+For each API write, the `Origin` header must match the host used for that
+request. Use the sign-in form to open the FastAPI practice page.
+See the [API contract](backend-migration.md#storage-and-api) for server routes
+and [Practice History](practice.md#practice-progress) for browser sync.
 
 ### Git hooks
 
-Run `sh scripts/install-hooks.sh` once per clone and again after a hook changes.
-The installer copies the tracked hooks into Git's hooks directory so they also
-run after branch switches. Integrate an existing custom hook before installing.
+`task setup` installs the tracked hooks into Git's hooks directory. Run
+`sh scripts/install-hooks.sh` after a hook changes. The installer preserves
+existing custom hooks and asks for integration if it finds one.
 
-- **Pre-commit** blocks direct commits to `main` and checks the staged files
-  for whitespace errors and JavaScript, Python and JSON syntax errors.
-- **Pre-push** runs the fast checks from a temporary copy of each branch tip
-  being pushed. It uses the checkout's npm dependencies and automatically uses
-  `.venv` when present. For tips that predate the hook, it runs `npm test`.
-  Tag pushes and branch deletions skip these checks. CI runs the HTTP and
-  Chrome checks on PRs and on `main`.
+- **Pre-commit** blocks direct commits to `main` and checks staged whitespace
+  and JavaScript, Python and JSON syntax.
+- **Pre-push** runs `task check:fast` against a temporary archive of the commit
+  being pushed, with the checkout's npm dependencies. Tag pushes and branch
+  deletions skip these checks.
 
 ## Checks
 
 | Change | Check |
 | --- | --- |
-| JavaScript or Python source | `npm run lint` runs ESLint and Ruff. Use `npm run lint:js` or `npm run lint:python` to run one linter. |
-| Code or lessons | `npm test` generates the catalog and runs Node unit and integration tests. To rerun one file after generating the catalog, use `node --test test/practice-progress.test.js`. |
-| Fast verification before a push | `npm run check:fast` runs the linters and Node tests. |
-| Python tooling, catalog or packaging | `npm run test:tools` runs Python tests, including a real HTTP server on `127.0.0.1`. |
+| JavaScript or Python source | `task lint` runs ESLint and Ruff. `task format` formats Python source and tests with Ruff. |
+| Code or lessons | `task test` runs the Node tests and all Python tests. `npm test` runs only the Node suite and regenerates the catalog. |
+| Standard checks | `task check` verifies the toolchain, formatting, lint and all tests above. CI also runs the Chrome checks for each serving mode. |
+| Python tooling, catalog or packaging | `npm run test:tools` runs the packaging and catalog tests, including a real HTTP server on `127.0.0.1`. |
 | Dynamics and Stability UI | `npm run test:browser -- --analytics-only` checks the scores, notation, velocity markers, storage and layout. Use `--stability-only` for the focused Stability check. |
 | Practice panel and velocity feedback | `npm run test:browser -- --compact-panel-only` checks sidebar and stacked layouts, pad score alignment, full-width meters, MIDI feedback and resets. |
 | Practice Progress or Live Mastery Meter UI | `npm run test:browser -- --progress-only` runs the focused suite. Other browser suites are listed by `npm run test:browser -- --list`. |
@@ -198,7 +297,7 @@ for qualification and the visible states.
 
 ## Packaging and release
 
-`npm run build` validates lessons and recreates `_site/` with runtime assets and
+`task build` validates lessons and recreates `_site/` with runtime assets and
 notices. The build owns that directory and `generated/lesson-catalog.js`.
 
 The generated index uses a relative base URL to `runtime/<content-hash>/`.
@@ -212,6 +311,10 @@ for checks, merge, wait for Pages, then verify the live lesson list, notation,
 keyboard/MIDI, mixer and console. Record verification in the PR or handoff.
 README screenshots in `docs/images/` show simulated input in the actual app;
 refresh them after major UI changes.
+
+The [Railway runbook](railway.md) covers the production image, local
+container rehearsal, backups and recovery. Follow its
+[GitHub release procedure](railway.md#release-from-github) after cutover.
 
 ## Asset sources
 
@@ -239,8 +342,8 @@ instrument and by prescribed category. Scoring version 2 records retain
 their pair counts and scores. Scoring version 1 records can lack Stability.
 History keeps velocity aggregates and practice durations across versions.
 
-[History](../src/session-history.js) stores `{ version: 1, sessions: [...] }`
-under `rhythm-trainer.history.v1`. Each record has a session ID, lesson
+[Pages history](../src/session-history.js) stores the v1 envelope under
+`rhythm-trainer.history.v1` in localStorage. Each record has a session ID, lesson
 identity and revision, timestamps and local practice date, BPM, active,
 assessed and logged durations, date splits, completed bars and loops, track
 configuration, input mode, stop reason, scoring version and effective
@@ -273,11 +376,10 @@ use the same logged duration.
 
 The live achievement contributes to lesson progression before finalization.
 The app finalizes before changing assessment configuration and writes
-history once per session. A pending session remains in memory after a write
-failure and is included in exports. History imports validate before writing.
-A save rereads storage to pick up completed writes from other tabs. Concurrent
-writes from separate tabs can race because localStorage has no transaction
-across read and write. The legacy Score card record remains separate because
-it has no reliable practice date, track configuration or detailed statistics.
+history once per session. Both modes retain a session in memory if a write
+fails and include that session in exports. Pages rereads localStorage when
+saving. Separate Pages tabs can still race during read and write. FastAPI
+mode uses a durable queue and an IndexedDB history cache. The last Score
+card uses separate local storage. [Authentication and synchronization](backend-migration.md#authentication-and-synchronization)
 
 See [Checks](#checks) for the focused Practice Progress and Live Mastery Meter suite.

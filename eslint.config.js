@@ -1,7 +1,7 @@
 import globals from "globals";
 
 export default [
-    { ignores: [".venv/", "_site/", "generated/", "assets/"] },
+    { ignores: [".venv*/", "_site/", "_backend_site/", "generated/", "assets/"] },
     {
         files: ["**/*.{js,mjs}"],
         rules: {

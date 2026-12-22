@@ -1,0 +1,53 @@
+version: '3'
+
+tasks:
+  setup:
+    desc: Install locked dependencies and Git hooks
+    cmds:
+      - uv sync --locked
+      - task: toolchain
+      - npm ci
+      - sh scripts/install-hooks.sh
+
+  dev:
+    desc: Run the local FastAPI application
+    cmd: uv run --locked python -m scripts.dev {{.CLI_ARGS}}
+
+  dev:static:
+    desc: Run the static development server
+    cmd: uv run --locked python scripts/site.py serve {{.CLI_ARGS}}
+
+  lint:
+    desc: Lint Python and JavaScript
+    cmd: npm run lint
+
+  format:
+    desc: Format Python source and tests
+    cmd: uv run --locked ruff format
+
+  test:
+    desc: Run Python and JavaScript tests
+    cmds:
+      - npm test
+      - uv run --locked python -m pytest
+
+  check:fast:
+    desc: Verify tool versions, formatting, lint, and JavaScript tests
+    cmds:
+      - task: toolchain
+      - uv run --locked ruff format --check
+      - npm run check:fast
+
+  check:
+    desc: Run fast checks and Python tests
+    cmds:
+      - task: check:fast
+      - uv run --locked python -m pytest
+
+  build:
+    desc: Build the static Pages artifact
+    cmd: npm run build
+
+  toolchain:
+    desc: Verify the installed versions and Python pins
+    cmd: uv run --locked python scripts/check_toolchain.py

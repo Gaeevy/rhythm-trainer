@@ -30,3 +30,7 @@ Git and merged PRs retain detailed plans, intermediate reviews and release check
 | 2026-12-15 | [Compact practice panel and live velocity feedback](2026-12-15-compact-practice-panel.md) |
 | 2026-12-15 | [Practice Panel v2](2026-12-15-practice-panel-v2.md) |
 | 2026-12-15 | [Dynamics and Stability v2](2026-12-15-dynamics-stability-v2.md) |
+| 2026-12-17 | [Browser practice history sync](2026-12-17-backend-history-sync.md) |
+| 2026-12-17 | [Production image and database recovery](2026-12-17-backend-release-rehearsal.md) |
+| 2026-12-17 | [Python version source of truth](2026-12-17-python-version-source-of-truth.md) |
+| 2026-12-22 | [Railway deployment and owner history migration](2026-12-22-railway-migration.md) |

@@ -26,7 +26,14 @@ def assessment_revision(lesson: dict) -> str:
         accents = set(dynamics.get("accents", []))
         ghosts = set(dynamics.get("ghosts", []))
         notes = [
-            (tick, "accent" if tick in accents else "ghost" if tick in ghosts else dynamics.get("unmarked"))
+            (
+                tick,
+                "accent"
+                if tick in accents
+                else "ghost"
+                if tick in ghosts
+                else dynamics.get("unmarked"),
+            )
             for tick in track["notes"]
         ]
         tracks.append((track["instrument"], notes))
@@ -38,7 +45,9 @@ def catalog_source(root: Path) -> str:
     """Read catalog metadata. Full lesson validation belongs to src/lesson.js."""
     lessons = []
     migration_path = root / "config/dynamics-v2-lesson-revisions.json"
-    dynamics_migration = json.loads(migration_path.read_text(encoding="utf-8")) if migration_path.exists() else {}
+    dynamics_migration = (
+        json.loads(migration_path.read_text(encoding="utf-8")) if migration_path.exists() else {}
+    )
     ids: set[str] = set()
     lesson_root = root / "lessons"
     if lesson_root.is_symlink() or any(path.is_symlink() for path in lesson_root.rglob("*")):
@@ -48,7 +57,9 @@ def catalog_source(root: Path) -> str:
         if any(part.startswith(".") for part in relative.parts):
             continue
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", path.stem):
-            raise ValueError(f"{relative}: use a regular JSON file with a lowercase hyphenated name")
+            raise ValueError(
+                f"{relative}: use a regular JSON file with a lowercase hyphenated name"
+            )
         try:
             lesson = json.loads(path.read_text(encoding="utf-8"))
         except (ValueError, OSError) as error:
@@ -57,7 +68,9 @@ def catalog_source(root: Path) -> str:
         if not isinstance(title, str) or not title.strip():
             raise ValueError(f"{relative}: title must be a nonempty string")
         if path.stem in ids:
-            raise ValueError(f"{relative}: duplicate lesson ID {path.stem}; filenames must be unique across folders")
+            raise ValueError(
+                f"{relative}: duplicate lesson ID {path.stem}; filenames must be unique across folders"
+            )
         ids.add(path.stem)
         group = relative.parent.as_posix() if relative.parent != Path(".") else ""
         try:
@@ -65,7 +78,10 @@ def catalog_source(root: Path) -> str:
         except (AttributeError, KeyError, TypeError, ValueError) as error:
             raise ValueError(f"{relative}: invalid tracks for lesson revision") from error
         entry = {
-            "id": path.stem, "title": title, "path": relative.as_posix(), "group": group,
+            "id": path.stem,
+            "title": title,
+            "path": relative.as_posix(),
+            "group": group,
             "lessonRevision": revision,
         }
         migration = dynamics_migration.get(path.stem)
@@ -89,16 +105,19 @@ def write_catalog(root: Path) -> None:
     target.write_text(source, encoding="utf-8")
 
 
-def build_site(root: Path, *, output: Path | None = None) -> Path:
+def build_site(root: Path, *, output: Path | None = None, backend: bool = False) -> Path:
     """Package runtime files, replacing only the default Pages output.
 
     Args:
         root: Repository root containing the runtime files.
         output: New directory for an isolated build. Defaults to `root/_site`.
+        backend: Mark the HTML for backend mode. Requires an isolated output.
 
     Returns:
         Directory containing the built site.
     """
+    if backend and (output is None or output.resolve() == (root / "_site").resolve()):
+        raise ValueError("Backend builds require a separate --output directory")
     source = catalog_source(root)
     names = ("index.html", "style.css", "src", "lessons", "config", "assets")
     # Pages artifacts cannot contain links. Check before replacing an old build.
@@ -127,7 +146,9 @@ def build_site(root: Path, *, output: Path | None = None) -> Path:
             continue
         path = root / name
         if path.is_dir():
-            shutil.copytree(path, runtime / name, ignore=shutil.ignore_patterns(".*", "__pycache__", "*.pyc"))
+            shutil.copytree(
+                path, runtime / name, ignore=shutil.ignore_patterns(".*", "__pycache__", "*.pyc")
+            )
         else:
             shutil.copyfile(path, runtime / name)
     (runtime / "generated").mkdir()
@@ -142,7 +163,11 @@ def build_site(root: Path, *, output: Path | None = None) -> Path:
         digest.update(len(body).to_bytes(8, "big") + body)
     version = digest.hexdigest()[:16]
     runtime.rename(runtime.with_name(version))
-    html = html.replace("<head>", f'<head>\n  <base href="./runtime/{version}/">', 1)
+    head = f'<head>\n  <base href="./runtime/{version}/">'
+    if backend:
+        head += '\n  <meta name="rhythm-trainer-mode" content="backend">'
+        html = html.replace("<main>", "<main inert>")
+    html = html.replace("<head>", head, 1)
     (output / "index.html").write_text(html, encoding="utf-8")
     (output / ".nojekyll").touch()
     return output
@@ -180,17 +205,24 @@ def create_server(root: Path, port: int = 8000, bind: str = "127.0.0.1") -> Site
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", nargs="?", choices=("serve", "catalog", "build"), default="serve")
+    parser.add_argument(
+        "command", nargs="?", choices=("serve", "catalog", "build"), default="serve"
+    )
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--output", type=Path, help="new directory for build output")
+    parser.add_argument(
+        "--backend", action="store_true", help="mark an isolated build for backend mode"
+    )
     args = parser.parse_args()
     if args.output is not None and args.command != "build":
         parser.error("--output requires build")
+    if args.backend and (args.command != "build" or args.output is None):
+        parser.error("--backend requires build and --output")
     try:
         if args.command == "catalog":
             write_catalog(ROOT)
         elif args.command == "build":
-            print(build_site(ROOT, output=args.output))
+            print(build_site(ROOT, output=args.output, backend=args.backend))
         else:
             catalog_source(ROOT)
             with create_server(ROOT, args.port) as server:
