@@ -18,6 +18,7 @@ Use the [index](docs/README.md) for other tasks and active plans. Consult
 | Engraving, noteheads | [Layout](docs/development/notation.md#notation-layout) · [Feedback](docs/development/notation.md#notehead-timing-feedback) |
 | Timing, scores, velocity, mastery | [Matching](docs/development/assessment.md#hit-assessment) · [Scores](docs/development/assessment.md#practice-analytics) · [Velocity](docs/development/assessment.md#velocity-scoring) · [Meter](docs/development/assessment.md#mastery-meter) |
 | Progress, JSON import/export | [Progress](docs/practice/progress.md#practice-progress) · [Transfer](docs/practice/progress.md#import-export-and-sync) |
+| Analyze practice sessions, compare days, diagnose timing | [Read sessions](docs/operations/sessions-analysis.md#read-one-account-on-railway) · [Interpret timing](docs/operations/sessions-analysis.md#interpret-timing) |
 | Session records, revisions, daily totals | [Format](docs/development/history-format.md#practice-history) · [Revisions](docs/development/history-format.md#lesson-revisions) · [Durations](docs/development/history-format.md#durations) |
 | FastAPI, login, IndexedDB | [Service](docs/development/backend.md#service-and-storage) · [Auth](docs/development/backend.md#authentication) · [Sync](docs/development/backend.md#browser-sync) |
 | SQLite, REST, imports | [Storage](docs/development/history-api.md#storage-and-api) · [Endpoints](docs/development/history-api.md#endpoints) · [Limits](docs/development/history-api.md#write-limits) |

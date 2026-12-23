@@ -176,8 +176,8 @@ export async function practiceFlow(browser, url) {
             assert.deepEqual(await page.locator("#notation-instruments button").evaluateAll(buttons => buttons.map(button => button.dataset.instrument)),
                 lesson.tracks.map(track => track.instrument));
         }
-        await selectLesson(page, "swing-ride");
-        await waitForLesson(page, "swing-ride");
+        await selectLesson(page, "empty-tracks");
+        await waitForLesson(page, "empty-tracks");
         await setBpm(page, 240);
         await page.locator("#practice-panel > summary").click();
         await page.locator("#tolerance").fill("10");
@@ -407,7 +407,7 @@ export async function failureRecovery(browser, url) {
         fastLesson.bpm = 400;
         await page.route("**/lessons/basic-straight.json", route => route.fulfill({ contentType: "application/json", body: JSON.stringify(fastLesson) }));
         await selectLesson(page, "swing-ride");
-        await page.waitForFunction(() => document.querySelectorAll("#notation-instruments button").length === 4);
+        await page.waitForFunction(() => document.querySelectorAll("#notation-instruments button").length === 2);
         await selectLesson(page, "basic-straight");
         await page.waitForFunction(() => document.querySelector("#bpm-level").textContent === "300");
         assert.match(await page.locator("#status").textContent(), /Tempo set to 300 BPM/);

@@ -4,6 +4,7 @@ import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, oneS
 export async function notationFeedbackFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
     await mockMidi(context, { ports: ["kit"] });
+    await mockFixtureLessons(context);
     try {
         const page = await context.newPage();
         const errors = [];
@@ -364,6 +365,7 @@ export async function severityMotionFlow(browser, url) {
 export async function renderUpdatesFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await mockMidi(context);
+    await mockFixtureLessons(context);
     try {
         const page = await context.newPage();
         await page.goto(url);

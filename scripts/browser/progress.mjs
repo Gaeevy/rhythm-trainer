@@ -77,6 +77,9 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
         assert.equal(played.terminationReason, SessionEnd.TEMPO);
         assert.equal(played.bpm, 120);
         assert.equal(played.counts.matched, 1);
+        assert.equal(played.timingDetail.byTick.snare[0].count, 1);
+        assert.equal(played.timingDetail.blocks[0].bars, played.completedBars);
+        assert.equal(played.timingDetail.blocks[0].timing, played.sessionScores.timing);
         assert.ok(played.sessionScores.overall < 85);
         assert.equal(played.loggedDurationMs, 2000, "One hit bar out of two is logged");
         await page.locator("#open-report").click();

@@ -30,7 +30,7 @@ export async function catalogFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         assert.deepEqual(await page.locator("#lesson-menu > [data-folder]").evaluateAll(options => options.map(option => option.querySelector(".lesson-menu-title").textContent)),
-            ["Jazz Paradiddles", "Paradiddle-diddle", "Songs", "Straight: Exercises", "Swing", "Swing [YouTube]", "Swing: Jazz fills", "Swing: Jazz paradiddles"]);
+            ["Basic Drills", "Jazz Paradiddles", "Songs", "Straight: Exercises", "Swing"]);
         for (const { id, title, group } of BUNDLED_LESSONS) {
             await selectLesson(page, id);
             await waitForLesson(page, id);
@@ -55,7 +55,7 @@ export async function catalogFlow(browser, url) {
         await waitForLesson(page, "swing-exercise-07");
         assert.equal(await page.locator("#bpm-level").textContent(), "93");
         assert.equal(await page.locator("#lesson").getAttribute("data-group"), "Swing");
-        assert.equal(await page.locator('#lesson-menu [data-group="Swing"] [data-lesson-id]').count(), 14);
+        assert.equal(await page.locator('#lesson-menu [data-group="Swing"] [data-lesson-id]').count(), 15);
         await selectLesson(page, "swing-exercise-08");
         await waitForLesson(page, "swing-exercise-08");
 
@@ -80,7 +80,7 @@ export async function lessonMenuFlow(browser, url) {
         await page.locator("#lesson").click();
         assert.equal(await page.getByRole("menuitemradio").count(), 0, "Start with folders only");
         await page.getByRole("menuitem", { name: "Swing", exact: true }).hover();
-        assert.equal(await page.getByRole("menuitemradio").count(), 14);
+        assert.equal(await page.getByRole("menuitemradio").count(), 15);
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-nested-desktop.png" });
         await page.getByRole("menuitem", { name: "Songs", exact: true }).hover();
         assert.deepEqual(await page.locator('[data-group="Songs"] [data-folder]').allTextContents(), songs);
@@ -105,9 +105,9 @@ export async function lessonMenuFlow(browser, url) {
         const origin = await page.evaluate(() => window.smoke.assessment.origin);
         await page.locator("#lesson").focus();
         await page.keyboard.press("ArrowDown");
-        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Jazz Paradiddles");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Basic Drills");
         await page.keyboard.press("ArrowDown");
-        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Paradiddle-diddle");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Jazz Paradiddles");
         await page.keyboard.press("ArrowDown");
         assert.equal(await page.evaluate(() => document.activeElement.dataset.folder), "Songs");
         await page.keyboard.press("ArrowRight");
@@ -195,13 +195,13 @@ export async function lessonMenuFlow(browser, url) {
         await waitForLesson(page, "set-fire-to-the-rain-chorus-01");
         await page.locator("#lesson").tap();
         await page.getByRole("menuitem", { name: "Swing", exact: true }).tap();
-        await page.getByRole("menuitemradio", { name: "Swing exercise 20", exact: true }).tap();
-        await waitForLesson(page, "swing-exercise-20");
+        await page.getByRole("menuitemradio", { name: "Swing ride and hi-hat", exact: true }).tap();
+        await waitForLesson(page, "swing-ride");
         assert.equal(await page.locator("#lesson-next").isDisabled(), true);
         await page.locator("#lesson-previous").tap();
-        await waitForLesson(page, "swing-exercise-19");
-        await page.locator("#lesson-next").tap();
         await waitForLesson(page, "swing-exercise-20");
+        await page.locator("#lesson-next").tap();
+        await waitForLesson(page, "swing-ride");
         await page.locator("#lesson").tap();
         await page.locator(".wordmark").tap();
         assert.equal(await page.locator("#lesson-menu").evaluate(menu => menu.matches(":popover-open")), false);

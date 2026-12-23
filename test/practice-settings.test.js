@@ -41,10 +41,10 @@ test("practice controls and per-lesson tempo overrides survive storage without t
         ...defaultPracticeSettings(), countIn: false, toleranceMs: 12.5, latencyOffsetMs: -24.5,
         disabledInstruments: ["kick"], guideVolume: 20, guideMuted: true, metronomeVolume: 75, metronomeMuted: false,
         dynamicsByInstrument: { kick: { ghostMaxVelocity: 35, accentMinVelocity: 65 } },
-        accompanimentByLesson: { "swing-ride": "backing", "swing-01": "metronome" }, backingVolume: 39, backingMuted: true,
+        accompanimentByLesson: { "swing-ride": "backing", "swing-exercise-07": "metronome" }, backingVolume: 39, backingMuted: true,
         keyBindings: remapKey(defaultPracticeSettings().keyBindings, "snare", "KeyQ"),
         tempos: { "swing-ride": 93, "basic-straight": 110, "mixed-subdivisions": 80 },
-        lastBundledLessonId: "swing-01",
+        lastBundledLessonId: "swing-exercise-07",
     };
     assert.equal(validPracticeSettings(settings), true);
     assert.equal(savePracticeSettings(storage, settings), "");

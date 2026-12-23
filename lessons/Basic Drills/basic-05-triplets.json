@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "title": "05 · Alternating triplets",
+  "bpm": 60,
+  "stabilityTracks": ["snare"],
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "straight"},
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352],
+      "sticking": "RLRLRLRLRLRL"
+    }
+  ]
+}

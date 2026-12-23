@@ -6,6 +6,161 @@ function swing(title, instruments, triplets = []) {
 }
 
 export const FIXTURE_LESSONS = {
+    // Retired catalog examples used by engraving and input regression tests.
+    "swing-01": {
+      "version": 2,
+      "title": "Swing 01: kick quarters and snare",
+      "bpm": 80,
+      "time_signature": [4, 4],
+      "bars": 1,
+      "notation": {"feel": "swing"},
+      "tracks": [
+        {"instrument": "ride", "notes": [0, 96, 160, 192, 288, 352]},
+        {"instrument": "hi_hat_pedal", "notes": [96, 288]},
+        {"instrument": "snare", "notes": [0, 160]},
+        {"instrument": "kick", "notes": [0, 96, 192, 288]}
+      ]
+    },
+    "swing-02": {
+      "version": 2,
+      "title": "Swing 02: two-bar snare phrase",
+      "bpm": 80,
+      "time_signature": [4, 4],
+      "bars": 2,
+      "notation": {"feel": "swing"},
+      "tracks": [
+        {"instrument": "ride", "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736]},
+        {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672]},
+        {"instrument": "snare", "notes": [0, 160, 384, 544, 640]},
+        {"instrument": "kick", "notes": [0, 96, 192, 288, 384, 480, 576, 672]}
+      ]
+    },
+    "swing-03": {
+      "version": 2,
+      "title": "Swing 03: snare triplet pair",
+      "bpm": 80,
+      "time_signature": [4, 4],
+      "bars": 2,
+      "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 608}]},
+      "tracks": [
+        {"instrument": "ride", "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736]},
+        {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672]},
+        {"instrument": "snare", "notes": [0, 160, 384, 544, 608, 640]},
+        {"instrument": "kick", "notes": [0, 96, 192, 288, 384, 480, 576, 672]}
+      ]
+    },
+    "swing-04": {
+      "version": 2,
+      "title": "Swing 04: offbeat snare response",
+      "bpm": 80,
+      "time_signature": [4, 4],
+      "bars": 2,
+      "notation": {"feel": "swing"},
+      "tracks": [
+        {"instrument": "ride", "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736]},
+        {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672]},
+        {"instrument": "snare", "notes": [0, 160, 448, 544]},
+        {"instrument": "kick", "notes": [0, 96, 192, 288, 384, 480, 576, 672]}
+      ]
+    },
+    "empty-tracks": {
+      "version": 2,
+      "title": "Swing ride and hi-hat",
+      "bpm": 80,
+      "time_signature": [4, 4],
+      "bars": 1,
+      "notation": {"feel": "swing"},
+      "tracks": [
+        {"instrument": "ride", "notes": [0, 96, 160, 192, 288, 352]},
+        {"instrument": "hi_hat_pedal", "notes": [96, 288]},
+        {"instrument": "snare", "notes": []},
+        {"instrument": "kick", "notes": []}
+      ]
+    },
+    "jazz-fill-03": {
+      "version": 2,
+      "title": "03 · High tom, floor tom, crash",
+      "bpm": 72,
+      "time_signature": [4, 4],
+      "bars": 4,
+      "notation": {"feel": "swing"},
+      "tracks": [
+        {"instrument": "ride", "notes": [0, 96, 160, 192, 288, 352, 384, 480, 544, 576, 672, 736, 768, 864, 928, 960, 1056, 1120, 1152, 1248, 1312, 1344]},
+        {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672, 864, 1056, 1248, 1440]},
+        {"instrument": "tom_1", "notes": [1408], "sticking": "L"},
+        {"instrument": "tom_3", "notes": [1440], "sticking": "R"},
+        {"instrument": "crash_1", "notes": [1504], "sticking": "L"}
+      ]
+    },
+    "jazz-paradiddle-01": {
+      "version": 2,
+      "title": "01 · Swing the snare paradiddle",
+      "bpm": 72,
+      "time_signature": [4, 4],
+      "bars": 1,
+      "notation": {"feel": "swing"},
+      "tracks": [
+        {"instrument": "hi_hat_pedal", "notes": [96, 288]},
+        {"instrument": "snare", "notes": [0, 64, 96, 160, 192, 256, 288, 352], "sticking": "RLRRLRLL",
+          "dynamics": {"accents": [0, 192], "unmarked": "ghost"}}
+      ]
+    },
+    "jazz-paradiddle-01a": {
+      "version": 2,
+      "title": "02 · Play the snare paradiddle in triplets",
+      "bpm": 72,
+      "time_signature": [4, 4],
+      "bars": 2,
+      "notation": {
+        "feel": "swing",
+        "triplets": [
+          {"instrument": "snare", "tick": 0}, {"instrument": "snare", "tick": 96},
+          {"instrument": "snare", "tick": 192}, {"instrument": "snare", "tick": 288},
+          {"instrument": "snare", "tick": 384}, {"instrument": "snare", "tick": 480},
+          {"instrument": "snare", "tick": 576}, {"instrument": "snare", "tick": 672}
+        ]
+      },
+      "tracks": [
+        {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672]},
+        {
+          "instrument": "snare",
+          "notes": [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352,
+                    384, 416, 448, 480, 512, 544, 576, 608, 640, 672, 704, 736],
+          "sticking": "RLRRLRLLRLRRLRLLRLRRLRLL"
+        }
+      ]
+    },
+    "jazz-paradiddle-05": {
+      "version": 2,
+      "title": "10 · Fit eight strokes into triplets",
+      "bpm": 72,
+      "time_signature": [4, 4],
+      "bars": 2,
+      "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 544}, {"instrument": "snare", "tick": 576}, {"instrument": "snare", "tick": 672}, {"instrument": "crash_1", "tick": 736}]},
+      "tracks": [
+        {"instrument": "ride", "notes": [384, 480]},
+        {"instrument": "hi_hat_pedal", "notes": [96, 288, 480, 672]},
+        {"instrument": "tom_1", "notes": [0, 640], "sticking": "LL"},
+        {"instrument": "snare", "notes": [64, 96, 160, 256, 288, 352, 544, 576, 608, 672, 704], "sticking": "RLLLRRLRRRL"},
+        {"instrument": "tom_3", "notes": [192, 512], "sticking": "RR"},
+        {"instrument": "crash_1", "notes": [736], "sticking": "L"}
+      ]
+    },
+    "paradiddle-diddle-04": {
+      "version": 2,
+      "title": "04 · Hi-hat pedal on 2 and 4",
+      "bpm": 72,
+      "time_signature": [4, 4],
+      "bars": 1,
+      "notation": {"feel": "swing", "triplets": [{"instrument": "snare", "tick": 32}, {"instrument": "snare", "tick": 128}, {"instrument": "snare", "tick": 224}, {"instrument": "snare", "tick": 320}]},
+      "tracks": [
+        {"instrument": "hi_hat_pedal", "notes": [96, 288]},
+        {"instrument": "tom_1", "notes": [0], "sticking": "R"},
+        {"instrument": "crash_2", "notes": [192], "sticking": "R"},
+        {"instrument": "kick", "notes": [192]},
+        {"instrument": "snare", "notes": [32, 64, 96, 128, 160, 224, 256, 288, 320, 352], "sticking": "LRRLLLRRLL"}
+      ]
+    },
     "notation-ordinary-swing": swing("Ordinary swing ride", { ride: [0, 64, 96, 192, 256, 288] }),
     "notation-middle-triplet": swing("Ride with middle-triplet snare", { ride: [0, 64, 96, 192, 288], snare: [32] }),
     "notation-simultaneous-triplet": swing("Simultaneous hits in explicit swing", {

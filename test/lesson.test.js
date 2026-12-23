@@ -164,3 +164,33 @@ test("sheet swing exercises 7–20 retain the photographed coordination", async 
         ]);
     }
 });
+
+test("basic drills preserve the sticking, subdivisions and moving accents", async () => {
+    const drills = BUNDLED_LESSONS.filter(entry => entry.group === "Basic Drills");
+    const singles = "RL".repeat(8), doubles = "RRLL".repeat(4);
+    const patterns = [singles, doubles, singles + doubles, "RLRRLRLL".repeat(2), "RL".repeat(6), singles.repeat(4)];
+    assert.equal(drills.length, patterns.length);
+    for (const [index, entry] of drills.entries()) {
+        const lesson = parseLesson(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url), "utf8"));
+        const sticking = patterns[index];
+        const ticks = index === 4 ? 32 : 24;
+        assert.equal(lesson.bars * 384, sticking.length * ticks);
+        assert.deepEqual(lesson.stabilityTracks, ["snare"]);
+        assert.deepEqual(lesson.tracks, [{
+            instrument: "snare", sticking, notes: Array.from(sticking, (_, i) => i * ticks),
+            ...(index === 5 && { dynamics: { accents: Array.from({ length: 16 },
+                (_, beat) => beat * 96 + Math.floor(beat / 4) * 24) } }),
+        }]);
+    }
+});
+
+test("basic swing keeps only ride and pedal in the Swing folder", async () => {
+    const entry = BUNDLED_LESSONS.find(entry => entry.id === "swing-ride");
+    assert.equal(entry.group, "Swing");
+    const lesson = parseLesson(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url), "utf8"));
+    assert.equal(lesson.notation.feel, "swing");
+    assert.deepEqual(lesson.tracks, [
+        { instrument: "ride", notes: [0, 96, 160, 192, 288, 352] },
+        { instrument: "hi_hat_pedal", notes: [96, 288] },
+    ]);
+});
