@@ -13,7 +13,8 @@ paging. Accept current UUIDs, the historical 32-hex fallback and other
 nonempty text IDs. IDs must be valid Unicode text without a NUL character.
 Keep IDs in request bodies.
 Validate the supported envelope, identity, timestamps, duration and date
-split invariants, and fields shared across scoring versions. Preserve
+split invariants, and fields shared across scoring versions. Validate
+[Free play](history-format.md#free-play) separately for timer records. Preserve
 complete original payloads, including absent fields, unknown fields and
 records for lessons missing from the catalog. Treat scoring, dynamics,
 stability and mastery versions as data. A new scoring algorithm that keeps

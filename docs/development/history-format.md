@@ -34,6 +34,15 @@ qualifying and losing bar durations. The losing duration includes bars with
 expected notes and zero matches. The history envelope stays at version 1 and
 accepts older records without `mastery`.
 
+### Free play
+
+The v1 envelope also accepts timer records with the reserved `lessonId`
+`free-play` and revision `free-play-v1`. They retain identity, timestamps,
+BPM, stop reason, practice date and the local date split. Active and logged
+duration both equal `endedAt - startedAt` in milliseconds and must be positive.
+Assessed duration is zero. Omit scoring, mastery, bar, track and input data.
+Older clients cannot import files that include these records.
+
 ### Pair offsets
 
 Optional `coordination` version 1 stores a list of instrument pairs for
@@ -59,7 +68,7 @@ their original revisions and scores.
 
 ### Durations
 
-**Active duration** is elapsed audio time from the first practice bar to
+For scored lessons, **active duration** is elapsed audio time from the first practice bar to
 Stop, rounded to milliseconds. **Assessed duration** is the number of
 completed assessment bars times the bar duration, rounded to milliseconds
 and limited to the active duration. **Logged duration** is the sum of those

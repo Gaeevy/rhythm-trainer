@@ -47,11 +47,11 @@ export function indexPractice(sessions) {
             lesson.durationMs += loggedDurationMs;
             allTimeMs += loggedDurationMs;
         }
-        const achieved = session.mastery === undefined
+        const achieved = session.lessonId !== "free-play" && (session.mastery === undefined
             ? (session.scoringVersion ?? 1) <= 3 && session.sessionScores.overall >= PROGRESSION.masteryScoreThreshold
             && session.assessedDurationMs >= PROGRESSION.minimumMasteryDurationSeconds * 1000
             && session.fullLessonConfiguration && session.counts.matched > 0
-            : session.mastery.policyVersion === MASTERY_POLICY_VERSION && session.mastery.achieved;
+            : session.mastery.policyVersion === MASTERY_POLICY_VERSION && session.mastery.achieved);
         if (achieved) {
             if (!lesson.masteredByRevision.has(lessonRevision)) lesson.masteredByRevision.set(lessonRevision, new Set());
             lesson.masteredByRevision.get(lessonRevision).add(session.bpm);

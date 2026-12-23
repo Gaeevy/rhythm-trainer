@@ -63,7 +63,11 @@ durations, scores and session ID. In the JSON, `durationByDate` gives the logged
 duration in milliseconds for each date. Import daily files through **Practice
 History**. A session present in several files is imported once.
 
-A completed assessed bar counts toward logged practice when it contains a
+[Free play](controls.md#free-play) logs the full time from Start to Stop,
+including pauses, even without MIDI. It appears separately in the daily
+breakdown and has no score or mastery.
+
+In lessons, a completed assessed bar counts toward logged practice when it contains a
 matched note or an extra hit on an enabled track. Count-in, incomplete
 bars and unattended bars add no time. Partial-track practice counts, even
 with low scores. An attempt that ends before its first participating bar

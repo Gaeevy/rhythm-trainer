@@ -5,9 +5,25 @@ import test from "node:test";
 import { parseHistoryPage } from "../src/history-api.js";
 import { bundledLesson } from "../src/lesson-catalog.js";
 import { indexPractice, lessonProgress } from "../src/practice-progress.js";
-import { parseHistory, SessionHistory } from "../src/session-history.js";
+import { summarizeFreePlay } from "../src/session-summary.js";
+import { parseHistory, SessionEnd, SessionHistory } from "../src/session-history.js";
 
 const fixture = readFileSync(new URL("./fixtures/practice-history-v1.json", import.meta.url), "utf8");
+
+test("free play logs partial bars across midnight without a score or mastery", () => {
+    const midnight = new Date(2027, 0, 1).getTime();
+    const options = { id: "free", startedAt: midnight - 500, bpm: 80, terminationReason: SessionEnd.STOP };
+    assert.equal(summarizeFreePlay({ ...options, endedAt: options.startedAt }), null);
+    const session = summarizeFreePlay({ ...options, endedAt: midnight + 750 });
+    const envelope = record => JSON.stringify({ version: 1, sessions: [record] });
+    const index = indexPractice(parseHistory(envelope(session)));
+    assert.equal(index.allTimeMs, 1250);
+    assert.equal(index.days.get("2026-12-31").durationMs, 500);
+    assert.equal(index.days.get("2027-01-01").durationMs, 750);
+    assert.equal(index.lessons.get("free-play").masteredByRevision.size, 0);
+    assert.throws(() => parseHistory(envelope({ ...session, assessedDurationMs: 1250 })), /record 1/);
+    assert.throws(() => parseHistory(envelope({ ...session, mastery: {} })), /record 1/);
+});
 
 test("migration fixture preserves full sessions and progression across overlapping daily exports", () => {
     const source = parseHistory(fixture);

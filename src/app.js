@@ -21,12 +21,14 @@ import { bindSliderKeys } from "./slider-keys.js";
 import { AnalyticsView } from "./analytics-view.js";
 import { dynamicsObjectives, effectiveDynamicsThresholds, noteDynamic, validDynamicsThresholds } from "./dynamics.js";
 import { HISTORY_KEY, SessionEnd, SessionHistory } from "./session-history.js";
-import { summarizeSession } from "./session-summary.js";
+import { summarizeFreePlay, summarizeSession } from "./session-summary.js";
 import { PracticeProgressView } from "./practice-progress-view.js";
 import { fullLessonConfiguration, MasteryMeter } from "./mastery-meter.js";
 
 const element = id => document.getElementById(id);
 const lessonSelect = element("lesson");
+const freePlayInput = element("free-play");
+let freePlay = false;
 const startButton = element("start-stop");
 const bpmInput = element("bpm");
 let currentBpm = 80;
@@ -74,6 +76,7 @@ function showFeedback(result) {
 }
 
 function recordInputHit(hit) {
+    if (freePlay) return;
     analyticsView.showHit(hit);
     if (!playback?.running || !assessment) return;
     const instrument = hit.instrument;
@@ -135,11 +138,11 @@ const midi = new MidiInput({
     onChange: () => renderMidi(midi),
     onActivity: () => renderMidiActivity(midi),
     onConnect: () => {
-        if (starting || playback?.running) stop("MIDI inputs changed · Press Start to restart", SessionEnd.MIDI_CHANGE);
+        if (!freePlay && (starting || playback?.running)) stop("MIDI inputs changed · Press Start to restart", SessionEnd.MIDI_CHANGE);
         analyticsView.clearVelocity();
     },
     onDisconnect: () => {
-        stop("MIDI disconnected · Loop stopped", SessionEnd.MIDI);
+        if (!freePlay) stop("MIDI disconnected · Loop stopped", SessionEnd.MIDI);
         analyticsView.clearVelocity();
     },
 });
@@ -179,7 +182,7 @@ function updateLessonPicker() {
     const { previous, next } = neighboringLessons(entry);
     for (const [id, target] of [["lesson-previous", previous], ["lesson-next", next]]) {
         element(id).value = target?.id ?? "";
-        element(id).disabled = loading || !target;
+        element(id).disabled = freePlay || loading || !target;
     }
 }
 
@@ -198,7 +201,7 @@ function setTempo(value) {
 function updateTempoReset() {
     const button = element("lesson-tempo");
     const lessonTempo = lesson ? practiceBpm(lesson.bpm) : null;
-    button.disabled = !lesson || currentBpm === lessonTempo;
+    button.disabled = freePlay || !lesson || currentBpm === lessonTempo;
     button.setAttribute("aria-label", lesson ? `Restore lesson tempo (${lessonTempo} BPM)` : "Restore lesson tempo");
     button.title = button.getAttribute("aria-label");
 }
@@ -222,6 +225,7 @@ function updateSummary() {
 }
 
 function updateAssessment() {
+    if (freePlay) return;
     if (assessment && playback?.running && assessment.origin === playback.origin) {
         const now = audioTimeForEvent(audio.context, performance.now());
         // A new output-clock anchor can briefly move back across a completed bar.
@@ -247,8 +251,8 @@ function updateMuteButton(bus, muted) {
 }
 
 function updateAccompaniment() {
-    const mode = preferences.accompanimentByLesson[activeLessonId] ?? "metronome";
-    accompanimentInput.disabled = !activeLessonId;
+    const mode = freePlay ? "metronome" : preferences.accompanimentByLesson[activeLessonId] ?? "metronome";
+    accompanimentInput.disabled = freePlay || !activeLessonId;
     accompanimentInput.value = mode;
     element("metronome-control").hidden = mode !== "metronome";
     element("backing-control").hidden = mode !== "backing";
@@ -300,7 +304,19 @@ function updateVolumes(save = true) {
     if (save) persistPractice();
 }
 
+function displayFreeTime(ms) {
+    const seconds = Math.max(0, Math.floor(ms / 1000));
+    setText("free-time", `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
+}
+
 function draw() {
+    if (freePlay) {
+        if (sessionIdentity) {
+            displayFreeTime(Date.now() - sessionIdentity.startedAt);
+            animation = requestAnimationFrame(draw);
+        }
+        return;
+    }
     updateAssessment();
     const beat = playback?.running
         ? playback.beatAt(audioTimeForEvent(audio.context, performance.now())) : 0;
@@ -328,7 +344,7 @@ function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
     const mastery = masteryMeter?.result;
     masteryMeter = null;
     const report = analyticsView.report;
-    if (identity && report?.overall.score != null && assessment.hits.some(hit =>
+    if (identity && !freePlay && report?.overall.score != null && assessment.hits.some(hit =>
         hit.expected && resultBar(assessment, hit) < analyticsView.completedBars)) {
         lastSession = {
             score: Math.round(report.overall.score),
@@ -343,9 +359,13 @@ function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
         saveLastSession(browserStorage, activeLessonId, lastSession);
     }
     if (identity) {
-        const session = summarizeSession(assessment, {
+        const endedAt = Math.max(identity.startedAt, mastery?.achievedAt ?? 0, Date.now());
+        if (freePlay) displayFreeTime(endedAt - identity.startedAt);
+        const session = freePlay ? summarizeFreePlay({
+            ...identity, endedAt, bpm: currentBpm, terminationReason,
+        }) : summarizeSession(assessment, {
             ...identity, entry: bundledLesson(activeLessonId), lesson,
-            endedAt: Math.max(identity.startedAt, mastery?.achievedAt ?? 0, Date.now()), elapsedSeconds: sessionElapsedSeconds,
+            endedAt, elapsedSeconds: sessionElapsedSeconds,
             completedBars: analyticsView.completedBars, liveReport: report, terminationReason, mastery,
         });
         if (session) {
@@ -357,7 +377,7 @@ function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
     }
     if (animation !== null) cancelAnimationFrame(animation);
     animation = null;
-    startButton.textContent = "Start loop ▶";
+    startButton.textContent = freePlay ? "Start ▶" : "Start loop ▶";
     startButton.dataset.running = "false";
     if (lesson) draw();
     showStatus(message);
@@ -367,6 +387,7 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
     const request = ++lessonRequest;
     stop("Loading lesson…", SessionEnd.LESSON);
     loading = true;
+    freePlayInput.disabled = true;
     updateLessonPicker();
     startButton.disabled = true;
     startButton.setAttribute("aria-busy", "true");
@@ -402,11 +423,32 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
         if (request === lessonRequest) {
             loading = false;
             updateLessonPicker();
+            freePlayInput.disabled = !lesson;
             lessonSelect.disabled = false;
             startButton.disabled = !lesson || (backendMode && (!history.available || history.loadingAccount));
             startButton.removeAttribute("aria-busy");
         }
     }
+}
+
+freePlayInput.addEventListener("change", () => {
+    stop("Ready", SessionEnd.LESSON);
+    freePlay = freePlayInput.checked;
+    element("free-panel").hidden = !freePlay;
+    lessonSelect.disabled = freePlay;
+    updateLessonPicker();
+    for (const id of ["guide-volume", "guide-mute", "count-in"]) element(id).disabled = freePlay;
+    updateAccompaniment();
+    setTempo(preferences.tempos[freePlay ? "free-play" : activeLessonId] ?? lesson.bpm);
+    displayFreeTime(0);
+    if (!freePlay) draw();
+    startButton.textContent = freePlay ? "Start ▶" : "Start loop ▶";
+    element(freePlay ? "free-panel" : "notation-panel").focus({ preventScroll: true });
+});
+
+function sessionId() {
+    return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 startButton.addEventListener("click", async () => {
@@ -417,7 +459,7 @@ startButton.addEventListener("click", async () => {
     if (loading || !lesson || (backendMode && (!history.available || history.loadingAccount))) return;
     const invalidSetting = [toleranceInput, latencyInput, ...Object.values(dynamicsInputs)]
         .find(input => !input.validity.valid);
-    if (invalidSetting) {
+    if (!freePlay && invalidSetting) {
         element("practice-panel").open = true;
         const group = invalidSetting.closest(".dynamics-settings");
         if (group) group.open = true;
@@ -447,6 +489,18 @@ startButton.addEventListener("click", async () => {
         await audio.context.resume();
         if (request !== startRequest) return;
         if (audio.context.state !== "running") throw new Error("Audio is unavailable. Try Start again.");
+        if (freePlay) {
+            updateVolumes(false);
+            playback.start(lesson, {
+                bpm: currentBpm, countIn: false, disabledInstruments: lesson.tracks.map(track => track.instrument),
+            });
+            sessionIdentity = { id: sessionId(), startedAt: Date.now() };
+            starting = false;
+            element("free-panel").focus({ preventScroll: true });
+            showStatus("Playing");
+            draw();
+            return;
+        }
         showStatus("Loading drum sounds…");
         const samplesReady = await audio.loadSamples();
         if (request !== startRequest) return;
@@ -480,8 +534,7 @@ startButton.addEventListener("click", async () => {
         const startedAt = Date.now();
         const now = audioTimeForEvent(audio.context, performance.now());
         sessionIdentity = {
-            id: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
-                byte => byte.toString(16).padStart(2, "0")).join(""),
+            id: sessionId(),
             startedAt,
             originAt: startedAt + Math.round((assessment.origin - now) * 1000),
         };
@@ -517,7 +570,7 @@ function changeTempo(value) {
     stop("Tempo changed · Press Start to restart", SessionEnd.TEMPO);
     setTempo(value);
     if (activeLessonId) {
-        preferences.tempos[activeLessonId] = currentBpm;
+        preferences.tempos[freePlay ? "free-play" : activeLessonId] = currentBpm;
         persistPractice();
     }
 }
@@ -588,7 +641,7 @@ document.addEventListener("keydown", event => {
         if (!startButton.disabled) startButton.click();
         return;
     }
-    if (!playback?.running || !assessment) return;
+    if (freePlay || !playback?.running || !assessment) return;
     const instrument = keyboardInstrument(event, preferences.keyBindings);
     if (!instrument || !assessment.tracks.has(instrument)) return;
     event.preventDefault();
@@ -610,7 +663,7 @@ element("reset-keys").addEventListener("click", () => {
     persistPractice();
 });
 document.addEventListener("visibilitychange", () => {
-    if (document.hidden && (starting || playback?.running)) stop("Tab hidden · Press Start to restart", SessionEnd.HIDDEN);
+    if (document.hidden && !freePlay && (starting || playback?.running)) stop("Tab hidden · Press Start to restart", SessionEnd.HIDDEN);
     if (!document.hidden) progressView.renderDailyGoal();
 });
 window.addEventListener("pagehide", () => { stop("Stopped", SessionEnd.EXIT); midi.disconnect(); });

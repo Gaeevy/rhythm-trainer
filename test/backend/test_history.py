@@ -69,6 +69,30 @@ def envelope(*records: Any) -> dict[str, Any]:
     return {"version": 1, "sessions": list(records)}
 
 
+async def test_free_play_round_trip(service) -> None:
+    owner, _, _ = service
+    session = {
+        "id": "timer",
+        "lessonId": "free-play",
+        "lessonTitle": "Free play",
+        "lessonRevision": "free-play-v1",
+        "startedAt": 1000,
+        "endedAt": 2500,
+        "bpm": 80,
+        "terminationReason": "manual-stop",
+        "practiceDate": "1970-01-01",
+        "activeDurationMs": 1500,
+        "loggedDurationMs": 1500,
+        "assessedDurationMs": 0,
+        "durationByDate": {"1970-01-01": 1500},
+    }
+    assert (await owner.post(SESSIONS, json=session)).status_code == 201
+    assert (await owner.get(EXPORT)).json() == envelope(session)
+    assert (await owner.post(IMPORT, json=envelope(session))).json()["identical"] == 1
+    for changes in ({"endedAt": 2000}, {"mastery": {}}, {"lessonId": "ordinary"}):
+        assert (await owner.post(SESSIONS, json=session | changes)).status_code == 422
+
+
 async def test_import_daily_exports_and_retry(service, records) -> None:
     owner, _, _ = service
     for day, inserted in (("2026-12-31", 3), ("2027-01-01", 0)):
