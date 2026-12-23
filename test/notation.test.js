@@ -146,7 +146,7 @@ test("straight eighths/sixteenths get beat-local beams and sorted references", (
 test("migrated lessons preserve all scheduled events and note identities from before notation", async () => {
     const originals = JSON.parse(await readFile(new URL("./fixtures/notation-originals.json", import.meta.url)));
     for (const [id, original] of Object.entries(originals)) {
-        const migrated = JSON.parse(await readFile(new URL(`../lessons/${BUNDLED_LESSONS.find(lesson => lesson.id === id).path}`, import.meta.url)));
+        const migrated = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(new URL(`../lessons/${BUNDLED_LESSONS.find(lesson => lesson.id === id).path}`, import.meta.url)));
         validateLesson(migrated);
         for (const bpm of [60, 96, 180]) assert.deepEqual(lessonEvents(migrated, bpm), lessonEvents(original, bpm));
         const refs = references(lessonNotation(migrated));
@@ -360,8 +360,7 @@ test("Swing beams a complete triplet across pads and keeps an empty slot visible
 });
 
 test("a Swing fill joins complementary triplets and preserves independent ride quarters", async () => {
-    const entry = BUNDLED_LESSONS.find(lesson => lesson.id === "jazz-paradiddle-05");
-    const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
+    const lesson = structuredClone(FIXTURE_LESSONS["jazz-paradiddle-05"]);
     const model = lessonNotation(lesson);
     const [ride, drums] = model.bars[1].voices;
     assert.deepEqual(ride.notes.filter(note => !note.rest).map(note => note.duration), ["4", "4"]);
@@ -492,8 +491,7 @@ test("Swing keeps paired snare notes beamed and hides a quarter rest covered by 
 });
 
 test("Swing hides a half rest before a crash when the other voice fills both beats", async () => {
-    const entry = BUNDLED_LESSONS.find(lesson => lesson.id === "paradiddle-diddle-04");
-    const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
+    const lesson = structuredClone(FIXTURE_LESSONS["paradiddle-diddle-04"]);
     const cymbals = model => model.bars[0].voices.find(voice => voice.id === "cymbals").notes;
     const notes = cymbals(lessonNotation(lesson));
     assert.equal(notes[0].duration, "2r");
@@ -512,8 +510,7 @@ test("Swing hides a half rest before a crash when the other voice fills both bea
 });
 
 test("Swing hides eighth rests before a tom or crash offbeat when the other voice marks the beat", async () => {
-    const entry = BUNDLED_LESSONS.find(lesson => lesson.id === "jazz-fill-03");
-    const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
+    const lesson = structuredClone(FIXTURE_LESSONS["jazz-fill-03"]);
     const { voices } = lessonNotation(lesson).bars[3];
     for (const [id, tick, instrument] of [["drums", 1344, "tom_1"], ["cymbals", 1440, "crash_1"]]) {
         const voice = voices.find(part => part.id === id);

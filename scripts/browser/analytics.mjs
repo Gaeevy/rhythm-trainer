@@ -408,6 +408,7 @@ export async function lastSessionFlow(browser, url) {
 export async function stabilityFlow(browser, url, { backend = false } = {}) {
     const context = await browser.newContext({ viewport: { width: 1680, height: 1000 } });
     await mockMidi(context, { ports: ["kit"] });
+    await mockFixtureLessons(context);
     if (backend) await exposeHistoryReader(context);
     try {
         const page = await context.newPage();

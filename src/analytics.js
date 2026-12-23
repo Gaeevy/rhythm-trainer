@@ -103,7 +103,7 @@ function projectBars(assessment, completedBars, pairs) {
     }
     const hasConsistency = [...groups.values()].some(members => members.length > 1);
     const bars = Array.from({ length: completedBars }, (_, absoluteBar) => ({
-        absoluteBar, expected: 0, matched: 0,
+        absoluteBar, expected: 0, matched: 0, extra: 0,
         pads: Object.fromEntries(instruments.map(instrument => [instrument, emptySample()])),
         consistency: emptySample(),
     }));
@@ -142,9 +142,27 @@ function projectBars(assessment, completedBars, pairs) {
         if (hit.status !== TimingStatus.EXTRA) continue;
         const absoluteBar = resultBar(assessment, hit);
         const sample = bars[absoluteBar]?.pads[hit.instrument];
-        if (sample) sample.opportunities++;
+        if (sample) {
+            sample.opportunities++;
+            bars[absoluteBar].extra++;
+        }
     }
     return { bars, instruments, hasConsistency };
+}
+
+function timingBlocks(bars, instruments, hasConsistency) {
+    const blocks = [];
+    for (let start = 0; start < bars.length; start += 8) {
+        const group = bars.slice(start, start + 8);
+        const { timing, consistency, pads } = summarize(group, instruments, hasConsistency, null, null, false);
+        const expected = group.reduce((sum, bar) => sum + bar.expected, 0);
+        const matched = group.reduce((sum, bar) => sum + bar.matched, 0);
+        const extra = group.reduce((sum, bar) => sum + bar.extra, 0);
+        const simultaneousGroups = group.reduce((sum, bar) => sum + bar.consistency.opportunities, 0);
+        blocks.push({ bars: group.length, expected, matched, extra,
+            simultaneousGroups, timing, consistency, pads });
+    }
+    return blocks;
 }
 
 /** Score finalized assessment results without changing the assessment. */
@@ -160,6 +178,7 @@ export function scoreWholeSession(assessment, completedBars) {
         dynamicsPads: padScores(dynamicsPads),
         stabilityPads: padScores(stabilityPads),
         dynamicsStats, stabilityStats,
+        blocks: timingBlocks(bars, instruments, hasConsistency),
         coordination: pairs.size ? { version: 1, pairs: [...pairs.values()] } : null,
         simultaneousGroups: bars.reduce((total, bar) => total + bar.consistency.opportunities, 0),
     };

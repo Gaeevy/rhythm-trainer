@@ -25,6 +25,7 @@
 ## Operate production
 
 - [Configure Railway](operations/railway.md#configure-the-service) or [release from GitHub](operations/railway.md#release-from-github).
+- [Analyze practice sessions from Railway](operations/sessions-analysis.md#read-one-account-on-railway).
 - [Back up SQLite](operations/backups.md#back-up-the-volume-and-history),
   [roll back or restore](operations/backups.md#roll-back-or-restore) and
   [compare exports](operations/backups.md#check-export-parity).

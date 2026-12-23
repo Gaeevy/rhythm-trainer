@@ -55,6 +55,26 @@ Histogram bins cover matched pairs in 10 ms steps centered at −50 through
 +50 ms, with overflow in the end bins. No raw hits are required.
 Missing or unsupported diagnostics leave the original scores usable.
 
+### Timing detail
+
+Scored sessions can include `timingDetail` version 1. Both summaries use
+finalized bars only. They leave scoring, mastery and the v1 envelope unchanged.
+
+- `byTick[instrument][tick]` groups expected positions across bars and loops.
+  Keys are performance ticks modulo 384 (96 per beat). Each value has
+  `expected`, matched `count`, signed `sum` (late positive), `absoluteSum`
+  and `sumSquares` of timing errors in ms. Misses increase only `expected`.
+  Extras have no expected tick.
+- `blocks` runs in order from the first bar, eight bars per entry and any
+  shorter final group. Each entry stores `bars`, `expected`, `matched`, `extra`,
+  `simultaneousGroups`, `timing`, `consistency` and per-instrument `pads`
+  scores. Scores use whole-session weighting within the block. Missing scores
+  are null. Extras use the latency-corrected bar.
+
+If the [record limit](history-api.md#write-limits) would be exceeded, omit
+`blocks` first and then the whole detail if necessary. See
+[session analysis](../operations/sessions-analysis.md#interpret-timing).
+
 ### Lesson revisions
 
 The catalog revision hashes loop

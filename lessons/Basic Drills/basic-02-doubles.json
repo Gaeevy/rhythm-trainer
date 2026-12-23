@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "title": "02 · Doubles",
+  "bpm": 60,
+  "stabilityTracks": ["snare"],
+  "time_signature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "straight"},
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 24, 48, 72, 96, 120, 144, 168, 192, 216, 240, 264, 288, 312, 336, 360],
+      "sticking": "RRLLRRLLRRLLRRLL"
+    }
+  ]
+}

@@ -6,9 +6,10 @@ and basic snare comping. Start at Stage 02 if you can already play
 **R L R R · L R L L** as even eighth notes.
 
 In Rhythm Trainer, open **Lesson → Jazz Paradiddles** for 80 lessons with
-tempo targets and four [optional pedal exercises](jazz-paradiddles-rudiments.md#prepare-for-0209)
-across Stages 02–06. Stage 01 is the foundation practice plan. You can also
-use the existing **Swing: Jazz paradiddles** and **Paradiddle-diddle** series.
+tempo targets and one [optional pedal exercise](jazz-paradiddles-rudiments.md#prepare-for-0209)
+across Stages 02–06. Stage 01 is the foundation practice plan. Use
+**Basic Drills** for hand technique and **Swing → Swing ride and hi-hat**
+for the ride pattern with the pedal alone.
 
 ## Practice and assessment
 
@@ -36,7 +37,7 @@ A dash means the exercise logs practice without adding a folder mastery target.
 
 | Stage | Snare | Kick | Toms |
 | --- | --- | --- | --- |
-| 02 · Swing Paradiddles | 02.01–02.15 including 02.09A–D | 02.13–02.14 | — |
+| 02 · Swing Paradiddles | 02.01–02.15 including 02.09A | 02.13–02.14 | — |
 | 03 · Six-note Rudiments | 03.01–03.16 | 03.16 | — |
 | 04 · Jazz Ride and Comping | 04.01–04.08, 04.14 | 04.13 | — |
 | 05 · Triplet Displacement | 05.01–05.12 | 05.09 | Tom 1 and Tom 3 in 05.12 |

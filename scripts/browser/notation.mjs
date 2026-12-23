@@ -9,6 +9,7 @@ import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, oneS
 export async function notationFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await mockMidi(context, { ports: ["kit"] });
+    await mockFixtureLessons(context);
 
     try {
         const page = await context.newPage();
@@ -93,7 +94,7 @@ export async function notationFlow(browser, url) {
         await page.waitForFunction(() => document.querySelector("#notation-page").textContent === "Bar 1 of 4");
         await page.locator("#notation-next").click();
         assert.equal(await page.locator("#notation-page").textContent(), "Bar 2 of 4");
-        await selectLesson(page, "swing-ride");
+        await selectLesson(page, "empty-tracks");
         await page.waitForFunction(() => document.querySelector("#notation-page").textContent === "Bar 1 of 1");
         assert.equal(await page.locator("#notation-instruments button").count(), 4, "Empty tracks retain their controls");
         // Unsupported ticks are a test-only fixture; all production lessons now render.
@@ -118,6 +119,7 @@ export async function notationFlow(browser, url) {
 
     const recovery = await browser.newContext();
     await mockMidi(recovery);
+    await mockFixtureLessons(recovery);
 
     try {
         const page = await recovery.newPage();
@@ -151,6 +153,7 @@ export async function notationFlow(browser, url) {
 export async function notationLifecycleFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await mockMidi(context);
+    await mockFixtureLessons(context);
     try {
         const page = await context.newPage();
         const errors = [];
@@ -215,6 +218,7 @@ export async function notationLifecycleFlow(browser, url) {
 export async function scoreFollowingFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
     await mockMidi(context);
+    await mockFixtureLessons(context);
     try {
         const page = await context.newPage();
         const errors = [];
@@ -664,7 +668,7 @@ export async function sheetLayoutFlow(browser, url) {
         await waitForLesson(page, "swing-ride");
         await page.locator("#practice-panel > summary").click();
         await page.locator("#practice-panel .notation-legend summary").click();
-        await page.waitForFunction(() => document.querySelectorAll("#notation-key li").length === 4);
+        await page.waitForFunction(() => document.querySelectorAll("#notation-key li").length === 2);
 
         await page.locator("#practice-panel > summary").click();
         await page.waitForFunction(() => document.querySelectorAll(".notation-bar").length === 18);
