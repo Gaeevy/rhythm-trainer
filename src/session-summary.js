@@ -47,6 +47,18 @@ function addDurationByDate(durations, start, end) {
     }
 }
 
+export function summarizeFreePlay({ id, startedAt, endedAt, bpm, terminationReason }) {
+    const activeDurationMs = endedAt - startedAt;
+    if (activeDurationMs <= 0) return null;
+    const durationByDate = {};
+    addDurationByDate(durationByDate, startedAt, endedAt);
+    return {
+        id, lessonId: "free-play", lessonTitle: "Free play", lessonRevision: "free-play-v1",
+        startedAt, endedAt, bpm, terminationReason, practiceDate: localDate(startedAt),
+        activeDurationMs, loggedDurationMs: activeDurationMs, assessedDurationMs: 0, durationByDate,
+    };
+}
+
 export function summarizeSession(assessment, {
     id, entry, lesson, startedAt, endedAt, originAt, elapsedSeconds, completedBars, liveReport, terminationReason, mastery,
 }) {

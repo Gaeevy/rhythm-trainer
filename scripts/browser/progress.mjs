@@ -231,6 +231,33 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
         await page.locator("#report-metric").selectOption("overall");
         assert.equal(await page.locator("#session-report").evaluate(node => node.scrollWidth <= node.clientWidth), true);
         await page.getByRole("button", { name: "Close report" }).click();
+        await observePlayback(page);
+        await page.locator("#free-play").check();
+        await setBpm(page, 100);
+        await page.locator("#start-stop").click();
+        await page.waitForFunction(() => window.smoke.scheduled.length >= 2);
+        await page.locator("#metronome-mute").click();
+        await page.evaluate(() => {
+            Object.defineProperty(document, "hidden", { configurable: true, value: true });
+            document.dispatchEvent(new Event("visibilitychange"));
+            delete document.hidden;
+            document.dispatchEvent(new Event("visibilitychange"));
+        });
+        assert.equal(await page.locator("#start-stop").getAttribute("data-running"), "true");
+        await page.waitForFunction(() => document.getElementById("free-time").textContent !== "0:00");
+        await page.locator("#start-stop").click();
+        assert.ok(await page.evaluate(() => window.smoke.scheduled.every(([name]) => name === "metronome")));
+        await page.locator("#daily-practice").click();
+        await page.locator("#activity-lessons").getByText("Free play", { exact: false }).first().waitFor();
+        const free = (await readDailyExport(localDate(today))).find(session => session.lessonId === "free-play");
+        assert.ok(free.loggedDurationMs >= 1000);
+        assert.equal(free.bpm, 100);
+        if (backend) {
+            await page.waitForFunction(() => document.querySelector("#history-status").textContent === "Practice history synced.");
+        }
+        await page.keyboard.press("Escape");
+        await page.locator("#free-play").uncheck();
+        assert.equal(await page.locator("#bpm-level").textContent(), "300");
         assert.deepEqual(errors, []);
         console.log("PASS Practice Progress, recording, backup, calendar, keyboard and touch: " + new URL(url).pathname);
     } finally { await context.close(); }

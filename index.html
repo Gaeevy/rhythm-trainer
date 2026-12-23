@@ -45,7 +45,10 @@
     <section class="practice" aria-label="Drum lesson playback">
       <div class="lesson-controls">
         <div class="lesson-picker">
-          <label id="lesson-label" for="lesson">LESSON</label>
+          <div class="lesson-heading">
+            <label id="lesson-label" for="lesson">LESSON</label>
+            <label><input id="free-play" type="checkbox" disabled> Free play</label>
+          </div>
           <div class="lesson-row">
             <button id="lesson" type="button" class="lesson-trigger" aria-labelledby="lesson-label lesson-selected" aria-haspopup="menu" aria-expanded="false" aria-controls="lesson-menu" disabled><span id="lesson-selected">Loading lessons…</span><span aria-hidden="true">⌄</span></button>
             <button id="lesson-previous" type="button" class="lesson-step" aria-label="Previous lesson" title="Previous lesson" disabled><span aria-hidden="true">‹</span></button>
@@ -86,6 +89,11 @@
         <button id="start-stop" class="start-button" title="Start or stop (Space)" disabled>Start loop <span aria-hidden="true">▶</span></button>
       </div>
       <p id="lesson-error" class="lesson-error" role="alert" hidden></p>
+      <p id="status" class="practice-status" role="status">Loading lesson…</p>
+      <section id="free-panel" tabindex="-1" hidden aria-label="Free play">
+        <time id="free-time">0:00</time>
+        <p>Free play · Stop to log time. Mute the metronome to play along with another track.</p>
+      </section>
       <div class="practice-body">
       <div class="practice-view">
       <section id="notation-panel" class="notation-panel" aria-label="Lesson notation" tabindex="0">
@@ -107,7 +115,6 @@
         </div>
         <p id="notation-feedback" class="visually-hidden" role="status" aria-live="polite">Play to see timing feedback.</p>
       </section>
-      <p id="status" class="practice-status" role="status">Loading lesson…</p>
       <p id="position" class="visually-hidden">Bar 1 / 1 · Beat 1 · Loop 1</p>
       </div>
       <aside class="practice-analytics" aria-label="Practice analytics">

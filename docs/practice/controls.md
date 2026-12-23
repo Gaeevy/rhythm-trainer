@@ -28,6 +28,15 @@ uses the metronome mixer settings. The backing and guide drums start together
 and may repeat at different lengths. If a clip fails to load, repair the named
 file and retry, or switch to Metronome.
 
+### Free play
+
+Check **Free play** beside **Lesson** and press **Start** or **Space**.
+The metronome starts without a count-in or guide drums. For YouTube, mute
+the metronome and switch tabs. The timer continues while the tab is hidden.
+Press **Stop** to [log the time](progress.md#daily-practice-activity).
+Changing BPM stops and saves the session. Uncheck **Free play** to return
+to the lesson. Free play keeps its own BPM and shares the mixer settings.
+
 ## Input and sound
 
 Connect the kit's **USB MIDI** port and allow Chrome's MIDI permission on
@@ -36,7 +45,7 @@ On MIDI channel 10, closed hi-hat uses note 42, open hi-hat uses note 46,
 and the hi-hat pedal uses note 44.
 Use **Enable / retry MIDI** after a connection or permission error. Keyboard
 input stays available. **Keyboard setup** shows and remaps keys.
-Tab hiding, interrupted audio or MIDI input loss stops playback. Start again
+Interrupted audio stops playback. In lessons, hiding the tab or losing MIDI input also stops playback. Start again
 after reconnecting.
 
 Hear your own hits through the drum module. Hear the guide drums and

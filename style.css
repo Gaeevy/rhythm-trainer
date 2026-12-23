@@ -28,6 +28,12 @@ a:hover { color: #fff; }
 .lesson-controls { padding: 16px 20px; display: grid; grid-template-columns: minmax(200px, 1.7fr) minmax(220px, 1.7fr) minmax(140px, .9fr) repeat(2, minmax(95px, .7fr)) auto; align-items: end; gap: 16px; background: #243027; border-bottom: 1px solid var(--border); }
 .lesson-picker { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 1.2px; }
 .lesson-picker { min-width: 0; }
+.lesson-heading { display: flex; align-items: center; justify-content: space-between; }
+.lesson-heading label:last-child { display: flex; align-items: center; gap: 5px; font-size: 12px; letter-spacing: 0; cursor: pointer; color: var(--accent); }
+#free-play { margin: 0; accent-color: var(--accent); }
+#free-panel { text-align: center; padding: 48px 20px; color: var(--muted); outline: none; }
+#free-time { font-size: clamp(56px, 10vw, 128px); font-variant-numeric: tabular-nums; color: var(--accent); }
+.practice:has(#free-play:checked) .practice-body { display: none; }
 .lesson-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .lesson-row .lesson-trigger { flex: 1; min-width: 0; }
 .lesson-step { flex: 0 0 24px; width: 24px; height: 32px; padding: 0; background: transparent; font-size: 22px; line-height: 1; }

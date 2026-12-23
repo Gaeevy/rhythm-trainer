@@ -164,7 +164,16 @@ def invalid_field(session: Any) -> str | None:
     for field in ("activeDurationMs", "assessedDurationMs", "loggedDurationMs"):
         if not valid_count(session.get(field)):
             return field
-    if (
+    free_play = session["lessonId"] == "free-play"
+    if free_play:
+        if (
+            not session["loggedDurationMs"]
+            or session["loggedDurationMs"] != session["activeDurationMs"]
+            or session["activeDurationMs"] != session["endedAt"] - session["startedAt"]
+            or session["assessedDurationMs"] != 0
+        ):
+            return "loggedDurationMs"
+    elif (
         not session["loggedDurationMs"]
         <= session["assessedDurationMs"]
         <= session["activeDurationMs"]
@@ -180,6 +189,14 @@ def invalid_field(session: Any) -> str | None:
         or (session["loggedDurationMs"] > 0 and session["practiceDate"] not in days)
     ):
         return "durationByDate"
+
+    if free_play:
+        if not valid_count(session.get("bpm"), 20, 300):
+            return "bpm"
+        for field in ("mastery", "scoringVersion", "liveScores", "sessionScores", "instruments"):
+            if field in session:
+                return field
+        return None
 
     if not valid_count(session.get("completedBars")):
         return "completedBars"
@@ -253,6 +270,8 @@ def invalid_field(session: Any) -> str | None:
 
 def normalize_stability(session: dict[str, Any]) -> None:
     """Match the v1 import comparison for absent and null Stability scores."""
+    if session["lessonId"] == "free-play":
+        return
     for scores in (
         session["liveScores"],
         session["sessionScores"],

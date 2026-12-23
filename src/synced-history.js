@@ -1,6 +1,6 @@
 import { HistoryDatabase } from "./history-database.js";
 import { historyRequest } from "./history-api.js";
-import { sameSession, serializeHistory } from "./session-history.js";
+import { sameSession, serializeHistory, validSession } from "./session-history.js";
 
 export const ACCOUNT_KEY = "rhythm-trainer.history.account";
 export const JOURNAL_PREFIX = "rhythm-trainer.history.journal/";
@@ -10,6 +10,7 @@ const order = (a, b) => a.endedAt - b.endedAt || (a.id < b.id ? -1 : Number(a.id
 const isObject = value => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
 function usableRecord(session) {
+    if (session?.lessonId === "free-play") return validSession(session);
     return isObject(session)
         && ["id", "lessonId", "lessonTitle", "lessonRevision"].every(key => typeof session[key] === "string")
         && ["endedAt", "loggedDurationMs", "scoringVersion"].every(key => Number.isSafeInteger(session[key]))

@@ -202,23 +202,30 @@ function validDynamics(session) {
         && validMetricScores(session, "dynamics", DYNAMICS_OBJECTIVES.some(key => dynamics.objectives[key].evaluationCount > 0));
 }
 
-function validSession(session) {
+export function validSession(session) {
     if (!record(session) || ![session.id, session.lessonId, session.lessonTitle, session.lessonRevision].every(nonempty)
-        || ![session.startedAt, session.endedAt, session.activeDurationMs, session.assessedDurationMs, session.loggedDurationMs,
-            session.completedBars, session.completedLoops, session.scoringVersion].every(count)
+        || ![session.startedAt, session.endedAt, session.activeDurationMs, session.assessedDurationMs, session.loggedDurationMs].every(count)
         || session.endedAt < session.startedAt || session.endedAt > 8.64e15
-        || session.loggedDurationMs > session.assessedDurationMs || session.assessedDurationMs > session.activeDurationMs
-        || session.completedLoops > session.completedBars || !session.scoringVersion
         || !Number.isInteger(session.bpm) || session.bpm < MIN_BPM || session.bpm > MAX_BPM
-        || !validDate(session.practiceDate) || typeof session.fullLessonConfiguration !== "boolean"
-        || !["midi", "keyboard", "mixed"].includes(session.inputMode)
+        || !validDate(session.practiceDate)
         || !Object.values(SessionEnd).includes(session.terminationReason)) return false;
 
     const { durationByDate, liveScores, sessionScores, counts, enabledInstruments, instruments, assessment } = session;
     if (!record(durationByDate)
         || !Object.entries(durationByDate).every(([day, ms]) => validDate(day) && count(ms) && ms > 0)
         || sum(Object.values(durationByDate)) !== session.loggedDurationMs
-        || (session.loggedDurationMs > 0 && !Object.hasOwn(durationByDate, session.practiceDate))
+        || (session.loggedDurationMs > 0 && !Object.hasOwn(durationByDate, session.practiceDate))) return false;
+
+    if (session.lessonId === "free-play") {
+        return session.loggedDurationMs > 0 && session.loggedDurationMs === session.activeDurationMs
+            && session.activeDurationMs === session.endedAt - session.startedAt && session.assessedDurationMs === 0
+            && !["mastery", "scoringVersion", "liveScores", "sessionScores", "instruments"].some(key => key in session);
+    }
+    if (![session.completedBars, session.completedLoops, session.scoringVersion].every(count)
+        || session.loggedDurationMs > session.assessedDurationMs || session.assessedDurationMs > session.activeDurationMs
+        || session.completedLoops > session.completedBars || !session.scoringVersion
+        || typeof session.fullLessonConfiguration !== "boolean"
+        || !["midi", "keyboard", "mixed"].includes(session.inputMode)
         || ![liveScores, sessionScores].every(scores => record(scores) && metricNames.every(key => score(scores[key])))
         || !validCounts(counts) || !count(counts.simultaneousGroups)
         || !Array.isArray(enabledInstruments) || new Set(enabledInstruments).size !== enabledInstruments.length
@@ -262,6 +269,7 @@ export function parseHistory(text) {
     const invalid = history.sessions.findIndex(session => !validSession(session));
     if (invalid !== -1) throw new Error(`Invalid practice session at record ${invalid + 1}.`);
     for (const session of history.sessions) {
+        if (session.lessonId === "free-play") continue;
         session.liveScores.stability ??= null;
         session.sessionScores.stability ??= null;
         for (const stats of Object.values(session.instruments)) stats.stability ??= null;
@@ -356,6 +364,7 @@ export class SessionHistory {
 /** Compare complete records with the same legacy Stability defaults as the v1 importer. */
 export function sameSession(left, right) {
     function normalized(session) {
+        if (session.lessonId === "free-play") return session;
         const scores = value => ({ stability: null, ...value });
         return { ...session, liveScores: scores(session.liveScores), sessionScores: scores(session.sessionScores),
             instruments: Object.fromEntries(Object.entries(session.instruments).map(([id, stats]) => [id, scores(stats)])) };
