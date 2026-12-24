@@ -31,7 +31,7 @@ function validateFields(value, fields, path, optional = []) {
 }
 
 /** Validate version 1 or 2 lesson data. Return it unchanged or throw a path-specific error. */
-export function validateLesson(lesson) {
+export function validateLesson(lesson, { runtime = false } = {}) {
     const fields = ["version", "title", "bpm", "time_signature", "bars", "tracks"];
     if (lesson?.version === 2) fields.push("notation");
     validateFields(lesson, fields, "lesson", ["backing", "targetBpm", "stabilityTracks"]);
@@ -53,7 +53,7 @@ export function validateLesson(lesson) {
         requireCondition(Number.isInteger(lesson.targetBpm) && lesson.targetBpm >= MIN_BPM && lesson.targetBpm <= MAX_BPM,
             "lesson.targetBpm", `must be an integer from ${MIN_BPM} to ${MAX_BPM}`);
     }
-    const maxBars = lesson.version === 2 ? 32 : 16;
+    const maxBars = lesson.version === 2 ? (runtime ? 256 : 32) : 16;
     requireCondition(
         Number.isInteger(lesson.bars) && lesson.bars >= 1 && lesson.bars <= maxBars,
         "lesson.bars", `must be an integer from 1 to ${maxBars}`,

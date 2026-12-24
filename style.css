@@ -119,6 +119,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .volume-control, .tempo-control { min-width: 0; }
 .volume-label { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; font-weight: 600; letter-spacing: .6px; color: var(--muted); }
 .volume-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; height: 43px; }
+#swing-generator:not([hidden]) { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 10px 20px; border-bottom: 1px solid var(--border); }
+#swing-generator label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+#swing-generator select { width: auto; height: 34px; padding: 4px 8px; }
 .accompaniment-control select { display: block; margin-top: 8px; }
 input[type="range"] { width: 100%; min-width: 35px; height: 4px; accent-color: #bccd91; }
 output { font-variant-numeric: tabular-nums; }

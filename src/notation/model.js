@@ -140,7 +140,7 @@ function independentQuarters(bar) {
 
 /** Select the voice strategy for the lesson. See docs/development/notation.md#notation-layout. */
 export function lessonNotation(lesson) {
-    validateLesson(lesson);
+    validateLesson(lesson, { runtime: true });
     const source = prepareNotation(lesson);
     let separate;
     try { separate = convertLesson(source); }

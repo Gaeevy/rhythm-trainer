@@ -34,6 +34,24 @@ qualifying and losing bar durations. The losing duration includes bars with
 expected notes and zero matches. The history envelope stays at version 1 and
 accepts older records without `mastery`.
 
+### Swing Generator
+
+[Generated sessions](../practice/controls.md#swing-generator) use
+`lessonId` = `swing-generator-s{snareHits}-k{kickHits}-b{changeEveryBars}`
+and `lessonRevision` = `swing-eighths-v1`. The seed stays outside both keys.
+The optional `generator` object records `type: "swing"`, `version: 1`,
+`subdivision: "swing-eighths"`, the three integer settings, `bars: 256`
+and a 32-bit unsigned `seed`. Only the in-memory loop exceeds the 32-bar
+limit for lesson files.
+
+For v1, pass `session.generator` and `session.generator.seed` to
+[`generateSwing`](../../src/swing-generator.js) to reconstruct the expected
+notes. Use `completedBars` and `enabledInstruments` for the assessed portion.
+History stores aggregate results. It cannot reconstruct individual hits.
+Keep the v1 sequence reproducible when changing generation rules. Use a new
+generator version for changed sequences and a new revision for incompatible
+mastery criteria.
+
 ### Free play
 
 The v1 envelope also accepts timer records with the reserved `lessonId`

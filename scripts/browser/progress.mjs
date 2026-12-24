@@ -398,3 +398,47 @@ export async function liveMasteryFlow(browser, url, { backend = false } = {}) {
         console.log("PASS Live Mastery Meter, live target, page-exit persistence, restart and responsive display: " + new URL(url).pathname);
     } finally { await context.close(); }
 }
+
+export async function swingGeneratorFlow(browser, url, { backend = false } = {}) {
+    const context = await browser.newContext();
+    await mockMidi(context);
+    if (backend) await exposeHistoryReader(context);
+    try {
+        const page = await context.newPage();
+        await page.goto(url);
+        await ready(page);
+        await page.locator("#lesson").click();
+        await page.locator('[data-folder="Swing"]').click();
+        await page.locator('[data-lesson-id="swing-generator"]').click();
+        await waitForLesson(page, "swing-generator");
+        await page.locator("#snareHits").selectOption("3");
+        await page.locator("#kickHits").selectOption("1");
+        await page.locator("#changeEveryBars").selectOption("4");
+        await setBpm(page, 240);
+        await page.reload();
+        await waitForLesson(page, "swing-generator");
+        assert.deepEqual(await page.locator("#swing-generator select").evaluateAll(nodes => nodes.map(n => n.value)), ["3", "1", "4"]);
+        await page.locator("#notation-sheet svg").first().waitFor();
+        await observePlayback(page);
+        for (let i = 0; i < 2; i++) {
+            await page.locator("#start-stop").click();
+            await playing(page);
+            await timedKey(page, "KeyK", 0);
+            await page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) >= 1);
+            if (i === 0) await page.locator("#start-stop").click();
+            else await page.locator("#kickHits").selectOption("0");
+        }
+        const [first, second] = parseHistory(await savedHistory(page, backend, 2));
+        assert.equal(first.lessonId, "swing-generator-s3-k1-b4");
+        assert.equal(second.lessonId, first.lessonId);
+        assert.notEqual(first.generator.seed, second.generator.seed);
+        assert.equal(second.instruments.kick.counts.expected, second.completedBars);
+        assert.equal(await page.locator("#lesson-practice-time").textContent(), "0m");
+        await page.locator("#kickHits").selectOption("1");
+        assert.equal(await page.locator("#lesson-practice-time").textContent(), "<1m");
+        await selectLesson(page, "swing-ride");
+        await waitForLesson(page, "swing-ride");
+        assert.equal(await page.locator("#swing-generator").isVisible(), false);
+        console.log("PASS Swing Generator settings, notation, random restarts and progress by combination");
+    } finally { await context.close(); }
+}

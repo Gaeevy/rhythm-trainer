@@ -1,4 +1,5 @@
 import { BUNDLED_LESSONS } from "../generated/lesson-catalog.js";
+import { SWING_GENERATOR } from "./swing-generator.js";
 import { parseLesson } from "./lesson.js";
 
 const entriesById = new Map();
@@ -9,6 +10,9 @@ for (const entry of BUNDLED_LESSONS) {
     if (!entriesByGroup.has(entry.group)) entriesByGroup.set(entry.group, []);
     entriesByGroup.get(entry.group).push(entry);
 }
+
+entriesById.set(SWING_GENERATOR.id, SWING_GENERATOR);
+entriesByGroup.get("Swing")?.unshift(SWING_GENERATOR);
 
 for (const [group, entries] of entriesByGroup) {
     if (!group.startsWith("Songs/")) continue;
