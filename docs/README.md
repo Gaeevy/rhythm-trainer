@@ -3,6 +3,7 @@
 ## Practice as a drummer
 
 - [Connect the kit and start a loop](practice/controls.md). Adjust sound and read feedback on the score.
+- [Practice sight-reading with Swing Generator](practice/controls.md#swing-generator).
 - [Track progress](practice/progress.md). Check mastery and daily practice time.
   [Review a session](practice/progress.md#session-report) and compare tempos.
   [Move or recover practice history](practice/progress.md#import-export-and-sync) with a JSON export.

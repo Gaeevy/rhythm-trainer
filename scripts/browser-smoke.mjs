@@ -12,7 +12,7 @@ import { notationFlow, notationLifecycleFlow, scoreFollowingFlow, notationCovera
 import { notationFeedbackFlow, noteheadMotionFlow, missedNoteFlow, severityMotionFlow, renderUpdatesFlow } from "./browser/notation-feedback.mjs";
 import { toolbarFlow } from "./browser/toolbar.mjs";
 import { analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow } from "./browser/analytics.mjs";
-import { liveMasteryFlow, practiceProgressFlow } from "./browser/progress.mjs";
+import { liveMasteryFlow, practiceProgressFlow, swingGeneratorFlow } from "./browser/progress.mjs";
 import { compactPanelFlow } from "./browser/compact-panel.mjs";
 import { offlineHistoryFlow, historyRetryFlow } from "./browser/history-sync.mjs";
 
@@ -24,14 +24,14 @@ const notationFlows = [
 ];
 const practiceFlows = [
     catalogFlow, lessonMenuFlow, practiceFlow, backingFlow, trackFlow, failureRecovery, midiFlow, toolbarFlow,
-    analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, practiceProgressFlow, liveMasteryFlow, compactPanelFlow,
+    analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, practiceProgressFlow, liveMasteryFlow, swingGeneratorFlow, compactPanelFlow,
 ];
 const backendFlows = [...practiceFlows, ...notationFlows];
 // Only the static test server seeds a legacy cache. Exercise localStorage and asset paths on both mounts.
 const staticSmoke = [catalogFlow, cacheFlow, practiceFlow, midiFlow, backingFlow, stabilityFlow, practiceProgressFlow, liveMasteryFlow];
 const fullSuite = [...backendFlows, cacheFlow];
 const focusedSuites = {
-    "progress-only": [practiceProgressFlow, liveMasteryFlow],
+    "progress-only": [swingGeneratorFlow, practiceProgressFlow, liveMasteryFlow],
     "polish-only": [analyticsFlow, severityMotionFlow],
     "stability-only": [stabilityFlow],
     "analytics-only": [analyticsFlow, dynamicsFlow, lastSessionFlow, stabilityFlow, compactPanelFlow],

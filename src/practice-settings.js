@@ -1,3 +1,4 @@
+import { validSwingSettings } from "./swing-generator.js";
 import { VOLUME_MAX } from "./volume.js";
 import { MIN_BPM, MAX_BPM } from "./tempo.js";
 import { DEFAULT_KEY_BINDINGS, KEY_CODES } from "./input.js";
@@ -63,6 +64,7 @@ export function loadPracticeSettings(storage) {
         // Keep existing controls and MIDI profiles when reserving Space for transport.
         if (settings?.version === 1) {
             delete settings.view;
+            if (!validSwingSettings(settings.swingGenerator)) delete settings.swingGenerator;
             // Only the last open lesson can be associated with the old global choice.
             if (settings.accompanimentByLesson === undefined) {
                 settings.accompanimentByLesson = {};

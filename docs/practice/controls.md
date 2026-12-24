@@ -28,6 +28,20 @@ uses the metronome mixer settings. The backing and guide drums start together
 and may repeat at different lengths. If a clip fails to load, repair the named
 file and retry, or switch to Metronome.
 
+### Swing Generator
+
+Open **Lesson → Swing → Swing Generator**. The ride and pedal hi-hat stay
+fixed. Set **Snare hits** and **Kick hits** to 0–8 per bar. Both can land
+together on a beat or its swung offbeat (`1 let`). **Change every** repeats
+the pattern for 1, 2, 4 or 8 bars. Adjacent patterns differ whenever possible.
+Start with 2 snare hits, no kick and 2 bars. Try 1 bar for sight-reading.
+
+Start plays the preview. The sequence loops after 256 bars. Restart for a
+fresh sequence. Changing a setting stops the session and loads a new preview.
+The browser remembers your choices. Tempo and accompaniment apply across
+combinations. Each combination has its own [progress](progress.md#practice-progress)
+and session report. Select it to see its results.
+
 ### Free play
 
 Check **Free play** beside **Lesson** and press **Start** or **Space**.
