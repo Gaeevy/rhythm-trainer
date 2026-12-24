@@ -104,6 +104,7 @@ export class LessonPicker {
     updateProgress(index, liveAchievement) {
         const totals = new Map([...this.folders.keys()].map(group => [group, { mastered: 0, targets: 0 }]));
         for (const { lesson, group, item, progress } of this.items.values()) {
+            if (!lesson.lessonRevision) continue; // Generator progress belongs to individual settings.
             const { masteredBpm, targetBpm, mastered, durationMs } = lessonProgress(index, lesson, { liveAchievement });
             const practiced = durationMs > 0 || masteredBpm !== null;
             const state = mastered ? "Mastered" : practiced ? "In progress" : "Not started";

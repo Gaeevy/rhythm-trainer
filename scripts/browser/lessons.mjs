@@ -14,7 +14,7 @@ const californicationLessons = [
     "rhcp-californication-03-chorus-02",
     "rhcp-californication-03-chorus-03",
 ];
-const songLessonOrder = new Map([
+const lessonOrder = new Map([
     [adeleGroup, adeleLessons],
     ["Songs/Californication", californicationLessons],
 ]);
@@ -31,13 +31,14 @@ export async function catalogFlow(browser, url) {
         await ready(page);
         assert.deepEqual(await page.locator("#lesson-menu > [data-folder]").evaluateAll(options => options.map(option => option.querySelector(".lesson-menu-title").textContent)),
             ["Basic Drills", "Jazz Paradiddles", "Songs", "Straight: Exercises", "Swing"]);
+        lessonOrder.set("Swing", ["swing-generator", ...BUNDLED_LESSONS.filter(entry => entry.group === "Swing").map(entry => entry.id)]);
         for (const { id, title, group } of BUNDLED_LESSONS) {
             await selectLesson(page, id);
             await waitForLesson(page, id);
             assert.equal(await page.locator(`[data-lesson-id="${id}"] .lesson-menu-title`).textContent(), title);
             assert.equal(await page.locator("#lesson").getAttribute("data-group"), group);
             assert.deepEqual(await page.locator(`#lesson-menu [role="menu"][data-group="${group}"] [data-lesson-id]`).evaluateAll(options => options.map(option => option.dataset.lessonId)),
-                songLessonOrder.get(group) ?? BUNDLED_LESSONS.filter(entry => entry.group === group).map(entry => entry.id));
+                lessonOrder.get(group) ?? BUNDLED_LESSONS.filter(entry => entry.group === group).map(entry => entry.id));
         }
         assert.deepEqual(errors, []);
         await selectLesson(page, "swing-exercise-07");
@@ -55,7 +56,7 @@ export async function catalogFlow(browser, url) {
         await waitForLesson(page, "swing-exercise-07");
         assert.equal(await page.locator("#bpm-level").textContent(), "93");
         assert.equal(await page.locator("#lesson").getAttribute("data-group"), "Swing");
-        assert.equal(await page.locator('#lesson-menu [data-group="Swing"] [data-lesson-id]').count(), 15);
+        assert.equal(await page.locator('#lesson-menu [data-group="Swing"] [data-lesson-id]').count(), 16);
         await selectLesson(page, "swing-exercise-08");
         await waitForLesson(page, "swing-exercise-08");
 
@@ -80,7 +81,7 @@ export async function lessonMenuFlow(browser, url) {
         await page.locator("#lesson").click();
         assert.equal(await page.getByRole("menuitemradio").count(), 0, "Start with folders only");
         await page.getByRole("menuitem", { name: "Swing", exact: true }).hover();
-        assert.equal(await page.getByRole("menuitemradio").count(), 15);
+        assert.equal(await page.getByRole("menuitemradio").count(), 16);
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-nested-desktop.png" });
         await page.getByRole("menuitem", { name: "Songs", exact: true }).hover();
         assert.deepEqual(await page.locator('[data-group="Songs"] [data-folder]').allTextContents(), songs);
@@ -128,7 +129,7 @@ export async function lessonMenuFlow(browser, url) {
         await page.keyboard.press("ArrowLeft");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowRight");
-        assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), "swing-exercise-07");
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.lessonId), "swing-generator");
         await page.keyboard.press("End");
         await page.keyboard.press("Escape");
         assert.equal(await page.locator("#lesson").evaluate(button => button === document.activeElement), true);
@@ -140,10 +141,11 @@ export async function lessonMenuFlow(browser, url) {
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowDown");
         await page.keyboard.press("ArrowRight");
+        await page.keyboard.press("ArrowDown");
         await page.keyboard.press("Enter");
         await waitForLesson(page, "swing-exercise-07");
         await stopped(page);
-        assert.equal(await page.locator("#lesson-previous").isDisabled(), true);
+        assert.equal(await page.locator("#lesson-previous").isDisabled(), false);
         let release;
         const held = new Promise(resolve => { release = resolve; });
         await page.route("**/swing-exercise-08.json", async route => {

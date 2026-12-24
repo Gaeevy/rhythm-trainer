@@ -1,3 +1,4 @@
+import { SWING_GENERATOR, SWING_OPTIONS, DEFAULT_SWING, generateSwing } from "./swing-generator.js";
 import { LessonPicker } from "./lesson-picker.js";
 import { VOLUME_MAX, volumeFromPosition, positionFromVolume } from "./volume.js";
 import { practiceBpm, bpmFromPosition, positionFromBpm, MIN_BPM, MAX_BPM } from "./tempo.js";
@@ -55,6 +56,8 @@ let lessonRequest = 0;
 let loading = true;
 let assessment = null;
 let activeLessonId = null;
+let activeEntry;
+let generatorPlayed = false;
 let sessionElapsedSeconds = 0;
 let lastSession = null;
 let sessionIdentity = null;
@@ -98,6 +101,19 @@ try { browserStorage = window.localStorage; } catch { /* Storage can be disabled
 const restoredPractice = loadPracticeSettings(browserStorage);
 const preferences = restoredPractice.settings;
 const lessonPicker = new LessonPicker(lessonSelect, element("lesson-menu"), lessonGroups(), id => loadLesson(id));
+const swingControls = element("swing-generator");
+for (const [key, values] of Object.entries(SWING_OPTIONS)) {
+    const select = element(key);
+    for (const value of values) {
+        const label = key === "changeEveryBars" ? `${value} bar${value === 1 ? "" : "s"}` : String(value);
+        select.add(new Option(label, String(value)));
+    }
+    select.value = String((preferences.swingGenerator ?? DEFAULT_SWING)[key]);
+}
+swingControls.addEventListener("change", () => {
+    preferences.swingGenerator = Object.fromEntries(Object.keys(SWING_OPTIONS).map(key => [key, Number(element(key).value)]));
+    void loadLesson(SWING_GENERATOR.id);
+});
 const backendMode = document.querySelector('meta[name="rhythm-trainer-mode"]')?.content === "backend";
 let accountView;
 let midiEnabled = false;
@@ -120,7 +136,7 @@ async function createSyncedHistory() {
     });
 }
 const progressView = new PracticeProgressView(history, lessonPicker, () => ({
-    entry: bundledLesson(activeLessonId), lastSession, showingSaved: !assessment,
+    entry: activeEntry, lastSession, showingSaved: !assessment,
     masteryMeter, masteryEligible, currentBpm,
 }));
 window.addEventListener("storage", event => {
@@ -178,6 +194,7 @@ function updateKeyHints() {
 
 function updateLessonPicker() {
     const entry = bundledLesson(activeLessonId ?? preferences.lastBundledLessonId);
+    swingControls.hidden = freePlay || loading || entry !== SWING_GENERATOR;
     lessonPicker.select(entry);
     const { previous, next } = neighboringLessons(entry);
     for (const [id, target] of [["lesson-previous", previous], ["lesson-next", next]]) {
@@ -356,7 +373,7 @@ function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
             durationSeconds: Math.floor(sessionElapsedSeconds),
             bpm: assessment.bpm,
         };
-        saveLastSession(browserStorage, activeLessonId, lastSession);
+        saveLastSession(browserStorage, activeEntry.id, lastSession);
     }
     if (identity) {
         const endedAt = Math.max(identity.startedAt, mastery?.achievedAt ?? 0, Date.now());
@@ -364,7 +381,7 @@ function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
         const session = freePlay ? summarizeFreePlay({
             ...identity, endedAt, bpm: currentBpm, terminationReason,
         }) : summarizeSession(assessment, {
-            ...identity, entry: bundledLesson(activeLessonId), lesson,
+            ...identity, entry: activeEntry, lesson,
             endedAt, elapsedSeconds: sessionElapsedSeconds,
             completedBars: analyticsView.completedBars, liveReport: report, terminationReason, mastery,
         });
@@ -393,13 +410,17 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
     startButton.setAttribute("aria-busy", "true");
     element("lesson-error").hidden = true;
     try {
-        const { lesson: nextLesson, url } = await loadBundledLesson(id);
+        const { lesson: nextLesson, url, entry } = id === SWING_GENERATOR.id
+            ? generateSwing(preferences.swingGenerator ?? DEFAULT_SWING)
+            : await loadBundledLesson(id);
         if (request !== lessonRequest) return;
         lesson = nextLesson;
         lessonUrl = url;
         activeLessonId = id;
+        activeEntry = entry ?? bundledLesson(id);
+        generatorPlayed = false;
         updateAccompaniment();
-        lastSession = loadLastSession(browserStorage, id);
+        lastSession = loadLastSession(browserStorage, activeEntry.id);
         preferences.lastBundledLessonId = id;
         assessment = null;
         sessionElapsedSeconds = 0;
@@ -517,6 +538,13 @@ startButton.addEventListener("click", async () => {
             if (audio.context.state !== "running") throw new Error("Audio is unavailable. Try Start again.");
         }
         updateVolumes(false);
+        if (activeEntry.generator && generatorPlayed) {
+            ({ lesson, entry: activeEntry } = generateSwing(activeEntry.generator));
+            notationView.setLesson(lesson, preferences.disabledInstruments);
+            await notationView.show();
+            if (request !== startRequest) return;
+        }
+        generatorPlayed = Boolean(activeEntry.generator);
         analyticsView.clearVelocity();
         playback.start(lesson, {
             bpm: currentBpm, countIn: countInInput.checked, disabledInstruments: preferences.disabledInstruments,
@@ -538,7 +566,7 @@ startButton.addEventListener("click", async () => {
             startedAt,
             originAt: startedAt + Math.round((assessment.origin - now) * 1000),
         };
-        masteryMeter = new MasteryMeter(assessment, lesson, bundledLesson(activeLessonId), startedAt);
+        masteryMeter = new MasteryMeter(assessment, lesson, activeEntry, startedAt);
         sessionElapsedSeconds = 0;
         progressView.renderLesson();
         element("notation-panel").focus({ preventScroll: true });

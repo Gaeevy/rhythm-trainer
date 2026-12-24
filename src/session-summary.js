@@ -131,6 +131,7 @@ export function summarizeSession(assessment, {
     }
     const session = {
         id, lessonId: entry.id, lessonTitle: lesson.title, lessonRevision: entry.lessonRevision,
+        ...(entry.generator && { generator: entry.generator }),
         startedAt, endedAt,
         practiceDate: Object.keys(durationByDate)[0] ?? localDate(startedAt),
         bpm: assessment.bpm, activeDurationMs, assessedDurationMs,

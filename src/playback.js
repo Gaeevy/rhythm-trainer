@@ -43,7 +43,7 @@ export class Playback {
     start(lesson, {
         bpm = lesson.bpm, countIn = true, disabledInstruments = [], backing = false, preparedBacking,
     } = {}) {
-        validateLesson(lesson);
+        validateLesson(lesson, { runtime: true });
         if (backing && lesson.backing?.midi && !preparedBacking) {
             throw new Error("Backing file is not loaded");
         }

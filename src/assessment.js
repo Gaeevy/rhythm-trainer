@@ -22,7 +22,7 @@ export class Assessment {
         origin, bpm = lesson.bpm, toleranceMs = 30, matchingWindowMs = 150, latencyOffsetMs = 0, disabledInstruments = [],
         dynamicsThresholds = DEFAULT_DYNAMICS, dynamicsByInstrument = {},
     }) {
-        validateLesson(lesson);
+        validateLesson(lesson, { runtime: true });
         this.secondsPerBeat = ticksToSeconds(TICKS_PER_BEAT, bpm);
         if (!Number.isFinite(origin)) throw new RangeError("origin must be finite");
         if (!Number.isFinite(matchingWindowMs) || matchingWindowMs <= 0) {
