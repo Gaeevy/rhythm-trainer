@@ -7,7 +7,7 @@
 - [Track progress](practice/progress.md). Check mastery and daily practice time.
   [Review a session](practice/progress.md#session-report) and compare tempos.
   [Move or recover practice history](practice/progress.md#import-export-and-sync) with a JSON export.
-- [Follow Jazz Paradiddles](practice/jazz-paradiddles.md). Pick a stage and set practice targets.
+- [Follow Jazz Paradiddles](practice/jazz-paradiddles.md). Practice swing, accents and pedal coordination.
 
 ## Write lessons and arrangements
 
@@ -30,6 +30,10 @@
 - [Back up SQLite](operations/backups.md#back-up-the-volume-and-history),
   [roll back or restore](operations/backups.md#roll-back-or-restore) and
   [compare exports](operations/backups.md#check-export-parity).
+
+## Active plans
+
+- [Lesson catalog and practice settings](plans/lesson-catalog.md)
 
 ## Track project decisions
 

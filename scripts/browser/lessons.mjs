@@ -30,7 +30,7 @@ export async function catalogFlow(browser, url) {
         await page.goto(url);
         await ready(page);
         assert.deepEqual(await page.locator("#lesson-menu > [data-folder]").evaluateAll(options => options.map(option => option.querySelector(".lesson-menu-title").textContent)),
-            ["Basic Drills", "Jazz Paradiddles", "Songs", "Straight: Exercises", "Swing"]);
+            ["Basic Drills", "Jazz Paradiddles", "Songs", "Straight Exercises", "Swing"]);
         lessonOrder.set("Swing", ["swing-generator", ...BUNDLED_LESSONS.filter(entry => entry.group === "Swing").map(entry => entry.id)]);
         for (const { id, title, group } of BUNDLED_LESSONS) {
             await selectLesson(page, id);
@@ -197,7 +197,7 @@ export async function lessonMenuFlow(browser, url) {
         await waitForLesson(page, "set-fire-to-the-rain-chorus-01");
         await page.locator("#lesson").tap();
         await page.getByRole("menuitem", { name: "Swing", exact: true }).tap();
-        await page.getByRole("menuitemradio", { name: "Swing ride and hi-hat", exact: true }).tap();
+        await page.getByRole("menuitemradio", { name: "15 · Ride and hi-hat", exact: true }).tap();
         await waitForLesson(page, "swing-ride");
         assert.equal(await page.locator("#lesson-next").isDisabled(), true);
         await page.locator("#lesson-previous").tap();

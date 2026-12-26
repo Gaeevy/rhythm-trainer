@@ -1,15 +1,8 @@
 # Jazz Paradiddles
 
-Practice **time → feel → dynamics → independence → speed**. The
-course starts from a basic swing ride pattern, hi-hat pedal on beats 2 and 4
-and basic snare comping. Start at Stage 02 if you can already play
-**R L R R · L R L L** as even eighth notes.
-
-In Rhythm Trainer, open **Lesson → Jazz Paradiddles** for 80 lessons with
-tempo targets and one [optional pedal exercise](jazz-paradiddles-rudiments.md#prepare-for-0209)
-across Stages 02–06. Stage 01 is the foundation practice plan. Use
-**Basic Drills** for hand technique and **Swing → Swing ride and hi-hat**
-for the ride pattern with the pedal alone.
+Open **Lesson → Jazz Paradiddles**. Start with **Basic Drills** if you
+need to practice **R L R R · L R L L** as even eighth notes. For the ride
+and pedal alone, use **Swing → 15 · Ride and hi-hat**.
 
 ## Practice and assessment
 
@@ -30,40 +23,47 @@ Where dynamics is specified, use **MIDI setup** to check velocity and
 [set thresholds for individual pads](controls.md#dynamics). MIDI measures
 pad, time and velocity. Check **R** and **L** yourself.
 
-The tables show **Start BPM** and **Target BPM** for [Practice Progress](progress.md#practice-progress).
-A dash means the exercise logs practice without adding a folder mastery target.
+## Swing paradiddles
 
-### Stability tracks
+Keep the same sticking as you move from straight eighths to swing.
+In 03, play the first and third slots of each triplet in the last two bars.
+Practice 01–13 for swing, accents and pedal coordination. Use 14–17 to
+add the kick, move around the kit and return to the ride after a fill.
 
-| Stage | Snare | Kick | Toms |
-| --- | --- | --- | --- |
-| 02 · Swing Paradiddles | 02.01–02.15 including 02.09A | 02.13–02.14 | — |
-| 03 · Six-note Rudiments | 03.01–03.16 | 03.16 | — |
-| 04 · Jazz Ride and Comping | 04.01–04.08, 04.14 | 04.13 | — |
-| 05 · Triplet Displacement | 05.01–05.12 | 05.09 | Tom 1 and Tom 3 in 05.12 |
-| 06 · Musical Application | 06.03 | — | — |
+Stability covers the snare in 01–16 and the kick in 14–15.
+The optional preparation in 09 logs practice without a
+[Target BPM](progress.md#practice-progress).
 
-The snare assignments cover even rudiments, ghost notes, accent control and
-the technical switch between swing and triplets in 06.03. Kick assignments
-cover feathered quarters. The repeated tom accents in 05.12 are scored
-on each tom. Listen for ride phrasing, expressive comping, solo dynamics
-and changes in intensity across phrases.
+| Lesson | Start BPM | Target BPM | Bars | Practice goal |
+| --- | ---: | ---: | ---: | --- |
+| 01 · Straight eighths | 80 | 120 | 1 | Play even eighths at a steady dynamic on the snare. |
+| 02 · Swing eighths | 70 | 110 | 1 | Keep that sticking and dynamic through the long–short spacing. |
+| 03 · Straight to swing | 70 | 105 | 4 | Play two straight bars, then two swung bars at the same quarter-note pulse. |
+| 04 · Downbeat accents | 70 | 105 | 1 | Accent beats 1 and 3. |
+| 05 · Backbeat accents | 65 | 100 | 1 | Accent beats 2 and 4, the first strokes of the doubles. |
+| 06 · Offbeat accents I | 65 | 100 | 1 | Accent the offbeats after 1 and 3. |
+| 07 · Offbeat accents II | 60 | 95 | 1 | Accent the offbeats after 2 and 4, the second strokes of the doubles. |
+| 08 · Moving accents | 60 | 95 | 4 | Change accent position every bar in the order 04–07. |
+| 09 · Unison strokes with hi-hat | 80 | — | 1 | Play R on 2 and L on 4, each with the pedal. Rest on 1 and 3. |
+| 10 · Swing paradiddle with hi-hat | 70 | 105 | 1 | Keep the snare even and add the hi-hat pedal on 2 and 4. |
+| 11 · Downbeat accents with hi-hat | 65 | 100 | 1 | Keep the pedal on 2 and 4 while accenting 1 and 3. |
+| 12 · Backbeat accents with hi-hat | 65 | 100 | 1 | Land each backbeat accent together with the pedal. |
+| 13 · Offbeat accents with hi-hat | 60 | 95 | 4 | Keep the pedal steady for two bars of each offbeat accent pattern. |
+| 14 · Four-limb swing paradiddle | 60 | 95 | 1 | Keep the snare even while feathering bass drum quarters and playing the pedal on 2 and 4. |
+| 15 · Four-limb moving accents | 60 | 90 | 4 | Cycle through all four snare accent positions while both feet stay steady. |
+| 16 · Tom orchestration | 65 | 90 | 4 | Move right-hand accents to Tom 3 and left-hand accents to Tom 1. Keep the snare quiet and the pedal steady. |
+| 17 · Swing groove to paradiddle fill | 70 | 100 | 4 | Play three bars of ride, one bar of snare paradiddle, then return to the ride on 1. Keep the pedal throughout. |
 
-## Course stages
+### Prepare for 10
 
-| Stage | Guide |
-| --- | --- |
-| 01–03 · Foundations, swing and six-note rudiments | [Rudiments](jazz-paradiddles-rudiments.md) |
-| 04–05 · Ride, comping and triplet displacement | [Independence](jazz-paradiddles-independence.md) |
-| 06 · Musical application and improvisation | [Musical application](jazz-paradiddles-application.md) |
+Play 09 for one minute, then play 10 for two minutes at the same BPM.
+Listen for one attack on each paired stroke. In the
+[session report](progress.md#session-report), compare the pedal against the
+snare on beats 2 and 4. Check the sticking yourself. MIDI identifies the
+pad only.
 
 ## Teaching references
 
 - [Percussive Arts Society, International Drum Rudiments](https://pas.org/wp-content/uploads/2024/04/pas-rudiments.pdf) for standard sticking patterns.
 - [John Riley, The Art of Bop Drumming](https://www.alfred.com/products/the-art-of-bop-drumming-00-mmbk0056cd) for ride time, comping and phrasing.
 - [Todd Bishop, Paradiddle-diddle variations, for jazz](https://csd.pdxdrummer.com/2013/07/12/paradiddle-diddle-variations-for-jazz/) for adapting six-note patterns to the kit.
-- [Todd Bishop, Paradiddle-diddle method for uptempo jazz](https://cruiseshipdrummer.com/2012/01/17/paradiddle-diddle-method-for-uptempo-jazz/) for ride and snare coordination and bass drum options.
-- [Brad Schlueter, Jazz Chops for Rock Drummers](https://drummagazine.com/jazz-chops-for-rock-drummers/) for swing coordination and dynamics.
-- [Tim Lake, Triplet Paradiddle Inversions](https://www.onjazzdrumming.com/jazz-drumming/triplet-paradiddle-inversions.html) for four-note stickings over triplets.
-- [Tim Lake, Triplet Groupings](https://www.onjazzdrumming.com/jazz-drumming/jazz-drumming-idea-3.html) for phrasing groups of four across the kit.
-- [Ted Reed, Progressive Steps to Syncopation for the Modern Drummer](https://www.alfred.com/products/progressive-steps-to-syncopation-for-the-modern-drummer-00-17308) for syncopated rhythmic reading.

@@ -1,3 +1,9 @@
+import { readFileSync, readdirSync } from "node:fs";
+
+const archive = new URL("../../test/fixtures/jazz-paradiddles/", import.meta.url);
+export const archivedJazz = Object.fromEntries(readdirSync(archive).sort().filter(file => file.endsWith(".json"))
+    .map(file => [file.slice(0, -5), JSON.parse(readFileSync(new URL(file, archive), "utf8"))]));
+
 // Test-only subset, subdivision, and full-kit exercises. Not in the app catalog.
 function swing(title, instruments, triplets = []) {
     return { version: 2, title, bpm: 80, time_signature: [4, 4], bars: 1,
@@ -6,6 +12,7 @@ function swing(title, instruments, triplets = []) {
 }
 
 export const FIXTURE_LESSONS = {
+    ...archivedJazz,
     // Retired catalog examples used by engraving and input regression tests.
     "swing-01": {
       "version": 2,

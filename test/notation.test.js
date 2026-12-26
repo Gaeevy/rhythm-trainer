@@ -61,8 +61,7 @@ test("a quarter-note hand voice stays independent of another hand's triplet", ()
 });
 
 test("Trading Fours bar 3 keeps original ticks and a quarter pedal under one beamed hand triplet", async () => {
-    const entry = BUNDLED_LESSONS.find(lesson => lesson.id === "jazz-paradiddles-05-16-trading-fours");
-    const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
+    const lesson = FIXTURE_LESSONS["jazz-paradiddles-05-16-trading-fours"];
     const model = lessonNotation(lesson);
     const { voices, engraving } = model.bars[2];
     const drums = voices.find(voice => voice.id === "drums");

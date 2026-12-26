@@ -130,11 +130,8 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
         }
         await page.locator("#lesson").click();
         const folder = page.locator('[data-folder="Jazz Paradiddles"]');
-        assert.equal(await folder.locator(".lesson-menu-progress").textContent(), "1/80");
+        assert.equal(await folder.locator(".lesson-menu-progress").textContent(), "1/16");
         await folder.hover();
-        const stage = page.locator('[data-folder="Jazz Paradiddles/02 - Swing Paradiddles"]');
-        await stage.hover();
-        assert.equal(await stage.locator(".lesson-menu-progress").textContent(), "1/16");
         const selected = page.locator(`[data-lesson-id="${first.id}"]`);
         assert.equal(await selected.getAttribute("aria-checked"), "true");
         assert.equal(await selected.locator(".lesson-menu-progress").textContent(), "✓ 125/120");

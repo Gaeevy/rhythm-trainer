@@ -2,19 +2,27 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { BUNDLED_LESSONS } from "../generated/lesson-catalog.js";
+import { archivedJazz } from "../scripts/fixtures/lessons.js";
 import { Assessment } from "../src/assessment.js";
 import { scorePractice } from "../src/analytics.js";
 import { noteDynamic } from "../src/dynamics.js";
-import { parseLesson } from "../src/lesson.js";
+import { parseLesson, validateLesson } from "../src/lesson.js";
 import { neighboringLessons } from "../src/lesson-catalog.js";
 import { TICKS_PER_BAR, TICKS_PER_BEAT, ticksToSeconds } from "../src/music-time.js";
 import { lessonNotation } from "../src/notation/model.js";
 import { lessonEvents } from "../src/playback.js";
 
-const stage02 = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles/02 - Swing Paradiddles");
-const entries = stage02.filter(entry => entry.targetBpm != null);
-const sixNoteEntries = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles/03 - Six-note Rudiments");
-const readLesson = async entry => parseLesson(await readFile(new URL("../lessons/" + entry.path, import.meta.url), "utf8"));
+const active = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles");
+const entries = active.filter(entry => entry.targetBpm != null);
+
+function archivedChapter(number) {
+    return Object.entries(archivedJazz).filter(([id]) => id.startsWith("jazz-paradiddles-" + number + "-"))
+        .map(([id, lesson]) => ({ id, title: lesson.title }));
+}
+
+const sixNoteEntries = archivedChapter("03");
+const readLesson = async entry => archivedJazz[entry.id] ? validateLesson(archivedJazz[entry.id])
+    : parseLesson(await readFile(new URL("../lessons/" + entry.path, import.meta.url), "utf8"));
 const straight = [0, 48, 96, 144, 192, 240, 288, 336];
 const swing = [0, 64, 96, 160, 192, 256, 288, 352];
 const pedal = [96, 288];
@@ -22,13 +30,24 @@ const quarterNotes = [0, 96, 192, 288];
 const ride = [0, 96, 160, 192, 288, 352];
 const A = [0, 4], B = [2, 6], C = [1, 5], D = [3, 7];
 
-test("02.09A leads into 02.09 without adding a mastery target", async () => {
-    assert.equal(stage02.length, 17);
-    for (const [i, entry] of stage02.entries()) {
-        assert.deepEqual(neighboringLessons(entry), { previous: stage02[i - 1], next: stage02[i + 1] });
+test("the practice catalog excludes archived chapters and numbers exercises in menu order", () => {
+    const ids = new Set(BUNDLED_LESSONS.map(lesson => lesson.id));
+    assert.equal(ids.size, BUNDLED_LESSONS.length);
+    for (const id of Object.keys(archivedJazz)) assert.ok(!ids.has(id), id);
+    for (const group of ["Basic Drills", "Straight Exercises", "Swing", "Jazz Paradiddles"]) {
+        BUNDLED_LESSONS.filter(entry => entry.group === group).forEach(({ title }, index) => {
+            assert.ok(title.startsWith(String(index + 1).padStart(2, "0") + " · "), title);
+        });
     }
-    assert.equal(stage02[9].id, "jazz-paradiddles-02-09-swing-paradiddle-with-hi-hat");
-    const entry = stage02[8];
+});
+
+test("09 leads into 10 without adding a mastery target", async () => {
+    assert.equal(active.length, 17);
+    for (const [i, entry] of active.entries()) {
+        assert.deepEqual(neighboringLessons(entry), { previous: active[i - 1], next: active[i + 1] });
+    }
+    assert.equal(active[9].id, "jazz-paradiddles-02-09-swing-paradiddle-with-hi-hat");
+    const entry = active[8];
     assert.equal(entry.id, "jazz-paradiddles-02-09-prep-a-unison-strokes");
     assert.equal(entry.targetBpm, undefined);
     const lesson = await readLesson(entry);
@@ -46,7 +65,7 @@ test("02.09A leads into 02.09 without adding a mastery target", async () => {
     assert.deepEqual(written.sort(), expected.sort());
 });
 
-test("all 16 core and extension lessons match the Stage 02 order, rhythms, sticking and dynamics", async () => {
+test("all 16 core and extension lessons match the practice order, rhythms, sticking and dynamics", async () => {
     const expected = [
         [80, 1, []], [70, 1, []], [70, 4, []],
         [70, 1, [A]], [65, 1, [B]], [65, 1, [C]], [60, 1, [D]], [60, 4, [A, B, C, D]],
@@ -56,8 +75,8 @@ test("all 16 core and extension lessons match the Stage 02 order, rhythms, stick
     assert.equal(entries.length, expected.length);
     for (const [index, [bpm, bars, accents]] of expected.entries()) {
         const entry = entries[index], number = index + 1;
-        const id = "02." + String(number).padStart(2, "0");
-        assert.equal(entry.group, "Jazz Paradiddles/02 - Swing Paradiddles");
+        const id = String(number >= 9 ? number + 1 : number).padStart(2, "0");
+        assert.equal(entry.group, "Jazz Paradiddles");
         assert.ok(entry.title.startsWith(id + " · "));
         const lesson = await readLesson(entry);
         assert.equal(lesson.bpm, bpm, id);
@@ -162,12 +181,10 @@ test("all 16 Stage 03 lessons preserve triplet grids, rests, sticking, accents a
     ];
     const tripletTicks = [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352];
     assert.equal(sixNoteEntries.length, expected.length);
-    assert.equal(new Set(BUNDLED_LESSONS.map(lesson => lesson.id)).size, BUNDLED_LESSONS.length);
     for (const [index, [bpm, sticking, accents = []]] of expected.entries()) {
         const entry = sixNoteEntries[index], number = index + 1;
         const id = "03." + String(number).padStart(2, "0");
         assert.ok(entry.title.startsWith(id + " · "));
-        assert.deepEqual(neighboringLessons(entry), { previous: sixNoteEntries[index - 1], next: sixNoteEntries[index + 1] });
         const lesson = await readLesson(entry);
         assert.equal(lesson.bpm, bpm, id);
         assert.equal(lesson.bars, sticking.length, id);
@@ -236,7 +253,7 @@ test("Switching Lead rests stay empty across loops and Four-limb dynamics do not
     }
 });
 
-const compingEntries = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles/04 - Jazz Ride and Comping");
+const compingEntries = archivedChapter("04");
 
 test("all 16 Stage 04 lessons preserve ride time, the comping phrases and the substitution grid", async () => {
     const full = [32, 64, 128, 224, 256, 320], offbeats = [64, 256], mixed = [64, 128, 256, 320];
@@ -258,12 +275,10 @@ test("all 16 Stage 04 lessons preserve ride time, the comping phrases and the su
         8: [offbeats, [], mixed, []], 11: [[], [256], [], [64]],
     };
     assert.equal(compingEntries.length, expected.length);
-    assert.equal(new Set(BUNDLED_LESSONS.map(lesson => lesson.id)).size, BUNDLED_LESSONS.length);
     for (const [index, [bpm, snareBars, kickBars = []]] of expected.entries()) {
         const number = index + 1, entry = compingEntries[index];
         const id = "04." + String(number).padStart(2, "0");
         assert.ok(entry.title.startsWith(id + " · "));
-        assert.deepEqual(neighboringLessons(entry), { previous: compingEntries[index - 1], next: compingEntries[index + 1] });
         const lesson = await readLesson(entry);
         assert.equal(lesson.bpm, bpm, id);
         assert.equal(lesson.bars, snareBars.length, id);
@@ -345,7 +360,7 @@ test("quiet comping, simultaneous pads and the eight-bar return score independen
     assert.equal(hit(eightBars, "snare", 8 * TICKS_PER_BAR + 64, 70).status, "extra");
 });
 
-const displacementEntries = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles/05 - Triplet Displacement");
+const displacementEntries = archivedChapter("05");
 
 test("all 16 Stage 05 lessons preserve global sticking, phases, phrase starts and orchestration", async () => {
     const regular = "RLRRLRLL";
@@ -359,12 +374,10 @@ test("all 16 Stage 05 lessons preserve global sticking, phases, phrase starts an
     const swingComping = { 13: phaseTicks, 14: [phaseTicks[0], phaseTicks[0]], 15: [[], [], []],
         16: [[], [64, 256], [128, 352], [64, 192]] };
     assert.equal(displacementEntries.length, 16);
-    assert.equal(new Set(BUNDLED_LESSONS.map(lesson => lesson.id)).size, BUNDLED_LESSONS.length);
     for (const [index, entry] of displacementEntries.entries()) {
         const number = index + 1;
         const id = "05." + String(number).padStart(2, "0");
         assert.ok(entry.title.startsWith(id + " · "));
-        assert.deepEqual(neighboringLessons(entry), { previous: displacementEntries[index - 1], next: displacementEntries[index + 1] });
         const lesson = await readLesson(entry);
         assert.equal(lesson.bpm, bpms[index], id);
         assert.equal(lesson.bars, lengths[index], id);
@@ -464,7 +477,7 @@ test("displaced rests, tom dynamics and the Trading Fours return use exact asses
     }
 });
 
-const applicationEntries = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles/06 - Musical Application");
+const applicationEntries = archivedChapter("06");
 
 test("all 16 Stage 06 lessons preserve their fills, dynamics, orchestration and form", async () => {
     const triplet = [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352];
@@ -527,11 +540,9 @@ test("all 16 Stage 06 lessons preserve their fills, dynamics, orchestration and 
         return notes.sort((a, b) => a.tick - b.tick || a.instrument.localeCompare(b.instrument));
     }
     assert.equal(applicationEntries.length, 16);
-    assert.equal(new Set(BUNDLED_LESSONS.map(lesson => lesson.id)).size, BUNDLED_LESSONS.length);
     for (const [index, entry] of applicationEntries.entries()) {
         const id = "06." + String(index + 1).padStart(2, "0");
         assert.ok(entry.title.startsWith(id + " · "));
-        assert.deepEqual(neighboringLessons(entry), { previous: applicationEntries[index - 1], next: applicationEntries[index + 1] });
         const lesson = await readLesson(entry);
         assert.equal(lesson.bpm, bpm[index], id);
         assert.equal(lesson.bars, lengths[index], id);

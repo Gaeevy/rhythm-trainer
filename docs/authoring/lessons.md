@@ -4,11 +4,13 @@
 
 Add one JSON file under [lessons/](../../lessons/), then refresh the local app.
 See [Add or change a song](songs.md) for song excerpts. The existing exercise
-folders group by feel, source or technique. `Straight: Exercises/` follows “Single
+folders group by feel, source or technique. `Straight Exercises/` follows “Single
 16th-Note Subdivisions on the Snare” in *The Breakbeat Bible*.
 
 The lesson menu follows the folder hierarchy. Root files appear under Other.
-Exercises follow filename order. For song lessons, set `title` to
+Exercises follow filename order. Number each exercise folder from 01 and
+use sentence case, as in `04 · Single paradiddle`. In Swing, `3&` means the
+swung offbeat after beat 3. For song lessons, set `title` to
 `<section> <two-digit number> · <details>`, for example
 `Chorus 02 · Snare double`. Song sections appear in the order of their first
 lesson filename. Lessons within each section follow the number in the title.

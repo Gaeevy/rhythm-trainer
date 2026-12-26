@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mockMidi, prepareNotationPractice, selectLesson, setBpm, startPlayback, timedKey, waitForLesson } from "./helpers.mjs";
+import { mockFixtureLessons, mockMidi, prepareNotationPractice, selectLesson, setBpm, startPlayback, timedKey, waitForLesson } from "./helpers.mjs";
 
 async function assertGrid(page) {
     const layout = await page.locator("#analytics").evaluate(panel => {
@@ -60,6 +60,7 @@ async function playMidiBars(page, count) {
 
 export async function compactPanelFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+    await mockFixtureLessons(context);
     await mockMidi(context, { ports: ["kit"] });
     try {
         const page = await context.newPage();

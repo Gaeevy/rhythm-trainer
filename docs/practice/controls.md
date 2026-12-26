@@ -104,8 +104,8 @@ that result after it ends with a matched hit in a completed, scored bar.
 
 Read an unmarked note as a normal stroke, an accent mark as an emphasized
 stroke, and a notehead in parentheses as a ghost note. In Jazz Paradiddles
-02.04, accent beats 1 and 3 above the ordinary snare strokes. In 04.03,
-play the parenthesized snare notes softly under the ride.
+04, accent beats 1 and 3 above the ordinary snare strokes. In 16,
+play the parenthesized snare notes softly under the tom accents.
 
 **Dynamics** and each pad’s **Dyn** score measure how much accents stand
 out against normal strokes on the same pad. If the pad has only accents
