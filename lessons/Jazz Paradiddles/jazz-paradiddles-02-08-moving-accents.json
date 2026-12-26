@@ -1,10 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "jazz-paradiddles-02-08-moving-accents",
+  "group": "Jazz Paradiddles",
+  "order": 8,
   "title": "08 · Moving accents",
-  "bpm": 60,
-  "targetBpm": 95,
-  "stabilityTracks": ["snare"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": 95,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
   "bars": 4,
   "notation": {
     "feel": "swing"

@@ -13,9 +13,9 @@ and history across catalog changes.
 - Use the [title convention](../authoring/lessons.md#add-a-lesson).
   Verify menu navigation, folder progress and unchanged revisions.
 
-## 2. Define lesson metadata
+## 2. Define lesson metadata — implemented
 
-- Design schema v3 with explicit ID, group and order. Separate catalog
+- Use [schema v3](../authoring/lessons.md#json-schema) with explicit ID, group and order. Separate catalog
   metadata, musical content and practice defaults. Keep v1 and v2 readable.
 - Define when Target BPM and Stability apply. Validate the migrated catalog
   against current order, exact ticks and [revisions](../development/history-format.md#lesson-revisions).

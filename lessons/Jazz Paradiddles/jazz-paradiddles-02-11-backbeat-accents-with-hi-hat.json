@@ -1,10 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "jazz-paradiddles-02-11-backbeat-accents-with-hi-hat",
+  "group": "Jazz Paradiddles",
+  "order": 12,
   "title": "12 · Backbeat accents with hi-hat",
-  "bpm": 65,
-  "targetBpm": 100,
-  "stabilityTracks": ["snare"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 65,
+    "targetBpm": 100,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {
     "feel": "swing"

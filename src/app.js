@@ -1,3 +1,4 @@
+import { practiceDefaults } from "./lesson.js";
 import { SWING_GENERATOR, SWING_OPTIONS, DEFAULT_SWING, generateSwing } from "./swing-generator.js";
 import { LessonPicker } from "./lesson-picker.js";
 import { VOLUME_MAX, volumeFromPosition, positionFromVolume } from "./volume.js";
@@ -217,7 +218,7 @@ function setTempo(value) {
 
 function updateTempoReset() {
     const button = element("lesson-tempo");
-    const lessonTempo = lesson ? practiceBpm(lesson.bpm) : null;
+    const lessonTempo = lesson ? practiceBpm(practiceDefaults(lesson).bpm) : null;
     button.disabled = freePlay || !lesson || currentBpm === lessonTempo;
     button.setAttribute("aria-label", lesson ? `Restore lesson tempo (${lessonTempo} BPM)` : "Restore lesson tempo");
     button.title = button.getAttribute("aria-label");
@@ -281,7 +282,7 @@ function updateAnalyticsInstruments() {
     masteryEligible = fullLessonConfiguration(lesson, new Set(instruments));
     const objectives = Object.fromEntries(tracks.map(({ instrument, notes, dynamics }) =>
         [instrument, dynamicsObjectives(instrument, new Set(notes.map(tick => noteDynamic(dynamics, tick))))]));
-    const stabilityTracks = (lesson.stabilityTracks ?? []).filter(instrument => instruments.includes(instrument));
+    const stabilityTracks = (practiceDefaults(lesson).stabilityTracks ?? []).filter(instrument => instruments.includes(instrument));
     analyticsView.setInstruments(instruments, { objectives, stabilityTracks });
     updateVelocityThresholds();
 }
@@ -428,7 +429,7 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
         notationView.setLesson(lesson, preferences.disabledInstruments);
         void notationView.show();
         lessonSelect.dataset.loadedId = id;
-        const requestedTempo = Object.hasOwn(preferences.tempos, id) ? preferences.tempos[id] : lesson.bpm;
+        const requestedTempo = Object.hasOwn(preferences.tempos, id) ? preferences.tempos[id] : practiceDefaults(lesson).bpm;
         setTempo(requestedTempo);
         if (!initial) persistPractice();
         showStatus(currentBpm === requestedTempo ? "Ready"
@@ -460,7 +461,7 @@ freePlayInput.addEventListener("change", () => {
     updateLessonPicker();
     for (const id of ["guide-volume", "guide-mute", "count-in"]) element(id).disabled = freePlay;
     updateAccompaniment();
-    setTempo(preferences.tempos[freePlay ? "free-play" : activeLessonId] ?? lesson.bpm);
+    setTempo(preferences.tempos[freePlay ? "free-play" : activeLessonId] ?? practiceDefaults(lesson).bpm);
     displayFreeTime(0);
     if (!freePlay) draw();
     startButton.textContent = freePlay ? "Start ▶" : "Start loop ▶";
@@ -681,7 +682,7 @@ element("lesson-tempo").addEventListener("click", () => {
     if (!lesson) return;
     stop("Lesson tempo restored · Press Start to restart", SessionEnd.TEMPO);
     delete preferences.tempos[activeLessonId];
-    setTempo(lesson.bpm);
+    setTempo(practiceDefaults(lesson).bpm);
     persistPractice();
 });
 element("reset-keys").addEventListener("click", () => {

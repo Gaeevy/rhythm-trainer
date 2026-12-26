@@ -1,11 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "straight-exercise-02",
+  "group": "Straight Exercises",
+  "order": 2,
   "title": "02 · Exercise 8",
-  "bpm": 60,
-  "time_signature": [
-    4,
-    4
-  ],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {
     "feel": "straight"

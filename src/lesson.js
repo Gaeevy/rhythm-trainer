@@ -30,30 +30,51 @@ function validateFields(value, fields, path, optional = []) {
     }
 }
 
-/** Validate version 1 or 2 lesson data. Return it unchanged or throw a path-specific error. */
+/** Read practice defaults without changing legacy lessons or generated exercises. */
+export function practiceDefaults(lesson) {
+    return lesson.version === 3 ? lesson.practice : lesson;
+}
+
+function validateMetadata(lesson) {
+    const { id, group, order, practice } = lesson;
+    requireCondition(typeof id === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)
+        && !["free-play", "swing-generator"].includes(id), "lesson.id", "must be a non-reserved lowercase slug");
+    requireCondition(typeof group === "string" && group.split("/").every(part =>
+        part && part.trim() === part && part !== "." && part !== ".."),
+        "lesson.group", "must contain nonempty folder names separated by /");
+    requireCondition(Number.isSafeInteger(order) && order > 0, "lesson.order", "must be a positive integer");
+    validateFields(practice, ["bpm", "targetBpm", "stabilityTracks"], "lesson.practice");
+}
+
+/** Validate a lesson without changing its data. */
 export function validateLesson(lesson, { runtime = false } = {}) {
-    const fields = ["version", "title", "bpm", "time_signature", "bars", "tracks"];
-    if (lesson?.version === 2) fields.push("notation");
-    validateFields(lesson, fields, "lesson", ["backing", "targetBpm", "stabilityTracks"]);
-    requireCondition(lesson.version === 1 || lesson.version === 2, "lesson.version", "must be 1 or 2");
+    const v3 = lesson?.version === 3;
+    const fields = ["version", "title", "bars", "tracks"];
+    if (v3) fields.push("id", "group", "order", "practice", "timeSignature");
+    else fields.push("bpm", "time_signature");
+    if (v3 || lesson?.version === 2) fields.push("notation");
+    validateFields(lesson, fields, "lesson", v3 ? ["backing"] : ["backing", "targetBpm", "stabilityTracks"]);
+    requireCondition([1, 2, 3].includes(lesson.version), "lesson.version", "must be 1, 2 or 3");
+    if (v3) validateMetadata(lesson);
     requireCondition(
         typeof lesson.title === "string" && lesson.title.trim().length > 0,
         "lesson.title", "must be a nonempty string",
     );
-    requireCondition(
-        Number.isFinite(lesson.bpm) && lesson.bpm > 0,
-        "lesson.bpm", "must be a finite positive number",
-    );
-    requireCondition(
-        Array.isArray(lesson.time_signature) && lesson.time_signature.length === 2
-            && lesson.time_signature[0] === BEATS_PER_BAR && lesson.time_signature[1] === BEAT_NOTE_VALUE,
-        "lesson.time_signature", `must be [${BEATS_PER_BAR}, ${BEAT_NOTE_VALUE}]`,
-    );
-    if (Object.hasOwn(lesson, "targetBpm")) {
-        requireCondition(Number.isInteger(lesson.targetBpm) && lesson.targetBpm >= MIN_BPM && lesson.targetBpm <= MAX_BPM,
-            "lesson.targetBpm", `must be an integer from ${MIN_BPM} to ${MAX_BPM}`);
+    const practice = practiceDefaults(lesson);
+    const prefix = v3 ? "lesson.practice" : "lesson";
+    const meter = v3 ? lesson.timeSignature : lesson.time_signature;
+    requireCondition(Array.isArray(meter) && meter.length === 2
+        && meter[0] === BEATS_PER_BAR && meter[1] === BEAT_NOTE_VALUE,
+        v3 ? "lesson.timeSignature" : "lesson.time_signature", "must be [4, 4]");
+    const validTempo = bpm => Number.isInteger(bpm) && bpm >= MIN_BPM && bpm <= MAX_BPM;
+    const tempoRange = `must be an integer from ${MIN_BPM} to ${MAX_BPM}`;
+    if (v3) requireCondition(validTempo(practice.bpm), "lesson.practice.bpm", tempoRange);
+    else requireCondition(Number.isFinite(practice.bpm) && practice.bpm > 0,
+        "lesson.bpm", "must be a finite positive number");
+    if (v3 ? practice.targetBpm !== null : Object.hasOwn(practice, "targetBpm")) {
+        requireCondition(validTempo(practice.targetBpm), prefix + ".targetBpm", tempoRange);
     }
-    const maxBars = lesson.version === 2 ? (runtime ? 256 : 32) : 16;
+    const maxBars = runtime && lesson.version === 2 ? 256 : lesson.version === 1 ? 16 : 32;
     requireCondition(
         Number.isInteger(lesson.bars) && lesson.bars >= 1 && lesson.bars <= maxBars,
         "lesson.bars", `must be an integer from 1 to ${maxBars}`,
@@ -67,7 +88,7 @@ export function validateLesson(lesson, { runtime = false } = {}) {
     let noteCount = 0;
     for (const [index, track] of lesson.tracks.entries()) {
         const path = `lesson.tracks[${index}]`;
-        validateFields(track, ["instrument", "notes"], path, lesson.version === 2 ? ["sticking", "dynamics"] : []);
+        validateFields(track, ["instrument", "notes"], path, lesson.version !== 1 ? ["sticking", "dynamics"] : []);
         requireCondition(
             SUPPORTED_INSTRUMENTS.includes(track.instrument),
             `${path}.instrument`, `must be one of ${SUPPORTED_INSTRUMENTS.join(", ")}`,
@@ -116,18 +137,18 @@ export function validateLesson(lesson, { runtime = false } = {}) {
         }
     }
     requireCondition(noteCount > 0, "lesson.tracks", "must contain at least one note across all tracks");
-    if (Object.hasOwn(lesson, "stabilityTracks")) {
-        requireCondition(Array.isArray(lesson.stabilityTracks), "lesson.stabilityTracks", "must be an array");
+    if (Object.hasOwn(practice, "stabilityTracks")) {
+        requireCondition(Array.isArray(practice.stabilityTracks), prefix + ".stabilityTracks", "must be an array");
         const configured = new Set();
-        for (const [index, instrument] of lesson.stabilityTracks.entries()) {
-            const path = `lesson.stabilityTracks[${index}]`;
+        for (const [index, instrument] of practice.stabilityTracks.entries()) {
+            const path = `${prefix}.stabilityTracks[${index}]`;
             requireCondition(instruments.has(instrument), path, "must reference an instrument in the lesson");
             requireCondition(instrument !== "hi_hat_pedal", path, "pedal hi-hat velocity is unsupported");
             requireCondition(!configured.has(instrument), path, "duplicates another Stability track");
             configured.add(instrument);
         }
     }
-    if (lesson.version === 2) {
+    if (lesson.version !== 1) {
         try { validateNotation(lesson.notation, lesson.tracks); }
         catch (error) { throw new LessonValidationError("lesson.notation", error.message); }
     }

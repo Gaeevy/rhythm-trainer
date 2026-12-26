@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "californication",
+  "group": "Songs/Californication",
+  "order": 1,
   "title": "Verse 01 · Snare pickup from 4 to 1",
-  "bpm": 60,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {"feel": "straight"},
   "backing": {"midi": "californication.mid", "bars": 4},

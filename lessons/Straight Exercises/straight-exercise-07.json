@@ -1,11 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "straight-exercise-07",
+  "group": "Straight Exercises",
+  "order": 7,
   "title": "07 · Beat 5",
-  "bpm": 60,
-  "time_signature": [
-    4,
-    4
-  ],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {
     "feel": "straight"

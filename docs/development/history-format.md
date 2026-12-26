@@ -96,9 +96,9 @@ If the [record limit](history-api.md#write-limits) would be exceeded, omit
 ### Lesson revisions
 
 The catalog revision hashes loop
-length, meter, instruments, note ticks and effective dynamics. Titles, folder paths,
-sticking, default BPM, Target BPM and `stabilityTracks` are independent of
-that revision. The [Dynamics v2 revision migration](../../config/dynamics-v2-lesson-revisions.json)
+length, meter, instruments, note ticks and effective dynamics. The meter uses the same value across [schema versions](../authoring/lessons.md#json-schema).
+Titles, paths, groups, order, sticking and practice defaults are independent
+of that revision. The [Dynamics v2 revision migration](../../config/dynamics-v2-lesson-revisions.json)
 carries mastery from the original revision for each reviewed lesson ID at
 its listed destination revision. The catalog stops supplying the alias when
 a future edit changes the destination fingerprint. History records retain

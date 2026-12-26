@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "set-fire-to-the-rain-chorus",
+  "group": "Songs/Set Fire to the Rain",
+  "order": 10,
   "title": "Chorus 05 · Eight-bar chorus loop",
-  "bpm": 108,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 108,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 8,
   "notation": {
     "feel": "straight",

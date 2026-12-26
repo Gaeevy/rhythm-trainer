@@ -161,7 +161,7 @@ test("Californication isolates the pickup before adding the open hi-hat", async 
         const { path } = BUNDLED_LESSONS.find(lesson => lesson.id === id);
         return JSON.parse(await readFile(new URL(`../lessons/${path}`, import.meta.url)));
     }));
-    assert.equal(pickup.bpm, 60);
+    assert.equal(pickup.practice.bpm, 60);
     const notes = (lesson, instrument) => lesson.tracks.find(track => track.instrument === instrument).notes;
     assert.deepEqual(notes(pickup, "kick"), [0, 192]);
     assert.deepEqual(notes(pickup, "snare"), [96, 168, 180, 288, 360, 372]);

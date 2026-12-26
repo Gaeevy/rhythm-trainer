@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "rhcp-californication-03-chorus-03",
+  "group": "Songs/Californication",
+  "order": 7,
   "title": "Chorus 02 · Opening two bars",
-  "bpm": 96,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 96,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 2,
   "notation": {"feel": "straight"},
   "backing": {

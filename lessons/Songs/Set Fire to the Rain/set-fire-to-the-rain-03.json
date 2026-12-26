@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "set-fire-to-the-rain-03",
+  "group": "Songs/Set Fire to the Rain",
+  "order": 3,
   "title": "Verse 03 · Snare on the last sixteenth",
-  "bpm": 108,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 108,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {"feel": "straight"},
   "backing": {"midi": "set-fire-to-the-rain.mid", "bars": 4},

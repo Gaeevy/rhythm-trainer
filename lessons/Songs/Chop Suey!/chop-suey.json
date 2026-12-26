@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "chop-suey",
+  "group": "Songs/Chop Suey!",
+  "order": 1,
   "title": "Excerpt 01 · Two-bar groove",
-  "bpm": 80,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 80,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 2,
   "notation": {"feel": "straight"},
   "backing": {"midi": "chop-suey.mid", "bars": 2},

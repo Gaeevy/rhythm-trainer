@@ -1,4 +1,4 @@
-import { validateLesson } from "./lesson.js";
+import { practiceDefaults, validateLesson } from "./lesson.js";
 import { backingTrack } from "./backing.js";
 import { noteDynamic } from "./dynamics.js";
 import { TICKS_PER_BEAT, BEATS_PER_BAR, ticksToSeconds } from "./music-time.js";
@@ -41,7 +41,7 @@ export class Playback {
     }
 
     start(lesson, {
-        bpm = lesson.bpm, countIn = true, disabledInstruments = [], backing = false, preparedBacking,
+        bpm = practiceDefaults(lesson).bpm, countIn = true, disabledInstruments = [], backing = false, preparedBacking,
     } = {}) {
         validateLesson(lesson, { runtime: true });
         if (backing && lesson.backing?.midi && !preparedBacking) {

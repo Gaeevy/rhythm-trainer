@@ -1,10 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "jazz-paradiddles-02-14-four-limb-moving-accents",
+  "group": "Jazz Paradiddles",
+  "order": 15,
   "title": "15 · Four-limb moving accents",
-  "bpm": 60,
-  "targetBpm": 90,
-  "stabilityTracks": ["snare", "kick"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": 90,
+    "stabilityTracks": ["snare", "kick"]
+  },
+  "timeSignature": [4, 4],
   "bars": 4,
   "notation": {
     "feel": "swing"

@@ -1,9 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "jazz-paradiddles-02-16-swing-groove-to-paradiddle-fill",
+  "group": "Jazz Paradiddles",
+  "order": 17,
   "title": "17 · Swing groove to paradiddle fill",
-  "bpm": 70,
-  "targetBpm": 100,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 70,
+    "targetBpm": 100,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 4,
   "notation": {
     "feel": "swing"

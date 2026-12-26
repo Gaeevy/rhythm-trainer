@@ -1,4 +1,4 @@
-import { validateLesson } from "./lesson.js";
+import { practiceDefaults, validateLesson } from "./lesson.js";
 import { TICKS_PER_BEAT, TICKS_PER_BAR, ticksToSeconds } from "./music-time.js";
 import {
     DEFAULT_DYNAMICS, dynamicsObjectives, dynamicsTarget, effectiveDynamicsThresholds,
@@ -19,7 +19,7 @@ function noteKey(instrument, iteration, index) {
 /** Assess an in-memory session using precise hit times, never snapped ticks. */
 export class Assessment {
     constructor(lesson, {
-        origin, bpm = lesson.bpm, toleranceMs = 30, matchingWindowMs = 150, latencyOffsetMs = 0, disabledInstruments = [],
+        origin, bpm = practiceDefaults(lesson).bpm, toleranceMs = 30, matchingWindowMs = 150, latencyOffsetMs = 0, disabledInstruments = [],
         dynamicsThresholds = DEFAULT_DYNAMICS, dynamicsByInstrument = {},
     }) {
         validateLesson(lesson, { runtime: true });
@@ -62,7 +62,7 @@ export class Assessment {
                 notes, objectives, dynamicsThresholds: { ...thresholds }, nextMissIndex: 0, nextMissIteration: 0, hits: [],
             }];
         }));
-        this.stabilityTracks = (lesson.stabilityTracks ?? []).filter(instrument => this.tracks.has(instrument));
+        this.stabilityTracks = (practiceDefaults(lesson).stabilityTracks ?? []).filter(instrument => this.tracks.has(instrument));
     }
 
     expected(instrument, iteration, index) {

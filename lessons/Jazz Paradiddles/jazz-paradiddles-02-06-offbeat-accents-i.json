@@ -1,10 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "jazz-paradiddles-02-06-offbeat-accents-i",
+  "group": "Jazz Paradiddles",
+  "order": 6,
   "title": "06 · Offbeat accents I",
-  "bpm": 65,
-  "targetBpm": 100,
-  "stabilityTracks": ["snare"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 65,
+    "targetBpm": 100,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {
     "feel": "swing"

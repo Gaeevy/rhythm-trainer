@@ -15,7 +15,7 @@ entriesById.set(SWING_GENERATOR.id, SWING_GENERATOR);
 entriesByGroup.get("Swing")?.unshift(SWING_GENERATOR);
 
 for (const [group, entries] of entriesByGroup) {
-    if (!group.startsWith("Songs/")) continue;
+    if (!group.startsWith("Songs/") || entries.some(entry => entry.order !== undefined)) continue;
     const sections = Map.groupBy(entries, entry => entry.title.replace(/ \d{2} · .*$/, ""));
     entriesByGroup.set(group, [...sections.values()].flatMap(section =>
         section.sort((left, right) => left.title.localeCompare(right.title))));
@@ -44,5 +44,7 @@ export async function loadBundledLesson(id) {
     const url = new URL(`../lessons/${path}`, import.meta.url);
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Could not load lesson (HTTP ${response.status})`);
-    return { lesson: parseLesson(await response.text()), url };
+    const lesson = parseLesson(await response.text());
+    if (lesson.version === 3 && lesson.id !== id) throw new Error("Lesson ID differs from catalog");
+    return { lesson, url };
 }

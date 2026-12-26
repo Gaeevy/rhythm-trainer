@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "set-fire-to-the-rain-01",
+  "group": "Songs/Set Fire to the Rain",
+  "order": 1,
   "title": "Verse 01 · Basic beat",
-  "bpm": 108,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 108,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {"feel": "straight"},
   "backing": {"midi": "set-fire-to-the-rain.mid", "bars": 4},

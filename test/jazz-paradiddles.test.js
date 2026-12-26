@@ -6,7 +6,7 @@ import { archivedJazz } from "../scripts/fixtures/lessons.js";
 import { Assessment } from "../src/assessment.js";
 import { scorePractice } from "../src/analytics.js";
 import { noteDynamic } from "../src/dynamics.js";
-import { parseLesson, validateLesson } from "../src/lesson.js";
+import { parseLesson, practiceDefaults, validateLesson } from "../src/lesson.js";
 import { neighboringLessons } from "../src/lesson-catalog.js";
 import { TICKS_PER_BAR, TICKS_PER_BEAT, ticksToSeconds } from "../src/music-time.js";
 import { lessonNotation } from "../src/notation/model.js";
@@ -51,10 +51,10 @@ test("09 leads into 10 without adding a mastery target", async () => {
     assert.equal(entry.id, "jazz-paradiddles-02-09-prep-a-unison-strokes");
     assert.equal(entry.targetBpm, undefined);
     const lesson = await readLesson(entry);
-    assert.equal(lesson.bpm, 80);
+    assert.equal(practiceDefaults(lesson).bpm, 80);
     assert.equal(lesson.bars, 1);
     assert.equal(lesson.notation.feel, "swing");
-    assert.deepEqual(lesson.stabilityTracks, ["snare"]);
+    assert.deepEqual(lesson.practice.stabilityTracks, ["snare"]);
     assert.deepEqual(lesson.tracks, [
         { instrument: "hi_hat_pedal", notes: pedal },
         { instrument: "snare", notes: pedal, sticking: "RL" },
@@ -79,7 +79,7 @@ test("all 16 core and extension lessons match the practice order, rhythms, stick
         assert.equal(entry.group, "Jazz Paradiddles");
         assert.ok(entry.title.startsWith(id + " · "));
         const lesson = await readLesson(entry);
-        assert.equal(lesson.bpm, bpm, id);
+        assert.equal(practiceDefaults(lesson).bpm, bpm, id);
         assert.equal(lesson.bars, bars, id);
         const actual = lesson.tracks.flatMap(track => track.notes.map((tick, i) => ({
             tick, instrument: track.instrument, hand: track.sticking?.[i], dynamic: noteDynamic(track.dynamics, tick),
@@ -126,7 +126,7 @@ test("the fill returns to the ride at the exact loop boundary", async () => {
     const assessment = new Assessment(lesson, { origin: 1 });
     const results = [];
     for (let loop = 0; loop < 2; loop++) {
-        for (const event of lessonEvents(lesson, lesson.bpm, [], false)) {
+        for (const event of lessonEvents(lesson, practiceDefaults(lesson).bpm, [], false)) {
             const audioTime = assessment.origin + loop * assessment.loopSeconds + event.offset;
             const result = assessment.recordHit({
                 instrument: event.instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi",
@@ -186,7 +186,7 @@ test("all 16 Stage 03 lessons preserve triplet grids, rests, sticking, accents a
         const id = "03." + String(number).padStart(2, "0");
         assert.ok(entry.title.startsWith(id + " · "));
         const lesson = await readLesson(entry);
-        assert.equal(lesson.bpm, bpm, id);
+        assert.equal(practiceDefaults(lesson).bpm, bpm, id);
         assert.equal(lesson.bars, sticking.length, id);
         assert.equal(lesson.notation.feel, "straight", id);
         const tracks = new Map(lesson.tracks.map(track => [track.instrument, track]));
@@ -280,7 +280,7 @@ test("all 16 Stage 04 lessons preserve ride time, the comping phrases and the su
         const id = "04." + String(number).padStart(2, "0");
         assert.ok(entry.title.startsWith(id + " · "));
         const lesson = await readLesson(entry);
-        assert.equal(lesson.bpm, bpm, id);
+        assert.equal(practiceDefaults(lesson).bpm, bpm, id);
         assert.equal(lesson.bars, snareBars.length, id);
         assert.equal(lesson.notation.feel, "swing", id);
         const tracks = new Map(lesson.tracks.map(track => [track.instrument, track]));
@@ -379,7 +379,7 @@ test("all 16 Stage 05 lessons preserve global sticking, phases, phrase starts an
         const id = "05." + String(number).padStart(2, "0");
         assert.ok(entry.title.startsWith(id + " · "));
         const lesson = await readLesson(entry);
-        assert.equal(lesson.bpm, bpms[index], id);
+        assert.equal(practiceDefaults(lesson).bpm, bpms[index], id);
         assert.equal(lesson.bars, lengths[index], id);
         assert.equal(lesson.notation.feel, number >= 13 ? "swing" : "straight", id);
         const notation = lessonNotation(lesson);
@@ -444,9 +444,9 @@ test("all 16 Stage 05 lessons preserve global sticking, phases, phrase starts an
                 assert.deepEqual(rests.map(note => note.writtenTick - start), [[0], [160], [0, 32], []][bar.index], id);
             }
         }
-        const events = lessonEvents(lesson, lesson.bpm, [], false);
+        const events = lessonEvents(lesson, practiceDefaults(lesson).bpm, [], false);
         assert.deepEqual(events.map(event => [event.offset, event.instrument, event.dynamic]).sort(), lesson.tracks.flatMap(track =>
-            track.notes.map(tick => [ticksToSeconds(tick, lesson.bpm), track.instrument, noteDynamic(track.dynamics, tick)])).sort(), id);
+            track.notes.map(tick => [ticksToSeconds(tick, practiceDefaults(lesson).bpm), track.instrument, noteDynamic(track.dynamics, tick)])).sort(), id);
     }
 });
 
@@ -544,7 +544,7 @@ test("all 16 Stage 06 lessons preserve their fills, dynamics, orchestration and 
         const id = "06." + String(index + 1).padStart(2, "0");
         assert.ok(entry.title.startsWith(id + " · "));
         const lesson = await readLesson(entry);
-        assert.equal(lesson.bpm, bpm[index], id);
+        assert.equal(practiceDefaults(lesson).bpm, bpm[index], id);
         assert.equal(lesson.bars, lengths[index], id);
         assert.equal(lesson.notation.feel, "swing", id);
         assert.equal(forms[index].length, lengths[index], id);
@@ -571,9 +571,9 @@ test("all 16 Stage 06 lessons preserve their fills, dynamics, orchestration and 
             assert.deepEqual(refs.sort(), expected.filter(note => note.tick >= start && note.tick < end)
                 .map(note => [note.instrument, note.tick]).sort(), id);
         }
-        const events = lessonEvents(lesson, lesson.bpm, [], false);
+        const events = lessonEvents(lesson, practiceDefaults(lesson).bpm, [], false);
         assert.deepEqual(events.map(event => [event.offset, event.instrument, event.dynamic]).sort(), expected.map(note =>
-            [ticksToSeconds(note.tick, lesson.bpm), note.instrument, note.dynamic]).sort(), id);
+            [ticksToSeconds(note.tick, practiceDefaults(lesson).bpm), note.instrument, note.dynamic]).sort(), id);
     }
     assert.match(applicationEntries[15].title, /Guided Improvisation — Reference Study$/);
 });
@@ -581,7 +581,7 @@ test("all 16 Stage 06 lessons preserve their fills, dynamics, orchestration and 
 test("the 32-bar AABA chorus scores and loops twice at its 100 BPM default", async () => {
     const lesson = await readLesson(applicationEntries[14]);
     const assessment = new Assessment(lesson, { origin: 1 });
-    const events = lessonEvents(lesson, lesson.bpm, [], false);
+    const events = lessonEvents(lesson, practiceDefaults(lesson).bpm, [], false);
     assert.equal(assessment.loopSeconds, 76.8);
     for (let iteration = 0; iteration < 2; iteration++) {
         for (const event of events) {

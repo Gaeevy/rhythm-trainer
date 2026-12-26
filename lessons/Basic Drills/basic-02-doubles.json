@@ -1,9 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "basic-02-doubles",
+  "group": "Basic Drills",
+  "order": 2,
   "title": "02 · Doubles",
-  "bpm": 60,
-  "stabilityTracks": ["snare"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": null,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {"feel": "straight"},
   "tracks": [

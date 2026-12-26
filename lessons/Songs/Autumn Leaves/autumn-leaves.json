@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "autumn-leaves",
+  "group": "Songs/Autumn Leaves",
+  "order": 1,
   "title": "Ending 01 · Closing vocal phrase",
-  "bpm": 80,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 80,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 4,
   "notation": {"feel": "swing"},
   "backing": {"midi": "autumn-leaves.mid", "bars": 4},

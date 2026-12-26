@@ -30,7 +30,7 @@ function prepareNotation(lesson) {
         tracks.get(hint.instrument).hints.push(hint);
         beatAtTick(beats, hint.tick).beatHints.push(hint);
     }
-    const feel = lesson.version === 2 ? lesson.notation.feel : "straight";
+    const feel = lesson.notation?.feel ?? "straight";
     return { title: lesson.title, feel, barCount: lesson.bars, tracks, beats, noteCount };
 }
 

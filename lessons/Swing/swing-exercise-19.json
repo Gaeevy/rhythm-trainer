@@ -1,11 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "swing-exercise-19",
+  "group": "Swing",
+  "order": 13,
   "title": "13 · Snare on 2& and 4&",
-  "bpm": 80,
-  "time_signature": [
-    4,
-    4
-  ],
+  "practice": {
+    "bpm": 80,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {
     "feel": "swing"

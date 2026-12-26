@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "fascination-street",
+  "group": "Songs/Fascination Street",
+  "order": 1,
   "title": "Excerpt 01 · Bars 9–12",
-  "bpm": 80,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 80,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 4,
   "notation": {"feel": "straight"},
   "backing": {"midi": "fascination-street.mid", "bars": 4},

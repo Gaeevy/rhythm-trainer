@@ -1,9 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "jazz-paradiddles-02-09-prep-a-unison-strokes",
+  "group": "Jazz Paradiddles",
+  "order": 9,
   "title": "09 · Unison strokes with hi-hat",
-  "bpm": 80,
-  "stabilityTracks": ["snare"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 80,
+    "targetBpm": null,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {
     "feel": "swing"

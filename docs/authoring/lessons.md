@@ -7,31 +7,38 @@ See [Add or change a song](songs.md) for song excerpts. The existing exercise
 folders group by feel, source or technique. `Straight Exercises/` follows “Single
 16th-Note Subdivisions on the Snare” in *The Breakbeat Bible*.
 
-The lesson menu follows the folder hierarchy. Root files appear under Other.
-Exercises follow filename order. Number each exercise folder from 01 and
-use sentence case, as in `04 · Single paradiddle`. In Swing, `3&` means the
-swung offbeat after beat 3. For song lessons, set `title` to
-`<section> <two-digit number> · <details>`, for example
-`Chorus 02 · Snare double`. Song sections appear in the order of their first
-lesson filename. Lessons within each section follow the number in the title.
-Use unique, lowercase hyphenated filenames across all folders. The filename
-without `.json` is the stable lesson ID. Moving a file preserves saved selection
-and tempo. Renaming changes its ID.
+Use a lowercase hyphenated filename. Keep the file near related lessons.
+Version 3 uses three fields to place a lesson in the menu.
+
+- `id` is unique across the catalog. Use lowercase letters, digits and single
+  hyphens between words. Reserve `free-play` and `swing-generator`. Keep the ID
+  when moving or renaming a file to preserve selection, tempo and history.
+- `group` names a folder or a path such as `Songs/Californication`. Groups
+  sort alphabetically. Separate nonempty folder names with `/`.
+- `order` is a positive integer unique within the group. For songs, number
+  positions across all sections in the intended practice sequence.
+
+Use sentence case and number exercise titles from 01, as in
+`04 · Single paradiddle`. In Swing, `3&` means the swung offbeat after beat 3.
+For songs use a section and its local number, as in `Chorus 02 · Snare double`.
+The title is a display label. Changing it keeps the same menu position.
 
 Save any [MIDI clip](#backing-track) beside its song or exercise JSON. Run the
 [checks](../development/testing.md#checks) and try the lesson.
 
 ## JSON schema
 
-Use version 2 for new lessons:
+Use version 3 for new lessons.
 
 ```json
 {
-  "version": 2,
-  "title": "Swing ride and pedal chick",
-  "bpm": 80,
-  "targetBpm": 100,
-  "time_signature": [4, 4],
+  "version": 3,
+  "id": "swing-pedal-study",
+  "group": "Swing",
+  "order": 16,
+  "title": "16 · Ride and pedal chick",
+  "practice": {"bpm": 80, "targetBpm": 100, "stabilityTracks": []},
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {"feel": "swing"},
   "tracks": [
@@ -41,8 +48,12 @@ Use version 2 for new lessons:
 }
 ```
 
-Title is nonempty, BPM is finite and positive (practice rounds/clamps to 20–300),
-and meter is `[4, 4]`. Version 2 lessons span 1–32 bars.
+Supply a nonempty title, a `[4, 4]` meter and 1–32 bars.
+All three practice fields are required. Set `bpm` to the starting tempo.
+Set `targetBpm` only when the lesson has a proficiency goal. Use `null` to
+exclude it from folder targets while retaining [Mastered BPM](../practice/progress.md#practice-progress).
+Both tempos use integers from 20 to 300. Choose [Stability tracks](#dynamic-stability)
+independently of tempo targets.
 Each track has a unique `instrument` and sorted, unique integer `notes` from 0
 through `bars * 384 - 1`. At least one note is required across all tracks; empty
 tracks and simultaneous notes on different instruments are allowed. Unknown
@@ -52,19 +63,21 @@ Supported instruments: `kick`, `snare`, `hi_hat_closed`, `hi_hat_open`,
 `hi_hat_pedal`, `tom_1`–`tom_4`, `crash_1`, `crash_2`, `ride`. Labels live in
 [instruments.js](../../src/instruments.js); staff positions in
 [drum-key.js](../../src/notation/drum-key.js). MIDI mapping is independent of lesson data.
-Version 1 uses the same base fields without `notation`, spans 1–16 bars and
-displays literal rhythms.
 
-Version 2 snare, tom and crash tracks can include one `L` or `R` per note in
+Version 2 and 3 snare, tom and crash tracks can include one `L` or `R` per note in
 `sticking`, for example `{"instrument": "snare", "notes": [0, 32, 64], "sticking": "LLR"}`.
 
-`targetBpm` is optional in lesson versions 1 and 2. Use an integer from
-20 to 300 for the intended proficiency tempo. `bpm` remains the starting
-tempo. Lessons without a target still record [Practice Progress](../practice/progress.md#practice-progress).
+### Legacy lessons
+
+Versions 1 and 2 use the filename stem as ID, the parent folder as group,
+`time_signature` for meter and top-level `bpm`, optional `targetBpm` and optional
+`stabilityTracks`. They follow numbered v3 entries in mixed groups. Legacy-only
+song groups retain section and title sorting. Version 1 uses literal rhythms
+without `notation` and allows 1–16 bars. Version 2 allows 1–32 bars.
 
 ### Dynamics
 
-Version 2 tracks can prescribe **accent** and **ghost** notes with a
+Version 2 and 3 tracks can prescribe **accent** and **ghost** notes with a
 `dynamics` object. List their performance ticks in `accents` and `ghosts`.
 Each tick can appear in one list. An unmarked note is a **normal** stroke
 with no absolute velocity target.
@@ -83,10 +96,9 @@ when authoring lessons. See [Dynamics in practice](../practice/controls.md#dynam
 
 ### Dynamic Stability
 
-Set the optional top-level `"stabilityTracks": ["snare"]` in a version 1 or 2
-lesson to score how evenly players repeat comparable MIDI strokes. Each
+Set `practice.stabilityTracks` to an array such as `["snare"]` to score how evenly players repeat comparable MIDI strokes. Each
 instrument must be present in the lesson and can appear once.
-`hi_hat_pedal` is excluded. Omit the field or use an empty array to disable
+`hi_hat_pedal` is excluded. Use an empty array to disable
 Stability. Select tracks with a technical goal such as even rudiments or bass
 drum feathering. Use the existing track dynamics to mark intentional
 contrasts. See [Dynamic Stability in practice](../practice/controls.md#dynamic-stability).

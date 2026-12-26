@@ -1,10 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "jazz-paradiddles-02-03-straight-to-swing",
+  "group": "Jazz Paradiddles",
+  "order": 3,
   "title": "03 · Straight to swing",
-  "bpm": 70,
-  "targetBpm": 105,
-  "stabilityTracks": ["snare"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 70,
+    "targetBpm": 105,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
   "bars": 4,
   "notation": {
     "feel": "straight",

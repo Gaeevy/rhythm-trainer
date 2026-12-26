@@ -1,11 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "straight-exercise-10",
+  "group": "Straight Exercises",
+  "order": 10,
   "title": "10 · Beat 12",
-  "bpm": 60,
-  "time_signature": [
-    4,
-    4
-  ],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {
     "feel": "straight"

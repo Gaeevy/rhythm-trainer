@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "placebo-come-undone",
+  "group": "Songs/Come Undone (Placebo)",
+  "order": 1,
   "title": "Excerpt 01 · Bars 2–5",
-  "bpm": 85,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 85,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 4,
   "notation": {
     "feel": "straight",

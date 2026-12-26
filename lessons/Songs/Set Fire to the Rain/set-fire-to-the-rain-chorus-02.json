@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "set-fire-to-the-rain-chorus-02",
+  "group": "Songs/Set Fire to the Rain",
+  "order": 7,
   "title": "Chorus 02 · Snare double",
-  "bpm": 108,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 108,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {"feel": "straight"},
   "backing": {"midi": "set-fire-to-the-rain-chorus.mid", "bars": 8},

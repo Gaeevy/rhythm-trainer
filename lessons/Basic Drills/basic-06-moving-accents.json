@@ -1,9 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "basic-06-moving-accents",
+  "group": "Basic Drills",
+  "order": 6,
   "title": "06 · Moving accents",
-  "bpm": 60,
-  "stabilityTracks": ["snare"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": null,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
   "bars": 4,
   "notation": {"feel": "straight"},
   "tracks": [

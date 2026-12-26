@@ -1,10 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "jazz-paradiddles-02-13-four-limb-swing-paradiddle",
+  "group": "Jazz Paradiddles",
+  "order": 14,
   "title": "14 · Four-limb swing paradiddle",
-  "bpm": 60,
-  "targetBpm": 95,
-  "stabilityTracks": ["snare", "kick"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": 95,
+    "stabilityTracks": ["snare", "kick"]
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {
     "feel": "swing"
