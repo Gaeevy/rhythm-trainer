@@ -28,7 +28,7 @@ test("dynamics scores matched MIDI targets independently of timing and consisten
             { instrument: "snare", notes: [0, 96, 192, 288], dynamics: { accents: [0], ghosts: [96, 192] } },
             { instrument: "kick", notes: [0] },
         ],
-    }, { origin: 10, dynamicsThresholds: { ghostMaxVelocity: 40, accentMinVelocity: 80 } });
+    }, { origin: 10, baseVelocity: null, dynamicsThresholds: { ghostMaxVelocity: 40, accentMinVelocity: 80 } });
     const midi = (audioTime, velocity) => assessment.recordHit({
         instrument: "snare", source: "midi", velocity, audioTime, originalTimeStamp: audioTime * 1000,
     });

@@ -41,6 +41,7 @@
         </div>
       </section>
     </header>
+    <p id="catalog-warning" class="history-warning" role="status" hidden>Using packaged lessons. Reload when connected to get the current catalog.</p>
     <p id="history-warning" class="history-warning" role="status" hidden></p>
     <section class="practice" aria-label="Drum lesson playback">
       <div class="lesson-controls">
@@ -87,6 +88,19 @@
           <div class="volume-row"><button id="guide-mute" type="button" class="mute-button" aria-label="Mute guide drums" title="Mute guide drums" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-muted" d="m16 9 6 6m0-6-6 6"/></svg></button><input id="guide-volume" type="range" min="0" max="3000" step="1" value="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55" aria-valuetext="55%"></div>
         </div>
         <button id="start-stop" class="start-button" title="Start or stop (Space)" disabled>Start loop <span aria-hidden="true">▶</span></button>
+      </div>
+      <div id="base-velocity" hidden>
+        <label>Base velocity
+          <select id="base-preset">
+            <option value="">Free</option>
+            <option value="40">Soft · 40</option>
+            <option value="60">Medium · 60</option>
+            <option value="80">Loud · 80</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+        <input id="base-custom" aria-label="Custom base velocity" type="number" step="1" min="21" max="102" required hidden>
+        <span id="base-targets" aria-live="polite"></span>
       </div>
       <div id="swing-generator" role="group" aria-label="Swing Generator" hidden>
         <label>Snare hits <select id="snareHits"></select></label>
@@ -207,7 +221,7 @@
               <label>Ghost note maximum velocity<input id="ghost-max-velocity" type="number" min="1" max="126" step="1" value="45" required></label>
               <label>Accent minimum velocity<input id="accent-min-velocity" type="number" min="2" max="127" step="1" value="75" required></label>
             </div>
-            <p class="settings-help">Check your quiet hits and accents in MIDI setup. Dynamics applies to marked lessons and MIDI input.</p>
+            <p class="settings-help">For snare, these limits apply in Free mode. A numeric base sets the ghost maximum to 60% and the accent minimum to 140% of the base.</p>
           </details>
           <details class="history-settings"><summary>Practice History</summary>
             <div class="history-actions">

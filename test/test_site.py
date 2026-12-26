@@ -59,6 +59,48 @@ class SiteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate lesson ID swing-03"):
             catalog_source(self.root)
 
+    def test_v3_catalog_uses_explicit_identity_group_and_order(self) -> None:
+        lesson = {
+            "version": 3,
+            "id": "keep-this-id",
+            "group": "Songs/Study",
+            "order": 2,
+            "title": "A",
+            "practice": {"bpm": 65, "targetBpm": None, "stabilityTracks": ["snare"]},
+            "timeSignature": [4, 4],
+            "notation": {"feel": "straight"},
+            "bars": 1,
+            "tracks": [{"instrument": "snare", "notes": [0, 96]}],
+        }
+        first = {**lesson, "id": "intro", "order": 1, "title": "Z"}
+        first["practice"] = {**lesson["practice"], "targetBpm": 95}
+        path = self.root / "lessons/swing-01.json"
+        path.write_text(json.dumps(lesson))
+        (self.root / "lessons/swing-02.json").write_text(json.dumps(first))
+        catalog = json.loads(
+            catalog_source(self.root).split("Object.freeze(")[1].removesuffix(");\n")
+        )
+        self.assertEqual([entry["id"] for entry in catalog], ["intro", "keep-this-id"])
+        self.assertEqual(catalog[0]["targetBpm"], 95)
+        self.assertNotIn("targetBpm", catalog[1])
+        self.assertEqual(catalog[1]["group"], "Songs/Study")
+        self.assertEqual(catalog[1]["path"], "swing-01.json")
+        legacy = {"version": 2, "time_signature": [4, 4], "bars": 1, "tracks": lesson["tracks"]}
+        self.assertEqual(catalog[1]["lessonRevision"], assessment_revision(legacy))
+        for field, value in [
+            ("id", "intro"),
+            ("id", "free-play"),
+            ("group", "Songs//Study"),
+            ("order", 1),
+            ("order", True),
+            ("practice", {}),
+            ("practice", {**lesson["practice"], "baseVelocity": 103}),
+        ]:
+            with self.subTest(field=field, value=value):
+                path.write_text(json.dumps({**lesson, field: value}))
+                with self.assertRaisesRegex(ValueError, "swing-01.json"):
+                    catalog_source(self.root)
+
     def test_invalid_catalog_has_filename_in_error(self) -> None:
         path = self.root / "lessons/swing-01.json"
         for content in ("{", "null", '{"title": " "}', '{"title": 12}'):

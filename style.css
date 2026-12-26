@@ -84,6 +84,7 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .pad-velocity[data-target="too_loud"], .pad-velocity[data-target="too_soft"] { color: #d58e83; }
 .pad-velocity.is-hit::before { opacity: 1; filter: brightness(1.35); }
 .pad-velocity-mark { position: absolute; top: -2px; bottom: -2px; width: 1px; background: #c6cec4; opacity: .85; transform: translateX(-50%); }
+.pad-velocity-mark[data-threshold="baseVelocity"] { background: var(--accent); opacity: .8; border-inline: 1px solid currentColor; }
 .pad-velocity--pedal { width: 6px; height: 6px; margin-block: 1px; border-radius: 50%; background: var(--border); }
 .pad-velocity--pedal::before { content: none; }
 .pad-velocity--pedal.is-hit { background: #87ad92; }
@@ -119,6 +120,10 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .volume-control, .tempo-control { min-width: 0; }
 .volume-label { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; font-weight: 600; letter-spacing: .6px; color: var(--muted); }
 .volume-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; height: 43px; }
+#base-velocity:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 20px; font-size: 13px; border-bottom: 1px solid var(--border); }
+#base-velocity label { display: flex; align-items: center; gap: 8px; }
+#base-velocity select, #base-velocity input { width: auto; height: 32px; padding: 4px 8px; }
+#base-targets { color: var(--muted); }
 #swing-generator:not([hidden]) { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 10px 20px; border-bottom: 1px solid var(--border); }
 #swing-generator label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 #swing-generator select { width: auto; height: 34px; padding: 4px 8px; }

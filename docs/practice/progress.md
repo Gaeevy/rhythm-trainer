@@ -31,7 +31,9 @@ of assessed bars, all scoreable tracks enabled and at least one matched note.
 
 After stopping, open **Session report** below the pad scores. Choose a scored
 attempt for the current lesson revision. Each completed bar has equal weight.
-The live Score gives recent bars more weight.
+The live Score gives recent bars more weight. A numeric **Base** in the
+attempt list identifies a [snare velocity target](controls.md#base-velocity).
+Mastered BPM remains shared across targets.
 
 For simultaneous notes, choose a pair. **Bias** is the average offset of
 the second instrument relative to the first. **Gap** ignores the sign.
@@ -45,7 +47,7 @@ Consistency without pair data.
 In **Practice by tempo**, read down a BPM column to compare days or across
 a row to compare tempos. Each cell opens the last attempt with the selected
 metric that day at that BPM. The grid shows up to 30 practice dates with
-the same revision, enabled tracks, input mode and scoring version.
+the same revision, enabled tracks, input mode, Base velocity and scoring version.
 Use the session selector for earlier attempts or different setups.
 
 ## Daily practice activity

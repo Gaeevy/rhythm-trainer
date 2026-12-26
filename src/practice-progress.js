@@ -1,3 +1,5 @@
+import { SCORING_VERSION } from "./score-quality.js";
+
 export const PROGRESSION = Object.freeze({
     dailyPracticeGoalMinutes: 25,
     masteryScoreThreshold: 85,
@@ -48,7 +50,7 @@ export function indexPractice(sessions) {
             allTimeMs += loggedDurationMs;
         }
         const achieved = session.lessonId !== "free-play" && (session.mastery === undefined
-            ? (session.scoringVersion ?? 1) <= 3 && session.sessionScores.overall >= PROGRESSION.masteryScoreThreshold
+            ? (session.scoringVersion ?? 1) <= SCORING_VERSION && session.sessionScores.overall >= PROGRESSION.masteryScoreThreshold
             && session.assessedDurationMs >= PROGRESSION.minimumMasteryDurationSeconds * 1000
             && session.fullLessonConfiguration && session.counts.matched > 0
             : session.mastery.policyVersion === MASTERY_POLICY_VERSION && session.mastery.achieved);

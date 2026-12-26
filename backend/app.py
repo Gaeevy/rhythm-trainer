@@ -17,6 +17,7 @@ from backend.auth import auth_routes
 from backend.config import RAILWAY_HEALTH_HOST, Settings
 from backend.db import check_schema, connect, initialize_database
 from backend.history import history_routes
+from backend.lessons import lesson_routes, seed_lessons
 
 DEFAULT_SITE = Path(__file__).resolve().parent.parent / "_backend_site"
 VERSIONED_ASSET = re.compile(r"runtime/[0-9a-f]{16}/")
@@ -51,9 +52,15 @@ def create_app(site_dir: Path | None = None, *, settings: Settings | None = None
     if settings.database.resolve().is_relative_to(site.resolve()):
         raise RuntimeError("Keep the SQLite database outside the static site directory.")
 
+    runtime = next((site / "runtime").glob("*/lessons"), None)
+    if runtime:
+        runtime = runtime.parent
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         initialize_database(settings)
+        if runtime:
+            seed_lessons(settings.database, runtime)
         app.state.ready = True
         try:
             yield
@@ -66,6 +73,8 @@ def create_app(site_dir: Path | None = None, *, settings: Settings | None = None
     api.state.settings = settings
     api.include_router(auth_routes(settings))
     api.include_router(history_routes(settings.database))
+    if runtime:
+        api.include_router(lesson_routes(settings.database, runtime))
     allowed_origins = {settings.host: settings.origin}
     if settings.local:
         allowed_origins[settings.host.replace("localhost", "127.0.0.1")] = settings.origin.replace(

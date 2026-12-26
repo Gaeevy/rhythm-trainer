@@ -14,7 +14,7 @@ The [container check](../../scripts/test-container.sh) checks the build
 context with dummy secret, database and WAL paths. It builds the image and
 compares its frontend with the normal backend-mode build. Update
 `.dockerignore` when adding runtime assets so both builds serve the same
-files. The rehearsal verifies health and static routes, import and repeat
+files. The rehearsal verifies health and static routes, lesson creation, import and repeat
 import, persistence across restart, and recovery to a second volume. It checks
 the complete export, practice totals and Mastered BPM against the synthetic
 fixture and confirms that a restored session cookie has been revoked.

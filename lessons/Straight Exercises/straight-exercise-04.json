@@ -1,0 +1,54 @@
+{
+  "version": 3,
+  "id": "straight-exercise-04",
+  "group": "Straight Exercises",
+  "order": 4,
+  "title": "04 · Exercise 6",
+  "practice": {
+    "bpm": 60,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
+  "bars": 1,
+  "notation": {
+    "feel": "straight"
+  },
+  "tracks": [
+    {
+      "instrument": "hi_hat_closed",
+      "notes": [
+        0,
+        48,
+        96,
+        144,
+        192,
+        240,
+        288,
+        336
+      ]
+    },
+    {
+      "instrument": "kick",
+      "notes": [
+        0,
+        96,
+        192,
+        288
+      ]
+    },
+    {
+      "instrument": "snare",
+      "notes": [
+        24,
+        72,
+        120,
+        168,
+        216,
+        264,
+        312,
+        360
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { LessonValidationError, parseLesson, validateLesson } from "../src/lesson.js";
 import { parseBackingMidi } from "../src/backing-midi.js";
+import { Assessment } from "../src/assessment.js";
 
 import { BUNDLED_LESSONS } from "../generated/lesson-catalog.js";
 
@@ -24,6 +25,11 @@ test("all bundled lessons parse and validate", async () => {
     for (const file of files) {
         const url = new URL(`./${file}`, directory);
         const lesson = parseLesson(await readFile(url, "utf8"));
+        if (lesson.version === 3) {
+            const entry = BUNDLED_LESSONS.find(item => item.path === file);
+            for (const field of ["id", "group", "order", "title"]) assert.equal(entry[field], lesson[field], file);
+            assert.equal(entry.targetBpm ?? null, lesson.practice.targetBpm, file);
+        }
         const { midi, bars } = lesson.backing ?? {};
         if (!midi) continue;
         backingFiles.add(join(dirname(file), midi));
@@ -31,6 +37,38 @@ test("all bundled lessons parse and validate", async () => {
     }
     assert.deepEqual(entries.filter(file => /\.(mid|wav)$/.test(file)).sort(), [...backingFiles].sort(),
         "Each backing file must be a MIDI clip referenced by a lesson");
+});
+
+test("v3 separates catalog and practice fields and applies the same assessment defaults as v2", () => {
+    const legacy = { ...example(), version: 2, notation: { feel: "swing" }, stabilityTracks: ["ride"] };
+    const { bpm, time_signature: timeSignature, stabilityTracks, ...score } = legacy;
+    const practice = { bpm, targetBpm: null, stabilityTracks };
+    const lesson = { ...score, version: 3, id: "swing-test", group: "Swing", order: 2, timeSignature, practice };
+    assert.equal(validateLesson(lesson), lesson);
+    const current = new Assessment(lesson, { origin: 1 });
+    const previous = new Assessment(legacy, { origin: 1 });
+    assert.equal(current.bpm, previous.bpm);
+    assert.deepEqual(current.stabilityTracks, previous.stabilityTracks);
+    assert.deepEqual(current.tracks, previous.tracks);
+    for (const [field, value] of [
+        ["id", "swing-generator"], ["id", "Upper"], ["group", "Swing/"], ["group", " /Test"],
+        ["order", 0], ["order", 1.5], ["timeSignature", [3, 4]], ["bars", 33],
+        ["bpm", 75], ["targetBpm", 100], ["stabilityTracks", []], ["time_signature", [4, 4]],
+    ]) {
+        assert.throws(() => validateLesson({ ...lesson, [field]: value }), new RegExp("lesson\\." + field));
+    }
+    for (const [field, value] of [
+        ["bpm", 301], ["bpm", 80.5], ["targetBpm", 19], ["targetBpm", false],
+        ["stabilityTracks", ["kick"]], ["stabilityTracks", ["ride", "ride"]], ["unknown", true],
+    ]) {
+        assert.throws(() => validateLesson({ ...lesson, practice: { ...practice, [field]: value } }),
+            new RegExp("lesson\\.practice\\." + field));
+    }
+    for (const field of Object.keys(practice)) {
+        const partial = { ...practice };
+        delete partial[field];
+        assert.throws(() => validateLesson({ ...lesson, practice: partial }), /is required/);
+    }
 });
 
 test("validation preserves data, track order, subsets, and simultaneous notes", () => {
@@ -75,7 +113,7 @@ test("version 2 lessons support a complete 32-bar form", () => {
 });
 
 const invalidCases = [
-    ["version", 3, /lesson\.version/],
+    ["version", 4, /lesson\.version/],
     ["title", "  ", /lesson\.title/],
     ["title", 123, /lesson\.title/],
     ...[0, -1, NaN, Infinity, "80", null].map(value => ["bpm", value, /lesson\.bpm/]),
@@ -156,7 +194,7 @@ test("sheet swing exercises 7–20 retain the photographed coordination", async 
         const entry = BUNDLED_LESSONS.find(lesson => lesson.id === id);
         assert.equal(entry.group, "Swing");
         const lesson = parseLesson(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url), "utf8"));
-        assert.equal(lesson.bpm, 80);
+        assert.equal(lesson.practice.bpm, 80);
         assert.equal(lesson.bars, 1);
         assert.equal(lesson.notation.feel, "swing");
         assert.deepEqual(lesson.tracks.map(track => [track.instrument, track.notes]), [
@@ -175,7 +213,7 @@ test("basic drills preserve the sticking, subdivisions and moving accents", asyn
         const sticking = patterns[index];
         const ticks = index === 4 ? 32 : 24;
         assert.equal(lesson.bars * 384, sticking.length * ticks);
-        assert.deepEqual(lesson.stabilityTracks, ["snare"]);
+        assert.deepEqual(lesson.practice.stabilityTracks, ["snare"]);
         assert.deepEqual(lesson.tracks, [{
             instrument: "snare", sticking, notes: Array.from(sticking, (_, i) => i * ticks),
             ...(index === 5 && { dynamics: { accents: Array.from({ length: 16 },

@@ -54,5 +54,7 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY --from=build /opt/python/ /opt/python/
 COPY --from=build /app/.venv/ /app/.venv/
 COPY --from=build /app/_backend_site/ /app/_backend_site/
+COPY --from=build /opt/node/bin/node /usr/local/bin/node
+COPY scripts/site.py scripts/validate-lesson.mjs scripts/
 COPY backend/ backend/
 CMD ["sh", "-c", "exec /app/.venv/bin/python -m uvicorn backend.app:create_app --factory --host 0.0.0.0 --port \"${PORT:-8000}\" --workers 1 --no-proxy-headers"]

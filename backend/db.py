@@ -10,7 +10,7 @@ from tempfile import TemporaryFile
 from backend.config import Settings
 
 MIGRATIONS = Path(__file__).with_name("migrations")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 LINUX_MOUNT_INFO = Path("/proc/self/mountinfo")
 
 
@@ -67,10 +67,15 @@ def schema_version(connection: sqlite3.Connection) -> int:
     return connection.execute("PRAGMA user_version").fetchone()[0]
 
 
-def check_schema(connection: sqlite3.Connection) -> None:
+def check_schema(connection: sqlite3.Connection, *, allow_previous: bool = False) -> None:
     """Verify the expected schema version and that the required tables are readable."""
-    if schema_version(connection) != SCHEMA_VERSION:
+    version = schema_version(connection)
+    if version != SCHEMA_VERSION and not (allow_previous and version == 1):
         raise RuntimeError("Unexpected SQLite schema version.")
+    if version >= 2:
+        connection.execute(
+            "SELECT id, folder, position, path, revision, content_hash, payload_json, archived FROM lessons LIMIT 0"
+        )
     connection.execute("SELECT id, username, password_hash, created_at FROM users LIMIT 0")
     connection.execute("SELECT token_hash, user_id, expires_at FROM auth_sessions LIMIT 0")
     connection.execute(

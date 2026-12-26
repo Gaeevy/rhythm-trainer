@@ -61,8 +61,7 @@ test("a quarter-note hand voice stays independent of another hand's triplet", ()
 });
 
 test("Trading Fours bar 3 keeps original ticks and a quarter pedal under one beamed hand triplet", async () => {
-    const entry = BUNDLED_LESSONS.find(lesson => lesson.id === "jazz-paradiddles-05-16-trading-fours");
-    const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
+    const lesson = FIXTURE_LESSONS["jazz-paradiddles-05-16-trading-fours"];
     const model = lessonNotation(lesson);
     const { voices, engraving } = model.bars[2];
     const drums = voices.find(voice => voice.id === "drums");
@@ -162,7 +161,7 @@ test("Californication isolates the pickup before adding the open hi-hat", async 
         const { path } = BUNDLED_LESSONS.find(lesson => lesson.id === id);
         return JSON.parse(await readFile(new URL(`../lessons/${path}`, import.meta.url)));
     }));
-    assert.equal(pickup.bpm, 60);
+    assert.equal(pickup.practice.bpm, 60);
     const notes = (lesson, instrument) => lesson.tracks.find(track => track.instrument === instrument).notes;
     assert.deepEqual(notes(pickup, "kick"), [0, 192]);
     assert.deepEqual(notes(pickup, "snare"), [96, 168, 180, 288, 360, 372]);

@@ -103,7 +103,7 @@ async def test_migration_failure_leaves_no_partial_schema(
         assert connection.execute("SELECT name FROM sqlite_schema").fetchall() == []
 
 
-@pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.parametrize("version", [1, 2, 3])
 def test_rejects_missing_or_newer_schema(tmp_path: Path, version: int) -> None:
     settings = Settings.development(database_dir=tmp_path)
     with connect(settings.database, create=True) as connection:

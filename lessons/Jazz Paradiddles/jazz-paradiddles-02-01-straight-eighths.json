@@ -1,0 +1,24 @@
+{
+  "version": 3,
+  "id": "jazz-paradiddles-02-01-straight-eighths",
+  "group": "Jazz Paradiddles",
+  "order": 1,
+  "title": "01 · Straight eighths",
+  "practice": {
+    "bpm": 80,
+    "targetBpm": 120,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
+  "bars": 1,
+  "notation": {
+    "feel": "straight"
+  },
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 48, 96, 144, 192, 240, 288, 336],
+      "sticking": "RLRRLRLL"
+    }
+  ]
+}

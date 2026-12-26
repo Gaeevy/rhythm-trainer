@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "summertime-ending",
+  "group": "Songs/Summertime",
+  "order": 1,
   "title": "Ending 01 · Four-bar ending",
-  "bpm": 80,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 80,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 4,
   "notation": {"feel": "swing"},
   "tracks": [

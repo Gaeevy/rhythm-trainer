@@ -1,0 +1,24 @@
+{
+  "version": 3,
+  "id": "jazz-paradiddles-02-02-swing-eighths",
+  "group": "Jazz Paradiddles",
+  "order": 2,
+  "title": "02 · Swing eighths",
+  "practice": {
+    "bpm": 70,
+    "targetBpm": 110,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
+  "bars": 1,
+  "notation": {
+    "feel": "swing"
+  },
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 64, 96, 160, 192, 256, 288, 352],
+      "sticking": "RLRRLRLL"
+    }
+  ]
+}

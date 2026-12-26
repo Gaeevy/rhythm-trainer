@@ -28,9 +28,9 @@ function createProjection(assessment) {
     const notesByBar = Array.from({ length: assessment.barsPerLoop }, () => []);
     const windows = new Map();
     for (const [instrument, track] of assessment.tracks) {
-        const { contrast, ghost, accentFallback } = track.objectives;
+        const { contrast, ghost, accentFallback, normal } = track.objectives;
         const stability = assessment.stabilityTracks.includes(instrument);
-        if (!contrast && !ghost && !accentFallback && !stability) continue;
+        if (!contrast && !ghost && !accentFallback && !normal && !stability) continue;
         windows.set(instrument, {
             lastContrast: -1,
             contrast: contrast ? byKey(["accent", contrast], () => new VelocityWindow(config.dynamicsWindowSize)) : null,
@@ -66,7 +66,7 @@ function evaluateBar(assessment, projection, absoluteBar) {
         const windows = projection.windows.get(instrument);
         const target = dynamicsTarget(dynamic, track.objectives);
         if (target) addQuality(dynamics[instrument][target],
-            dynamicsQuality(targetError(target, velocity, track.dynamicsThresholds)));
+            dynamicsQuality(targetError(target, velocity, track.dynamicsThresholds), target));
         windows.contrast?.[dynamic]?.add(velocity, absoluteBar);
         const window = windows.stability?.[dynamic];
         if (window) {
@@ -119,6 +119,7 @@ function dynamicsResult(stats, latest, completedBars, applicable, live) {
     const scores = [
         [accent, Math.max(latest.contrast, latest.accentFallback)],
         [stats.ghost, latest.ghost],
+        [stats.normal, latest.normal],
     ].map(([part, bar]) => live && completedBars - 1 - bar >= config.scoreStaleAfterBars ? null : score(part))
         .filter(value => value !== null);
     const value = scores.length ? scores.reduce((sum, item) => sum + item, 0) / scores.length : null;
@@ -188,6 +189,8 @@ export function summarizeDynamicBars(assessment, bars, completedBars, live) {
             algorithmVersion: DYNAMICS_ALGORITHM_VERSION,
             contrastTarget: config.contrastTarget,
             penaltyWidth: config.penaltyWidth,
+            normalWidth: config.normalWidth,
+            normalTolerance: config.normalTolerance,
             windowSize: config.dynamicsWindowSize,
             minimumCategorySamples: config.dynamicsMinimumCategorySamples,
             halfLifeBars: config.dynamicsHalfLifeBars,
@@ -201,7 +204,7 @@ export function summarizeDynamicBars(assessment, bars, completedBars, live) {
         },
         stabilityStats: {
             algorithmVersion: STABILITY_ALGORITHM_VERSION,
-            weight: config.stabilityWeight,
+            weight: assessment.stabilityWeight,
             windowSize: config.stabilityWindowSize,
             minimumSamples: config.stabilityMinimumSamples,
             velocityWidth: config.stabilityVelocityWidth,

@@ -4,7 +4,7 @@ import { MIN_BPM, MAX_BPM } from "./tempo.js";
 import { DEFAULT_KEY_BINDINGS, KEY_CODES } from "./input.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { bundledLesson, defaultLessonId } from "./lesson-catalog.js";
-import { DEFAULT_DYNAMICS, SNARE_GHOST_DEFAULT, validDynamicsThresholds } from "./dynamics.js";
+import { DEFAULT_DYNAMICS, SNARE_GHOST_DEFAULT, validBaseVelocity, validDynamicsThresholds } from "./dynamics.js";
 
 export const PRACTICE_SETTINGS_KEY = "rhythm-trainer.practice.v1";
 const BACKING_DEFAULTS = { backingVolume: 55, backingMuted: false };
@@ -16,7 +16,7 @@ export function defaultPracticeSettings() {
         ...BACKING_DEFAULTS, accompanimentByLesson: {},
         ...DEFAULT_DYNAMICS,
         useSnareGhostDefault: true,
-        dynamicsByInstrument: {},
+        dynamicsByInstrument: {}, baseVelocityByLesson: {},
         keyBindings: { ...DEFAULT_KEY_BINDINGS }, tempos: {}, disabledInstruments: [],
         lastBundledLessonId: defaultLessonId,
     };
@@ -48,6 +48,9 @@ export function validPracticeSettings(settings) {
     if (entries.length !== Object.keys(INSTRUMENTS).length
         || entries.some(([code, instrument]) => !KEY_CODES.includes(code) || !Object.hasOwn(INSTRUMENTS, instrument))
         || new Set(entries.map(([, instrument]) => instrument)).size !== entries.length) return false;
+    const bases = settings.baseVelocityByLesson;
+    if (!bases || typeof bases !== "object" || Array.isArray(bases)
+        || !Object.values(bases).every(validBaseVelocity)) return false;
     const modes = settings.accompanimentByLesson;
     if (!modes || typeof modes !== "object" || Array.isArray(modes)
         || Object.values(modes).some(mode => !["metronome", "backing"].includes(mode))) return false;
@@ -64,6 +67,7 @@ export function loadPracticeSettings(storage) {
         // Keep existing controls and MIDI profiles when reserving Space for transport.
         if (settings?.version === 1) {
             delete settings.view;
+            settings.baseVelocityByLesson ??= {};
             if (!validSwingSettings(settings.swingGenerator)) delete settings.swingGenerator;
             // Only the last open lesson can be associated with the old global choice.
             if (settings.accompanimentByLesson === undefined) {

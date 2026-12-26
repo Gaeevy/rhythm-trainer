@@ -1,10 +1,11 @@
 import { gaussianQuality } from "./score-quality.js";
 
+export const DEFAULT_BASE_VELOCITY = 60;
 export const DEFAULT_DYNAMICS = Object.freeze({ ghostMaxVelocity: 45, accentMinVelocity: 75 });
 export const SNARE_GHOST_DEFAULT = 65;
 export const DYNAMIC_CATEGORIES = Object.freeze(["neutral", "accent", "ghost"]);
-export const DYNAMICS_OBJECTIVES = Object.freeze(["contrast", "ghost", "accentFallback"]);
-export const DYNAMICS_ALGORITHM_VERSION = 2;
+export const DYNAMICS_OBJECTIVES = Object.freeze(["contrast", "ghost", "accentFallback", "normal"]);
+export const DYNAMICS_ALGORITHM_VERSION = 3;
 export const STABILITY_ALGORITHM_VERSION = 2;
 export const DYNAMIC_SCORING = Object.freeze({
     contrastTarget: 25,
@@ -13,13 +14,22 @@ export const DYNAMIC_SCORING = Object.freeze({
     dynamicsMinimumCategorySamples: 4,
     stabilityWindowSize: 12,
     stabilityMinimumSamples: 8,
-    stabilityVelocityWidth: 8,
+    stabilityVelocityWidth: 6,
+    drillStabilityWeight: 0.20,
+    normalTolerance: 3,
+    normalWidth: 7,
+    ghostPercent: 60,
+    accentPercent: 140,
     stabilityWeight: 0.10,
     dynamicsHalfLifeBars: 2,
     stabilityHalfLifeBars: 2,
     observationExpiryBars: 8,
     scoreStaleAfterBars: 4,
 });
+
+export function validBaseVelocity(value) {
+    return value === null || (Number.isInteger(value) && value >= 21 && value <= 102);
+}
 
 export function isMidiVelocity(value) {
     return Number.isInteger(value) && value >= 1 && value <= 127;
@@ -32,7 +42,16 @@ export function validDynamicsThresholds(thresholds) {
         && ghostMaxVelocity < accentMinVelocity;
 }
 
-export function effectiveDynamicsThresholds(instrument, defaults = DEFAULT_DYNAMICS, overrides = {}) {
+export function baseThresholds(baseVelocity) {
+    return {
+        baseVelocity,
+        ghostMaxVelocity: Math.floor(baseVelocity * DYNAMIC_SCORING.ghostPercent / 100),
+        accentMinVelocity: Math.min(127, Math.ceil(baseVelocity * DYNAMIC_SCORING.accentPercent / 100)),
+    };
+}
+
+export function effectiveDynamicsThresholds(instrument, defaults = DEFAULT_DYNAMICS, overrides = {}, baseVelocity = null) {
+    if (instrument === "snare" && baseVelocity !== null) return baseThresholds(baseVelocity);
     const { ghostMaxVelocity, accentMinVelocity, useSnareGhostDefault = defaults === DEFAULT_DYNAMICS } = defaults;
     return overrides[instrument] ?? {
         ghostMaxVelocity: instrument === "snare" && useSnareGhostDefault ? SNARE_GHOST_DEFAULT : ghostMaxVelocity,
@@ -46,14 +65,18 @@ export function noteDynamic(dynamics, tick) {
     return dynamics?.unmarked ?? "neutral";
 }
 
-export function dynamicsObjectives(instrument, categories) {
+export function dynamicsObjectives(instrument, categories, baseVelocity = null) {
     const ghost = instrument !== "hi_hat_pedal" && categories.has("ghost");
     const accent = instrument !== "hi_hat_pedal" && categories.has("accent");
+    if (instrument === "snare" && baseVelocity !== null) {
+        return { contrast: null, ghost, accentFallback: accent, normal: categories.has("neutral") };
+    }
     const reference = categories.has("neutral") ? "neutral" : ghost ? "ghost" : null;
     return { contrast: accent ? reference : null, ghost, accentFallback: accent && !reference };
 }
 
 export function dynamicsTarget(dynamic, objectives) {
+    if (dynamic === "neutral" && objectives.normal) return "normal";
     if (dynamic === "ghost" && objectives.ghost) return "ghost";
     if (dynamic === "accent" && objectives.accentFallback) return "accentFallback";
     return null;
@@ -64,10 +87,12 @@ export function matchedMidiVelocity(result) {
         && result.source === "midi" && isMidiVelocity(result.velocity) ? result.velocity : null;
 }
 
-export function targetError(target, velocity, { ghostMaxVelocity, accentMinVelocity }) {
+export function targetError(target, velocity, { ghostMaxVelocity, accentMinVelocity, baseVelocity }) {
+    if (target === "normal") return Math.abs(velocity - baseVelocity) - DYNAMIC_SCORING.normalTolerance;
     return target === "ghost" ? velocity - ghostMaxVelocity : accentMinVelocity - velocity;
 }
 
-export function dynamicsQuality(error) {
-    return gaussianQuality(Math.max(0, error), DYNAMIC_SCORING.penaltyWidth);
+export function dynamicsQuality(error, target) {
+    const width = target === "normal" ? DYNAMIC_SCORING.normalWidth : DYNAMIC_SCORING.penaltyWidth;
+    return gaussianQuality(Math.max(0, error), width);
 }

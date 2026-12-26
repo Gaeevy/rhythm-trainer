@@ -7,6 +7,7 @@
 !scripts/
 scripts/**
 !scripts/site.py
+!scripts/validate-lesson.mjs
 !backend/
 backend/**
 !backend/*.py

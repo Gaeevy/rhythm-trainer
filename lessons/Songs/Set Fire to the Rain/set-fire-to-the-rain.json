@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "set-fire-to-the-rain",
+  "group": "Songs/Set Fire to the Rain",
+  "order": 5,
   "title": "Verse 05 · Full four-bar groove",
-  "bpm": 108,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 108,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 4,
   "notation": {
     "feel": "straight",

@@ -1,0 +1,53 @@
+{
+  "version": 3,
+  "id": "straight-exercise-08",
+  "group": "Straight Exercises",
+  "order": 8,
+  "title": "08 · Beat 8",
+  "practice": {
+    "bpm": 60,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
+  "bars": 1,
+  "notation": {
+    "feel": "straight"
+  },
+  "tracks": [
+    {
+      "instrument": "hi_hat_closed",
+      "notes": [
+        0,
+        48,
+        96,
+        144,
+        192,
+        240,
+        288,
+        336
+      ]
+    },
+    {
+      "instrument": "kick",
+      "notes": [
+        0,
+        144,
+        192,
+        240,
+        336
+      ]
+    },
+    {
+      "instrument": "snare",
+      "notes": [
+        24,
+        96,
+        168,
+        216,
+        288,
+        360
+      ]
+    }
+  ]
+}

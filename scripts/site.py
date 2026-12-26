@@ -37,18 +37,71 @@ def assessment_revision(lesson: dict) -> str:
             for tick in track["notes"]
         ]
         tracks.append((track["instrument"], notes))
-    payload = json.dumps([lesson.get("bars"), lesson.get("time_signature"), sorted(tracks)])
+    meter = (
+        lesson.get("timeSignature") if lesson.get("version") == 3 else lesson.get("time_signature")
+    )
+    payload = json.dumps([lesson.get("bars"), meter, sorted(tracks)])
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
 
 
-def catalog_source(root: Path) -> str:
+def catalog_entry(lesson: dict, relative: Path) -> dict:
+    title = lesson.get("title")
+    if not isinstance(title, str) or not title.strip():
+        raise ValueError(f"{relative}: title must be a nonempty string")
+    entry = {"title": title, "path": relative.as_posix()}
+    if lesson.get("version") == 3:
+        lesson_id = lesson.get("id")
+        group = lesson.get("group")
+        order = lesson.get("order")
+        if not isinstance(lesson_id, str) or not re.fullmatch(
+            r"[a-z0-9]+(?:-[a-z0-9]+)*", lesson_id
+        ):
+            raise ValueError(f"{relative}: invalid lesson ID")
+        if not isinstance(group, str) or any(
+            part.strip() != part or part in ("", ".", "..") for part in group.split("/")
+        ):
+            raise ValueError(f"{relative}: invalid group")
+        if type(order) is not int or not 1 <= order < 2**53:
+            raise ValueError(f"{relative}: order must be a positive safe integer")
+        entry["order"] = order
+        practice = lesson.get("practice")
+        if not isinstance(practice, dict) or set(practice) - {"baseVelocity"} != {
+            "bpm",
+            "targetBpm",
+            "stabilityTracks",
+        }:
+            raise ValueError(f"{relative}: invalid practice fields")
+        base = practice.get("baseVelocity")
+        if base is not None and (type(base) is not int or not 21 <= base <= 102):
+            raise ValueError(f"{relative}: invalid practice.baseVelocity")
+        if type(practice["bpm"]) is not int or not 20 <= practice["bpm"] <= 300:
+            raise ValueError(f"{relative}: invalid practice.bpm")
+    else:
+        lesson_id = relative.stem
+        group = relative.parent.as_posix() if relative.parent != Path(".") else ""
+        practice = lesson
+    if lesson_id in ("free-play", "swing-generator"):
+        raise ValueError(f"{relative}: reserved lesson ID {lesson_id}")
+    entry.update(id=lesson_id, group=group)
+    if "targetBpm" in practice and not (
+        lesson.get("version") == 3 and practice["targetBpm"] is None
+    ):
+        target_bpm = practice["targetBpm"]
+        if type(target_bpm) is not int or not 20 <= target_bpm <= 300:
+            raise ValueError(f"{relative}: targetBpm must be an integer from 20 to 300")
+        entry["targetBpm"] = target_bpm
+    return entry
+
+
+def catalog_entries(root: Path) -> list[dict]:
     """Read catalog metadata. Full lesson validation belongs to src/lesson.js."""
     lessons = []
     migration_path = root / "config/dynamics-v2-lesson-revisions.json"
     dynamics_migration = (
         json.loads(migration_path.read_text(encoding="utf-8")) if migration_path.exists() else {}
     )
-    ids: set[str] = set()
+    ids: dict[str, Path] = {}
+    positions: dict[tuple[str, int], Path] = {}
     lesson_root = root / "lessons"
     if lesson_root.is_symlink() or any(path.is_symlink() for path in lesson_root.rglob("*")):
         raise ValueError("lessons/: use regular JSON files and folders, not symbolic links")
@@ -64,37 +117,39 @@ def catalog_source(root: Path) -> str:
             lesson = json.loads(path.read_text(encoding="utf-8"))
         except (ValueError, OSError) as error:
             raise ValueError(f"{relative}: {error}") from error
-        title = lesson.get("title") if isinstance(lesson, dict) else None
-        if not isinstance(title, str) or not title.strip():
-            raise ValueError(f"{relative}: title must be a nonempty string")
-        if path.stem in ids:
-            raise ValueError(
-                f"{relative}: duplicate lesson ID {path.stem}; filenames must be unique across folders"
-            )
-        ids.add(path.stem)
-        group = relative.parent.as_posix() if relative.parent != Path(".") else ""
+        if not isinstance(lesson, dict):
+            raise ValueError(f"{relative}: expected a lesson object")
+        entry = catalog_entry(lesson, relative)
+        lesson_id = entry["id"]
+        if lesson_id in ids:
+            raise ValueError(f"{relative}: duplicate lesson ID {lesson_id} in {ids[lesson_id]}")
+        ids[lesson_id] = relative
+        if "order" in entry:
+            position = (entry["group"], entry["order"])
+            if position in positions:
+                raise ValueError(
+                    f"{relative}: duplicate order {entry['order']} in {entry['group']} "
+                    f"with {positions[position]}"
+                )
+            positions[position] = relative
         try:
             revision = assessment_revision(lesson)
         except (AttributeError, KeyError, TypeError, ValueError) as error:
             raise ValueError(f"{relative}: invalid tracks for lesson revision") from error
-        entry = {
-            "id": path.stem,
-            "title": title,
-            "path": relative.as_posix(),
-            "group": group,
-            "lessonRevision": revision,
-        }
-        migration = dynamics_migration.get(path.stem)
+        entry["lessonRevision"] = revision
+        migration = dynamics_migration.get(lesson_id)
         if migration and migration["to"] == revision:
             entry["previousDynamicsRevision"] = migration["from"]
-        if "targetBpm" in lesson:
-            target_bpm = lesson["targetBpm"]
-            if type(target_bpm) is not int or not 20 <= target_bpm <= 300:
-                raise ValueError(f"{relative}: targetBpm must be an integer from 20 to 300")
-            entry["targetBpm"] = target_bpm
         lessons.append(entry)
     if not lessons:
         raise ValueError("lessons/: at least one JSON lesson is required")
+    if positions:
+        lessons.sort(key=lambda item: (item["group"], item.get("order", 2**53)))
+    return lessons
+
+
+def catalog_source(root: Path) -> str:
+    lessons = catalog_entries(root)
     return "export const BUNDLED_LESSONS = Object.freeze(" + json.dumps(lessons, indent=2) + ");\n"
 
 

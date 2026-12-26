@@ -18,6 +18,7 @@ export async function analyticsFlow(browser, url) {
         await ready(page);
         await selectLesson(page, "basic-straight");
         await waitForLesson(page, "basic-straight");
+        await page.locator("#base-preset").selectOption("");
         await setBpm(page, 300);
         const total = page.locator(".analytics-total output");
         assert.equal(await total.textContent(), "—");
@@ -192,6 +193,8 @@ export async function dynamicsFlow(browser, url) {
         await ready(page);
         await selectLesson(page, "jazz-paradiddle-01");
         await waitForLesson(page, "jazz-paradiddle-01");
+        assert.equal(await page.locator("#base-targets").textContent(), "Ghost ≤ 36 · Accent ≥ 84");
+        await page.locator("#base-preset").selectOption("");
         const bar = page.locator('[data-absolute-bar="0"] svg');
         await bar.waitFor();
         const glyphCount = glyph => bar.locator("text").evaluateAll((nodes, char) =>
@@ -254,6 +257,7 @@ export async function dynamicsFlow(browser, url) {
         if (new URL(url).pathname === "/") await page.locator(".practice-body").screenshot({ path: "/tmp/rhythm-dynamics-swing.png" });
         await selectLesson(page, "jazz-paradiddle-01a");
         await waitForLesson(page, "jazz-paradiddle-01a");
+        await page.locator("#base-preset").selectOption("");
         await bar.waitFor();
         assert.equal(await bar.locator(".vf-tuplet").count(), 4);
         assert.equal(await page.locator('.analytics-pad-header [title="Dynamics"]').count(), 0);
@@ -447,19 +451,19 @@ export async function stabilityFlow(browser, url, { backend = false } = {}) {
         });
         await page.waitForFunction(() => document.querySelector("#analytics").dataset.completedBars === "1");
         assert.equal(await stability.textContent(), "—");
-        await page.waitForFunction(() => document.querySelector(".analytics-stability output").textContent === "70");
-        assert.equal(await pad("snare").textContent(), "65");
+        await page.waitForFunction(() => document.querySelector(".analytics-stability output").textContent === "55");
+        assert.equal(await pad("snare").textContent(), "46");
         assert.equal(await pad("kick").textContent(), "100");
         assert.equal(await pad("hi_hat_pedal").textContent(), "—");
-        await page.waitForFunction(() => document.querySelector(".analytics-stability output").textContent === "75");
-        assert.equal(await stability.textContent(), "75");
+        await page.waitForFunction(() => document.querySelector(".analytics-stability output").textContent === "62");
+        assert.equal(await stability.textContent(), "62");
         await page.locator("#start-stop").click();
         await stopped(page);
         const history = backend ? (await readBackendSessions(page, 1)).at(-1)
             : await page.evaluate(() => JSON.parse(localStorage.getItem("rhythm-trainer.history.v1")).sessions.at(-1));
         assert.equal(history.stability.evaluationCount, 18);
         assert.equal(history.stability.pads.kick.evaluationCount, 5);
-        assert.equal(history.scoringVersion, 3);
+        assert.equal(history.scoringVersion, 4);
         if (new URL(url).pathname === "/") {
             await page.locator(".practice-body").screenshot({ path: "/tmp/rhythm-stability-desktop.png" });
         }
@@ -470,8 +474,8 @@ export async function stabilityFlow(browser, url, { backend = false } = {}) {
         }
         await page.reload();
         await waitForLesson(page, lesson);
-        assert.equal(await stability.textContent(), "75");
-        assert.equal(await pad("snare").textContent(), "64");
+        assert.equal(await stability.textContent(), "62");
+        assert.equal(await pad("snare").textContent(), "46");
         assert.equal(await pad("kick").textContent(), "100");
         await observePlayback(page);
         await page.locator("#start-stop").click();
@@ -491,6 +495,45 @@ export async function stabilityFlow(browser, url, { backend = false } = {}) {
         await waitForLesson(page, "jazz-paradiddle-01");
         assert.equal(await panel.locator('.analytics-pad-header [title="Dynamic Stability"]').count(), 0);
         assert.equal(await stability.textContent(), "—");
+        assert.deepEqual(errors, []);
+        assert.equal(await page.locator("#base-preset").inputValue(), "60");
+        await selectLesson(page, "empty-tracks");
+        await waitForLesson(page, "empty-tracks");
+        assert.equal(await page.locator("#base-velocity").isVisible(), false);
+        await selectLesson(page, "basic-06-moving-accents");
+        await waitForLesson(page, "basic-06-moving-accents");
+        const preset = page.locator("#base-preset");
+        assert.equal(await preset.inputValue(), "60");
+        await preset.selectOption("40");
+        assert.equal(await page.locator("#base-targets").textContent(), "Normal 40 ± 3 · Accent ≥ 56");
+        assert.equal(await panel.locator(".pad-velocity-mark").count(), 2);
+        await selectLesson(page, "basic-01-singles");
+        await waitForLesson(page, "basic-01-singles");
+        assert.equal(await preset.inputValue(), "60");
+        await preset.selectOption("custom");
+        await page.locator("#base-custom").fill("32");
+        await setBpm(page, 180);
+        await page.reload();
+        await waitForLesson(page, "basic-01-singles");
+        assert.equal(await page.locator("#base-custom").inputValue(), "32");
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        await observePlayback(page);
+        await page.locator("#start-stop").click();
+        await playing(page);
+        await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
+        await page.evaluate(() => {
+            for (let i = 0; i < 16; i++) window.midiTest.sendData("kit", [0x99, 38, 52], window.smoke.stamp(i / 4));
+        });
+        assert.match(await panel.locator(".pad-velocity").getAttribute("aria-label"), /above normal range/);
+        await page.waitForFunction(() => document.querySelector(".analytics-dynamics output").textContent === "5");
+        assert.equal(await stability.textContent(), "100");
+        await preset.selectOption("");
+        await stopped(page);
+        assert.equal(await panel.locator(".pad-velocity-mark").count(), 0);
+        const saved = backend ? (await readBackendSessions(page, 3)).at(-1)
+            : await page.evaluate(() => JSON.parse(localStorage.getItem("rhythm-trainer.history.v1")).sessions.at(-1));
+        assert.equal(saved.assessment.dynamicsByInstrument.snare.baseVelocity, 32);
+        assert.equal(saved.terminationReason, "settings-change");
         assert.deepEqual(errors, []);
         console.log("PASS Stability warm-up, per-instrument scores, history and mobile layout: " + new URL(url).pathname);
     } finally { await context.close(); }

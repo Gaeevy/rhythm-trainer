@@ -130,11 +130,8 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
         }
         await page.locator("#lesson").click();
         const folder = page.locator('[data-folder="Jazz Paradiddles"]');
-        assert.equal(await folder.locator(".lesson-menu-progress").textContent(), "1/80");
+        assert.equal(await folder.locator(".lesson-menu-progress").textContent(), "1/16");
         await folder.hover();
-        const stage = page.locator('[data-folder="Jazz Paradiddles/02 - Swing Paradiddles"]');
-        await stage.hover();
-        assert.equal(await stage.locator(".lesson-menu-progress").textContent(), "1/16");
         const selected = page.locator(`[data-lesson-id="${first.id}"]`);
         assert.equal(await selected.getAttribute("aria-checked"), "true");
         assert.equal(await selected.locator(".lesson-menu-progress").textContent(), "✓ 125/120");
@@ -279,6 +276,7 @@ export async function liveMasteryFlow(browser, url, { backend = false } = {}) {
         await ready(page);
         await selectLesson(page, first.id);
         await waitForLesson(page, first.id);
+        await page.locator("#base-preset").selectOption("");
         await setBpm(page, 120);
         const meter = page.locator("#live-mastery");
         const bar = page.locator("#live-mastery-bar");
@@ -411,6 +409,9 @@ export async function swingGeneratorFlow(browser, url, { backend = false } = {})
         await page.locator('[data-folder="Swing"]').click();
         await page.locator('[data-lesson-id="swing-generator"]').click();
         await waitForLesson(page, "swing-generator");
+        assert.equal(await page.locator("#base-preset").inputValue(), "60");
+        await page.locator("#snareHits").selectOption("0");
+        assert.equal(await page.locator("#base-velocity").isVisible(), false);
         await page.locator("#snareHits").selectOption("3");
         await page.locator("#kickHits").selectOption("1");
         await page.locator("#changeEveryBars").selectOption("4");

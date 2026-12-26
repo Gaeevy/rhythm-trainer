@@ -42,7 +42,7 @@ function storage() {
 }
 
 test("unattended bars, count-in and incomplete bars do not contribute logged time", () => {
-    const assessment = new Assessment(lesson, { origin: 2, disabledInstruments: ["kick"] });
+    const assessment = new Assessment(lesson, { origin: 2, baseVelocity: null, disabledInstruments: ["kick"] });
     assert.equal(hit(assessment, 1), null);
     assert.equal(summary(assessment, 2.1), null);
     hit(assessment, 2.6); // Extra; a poor performance still counts.
@@ -109,7 +109,7 @@ test("summary keeps timing errors, dynamics opportunities and MIDI velocity samp
             { instrument: "kick", notes: [0] },
         ],
     };
-    const assessment = new Assessment(dynamicLesson, { origin: 0,
+    const assessment = new Assessment(dynamicLesson, { origin: 0, baseVelocity: null,
         dynamicsByInstrument: { snare: { ghostMaxVelocity: 30, accentMinVelocity: 90 } } });
     hit(assessment, 0.015, "snare", { source: "midi", velocity: 48 });
     hit(assessment, 0.48, "snare", { source: "midi", velocity: 96 });

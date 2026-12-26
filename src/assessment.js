@@ -1,7 +1,7 @@
-import { validateLesson } from "./lesson.js";
+import { defaultBaseVelocity, practiceDefaults, validateLesson } from "./lesson.js";
 import { TICKS_PER_BEAT, TICKS_PER_BAR, ticksToSeconds } from "./music-time.js";
 import {
-    DEFAULT_DYNAMICS, dynamicsObjectives, dynamicsTarget, effectiveDynamicsThresholds,
+    DEFAULT_DYNAMICS, DYNAMIC_SCORING, validBaseVelocity, dynamicsObjectives, dynamicsTarget, effectiveDynamicsThresholds,
     matchedMidiVelocity, noteDynamic, targetError, validDynamicsThresholds,
 } from "./dynamics.js";
 
@@ -19,8 +19,8 @@ function noteKey(instrument, iteration, index) {
 /** Assess an in-memory session using precise hit times, never snapped ticks. */
 export class Assessment {
     constructor(lesson, {
-        origin, bpm = lesson.bpm, toleranceMs = 30, matchingWindowMs = 150, latencyOffsetMs = 0, disabledInstruments = [],
-        dynamicsThresholds = DEFAULT_DYNAMICS, dynamicsByInstrument = {},
+        origin, bpm = practiceDefaults(lesson).bpm, toleranceMs = 30, matchingWindowMs = 150, latencyOffsetMs = 0, disabledInstruments = [],
+        dynamicsThresholds = DEFAULT_DYNAMICS, dynamicsByInstrument = {}, baseVelocity,
     }) {
         validateLesson(lesson, { runtime: true });
         this.secondsPerBeat = ticksToSeconds(TICKS_PER_BEAT, bpm);
@@ -33,6 +33,15 @@ export class Assessment {
         }
         if (!Number.isFinite(latencyOffsetMs)) throw new RangeError("latencyOffsetMs must be finite");
         if (!validDynamicsThresholds(dynamicsThresholds)) throw new RangeError("Invalid dynamics velocity thresholds");
+        const drill = Object.hasOwn(practiceDefaults(lesson), "baseVelocity");
+        const initial = defaultBaseVelocity(lesson);
+        if (baseVelocity === undefined) baseVelocity = initial ?? null;
+        if (!validBaseVelocity(baseVelocity) || (initial === undefined && baseVelocity !== null)) {
+            throw new RangeError("Invalid Base Velocity");
+        }
+        this.baseVelocity = disabledInstruments.includes("snare") ? null : baseVelocity;
+        this.velocityDrill = drill;
+        this.stabilityWeight = drill ? DYNAMIC_SCORING.drillStabilityWeight : DYNAMIC_SCORING.stabilityWeight;
         this.origin = origin;
         this.bpm = bpm;
         this.toleranceMs = toleranceMs;
@@ -55,14 +64,14 @@ export class Assessment {
                     lateWindow: Math.min(matchingWindowMs / 1000, ticksToSeconds(next - tick, bpm) / 2),
                 };
             });
-            const thresholds = effectiveDynamicsThresholds(track.instrument, dynamicsThresholds, dynamicsByInstrument);
+            const thresholds = effectiveDynamicsThresholds(track.instrument, dynamicsThresholds, dynamicsByInstrument, this.baseVelocity);
             if (!validDynamicsThresholds(thresholds)) throw new RangeError(`Invalid dynamics thresholds for ${track.instrument}`);
-            const objectives = dynamicsObjectives(track.instrument, new Set(notes.map(note => note.dynamic)));
+            const objectives = dynamicsObjectives(track.instrument, new Set(notes.map(note => note.dynamic)), this.baseVelocity);
             return [track.instrument, {
                 notes, objectives, dynamicsThresholds: { ...thresholds }, nextMissIndex: 0, nextMissIteration: 0, hits: [],
             }];
         }));
-        this.stabilityTracks = (lesson.stabilityTracks ?? []).filter(instrument => this.tracks.has(instrument));
+        this.stabilityTracks = (practiceDefaults(lesson).stabilityTracks ?? []).filter(instrument => this.tracks.has(instrument));
     }
 
     expected(instrument, iteration, index) {
@@ -153,7 +162,8 @@ export class Assessment {
             const target = dynamicsTarget(nearest.dynamic, track.objectives);
             if (target) {
                 const error = targetError(target, velocity, track.dynamicsThresholds);
-                result.dynamicsStatus = error <= 0 ? "on_target" : target === "ghost" ? "too_loud" : "too_soft";
+                const loud = target === "ghost" || (target === "normal" && velocity > this.baseVelocity);
+                result.dynamicsStatus = error <= 0 ? "on_target" : loud ? "too_loud" : "too_soft";
             }
         }
         if (matches) {

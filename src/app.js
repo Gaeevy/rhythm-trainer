@@ -1,8 +1,10 @@
+import { baseVelocityControl } from "./base-velocity.js";
+import { defaultBaseVelocity, practiceDefaults } from "./lesson.js";
 import { SWING_GENERATOR, SWING_OPTIONS, DEFAULT_SWING, generateSwing } from "./swing-generator.js";
 import { LessonPicker } from "./lesson-picker.js";
 import { VOLUME_MAX, volumeFromPosition, positionFromVolume } from "./volume.js";
 import { practiceBpm, bpmFromPosition, positionFromBpm, MIN_BPM, MAX_BPM } from "./tempo.js";
-import { bundledLesson, lessonGroups, neighboringLessons, loadBundledLesson } from "./lesson-catalog.js";
+import { bundledLesson, lessonGroups, neighboringLessons, loadBundledLesson, loadServerCatalog } from "./lesson-catalog.js";
 import { loadBackingMidi } from "./backing-file.js";
 import { DrumAudio } from "./audio.js";
 import { Playback } from "./playback.js";
@@ -98,9 +100,66 @@ const notationView = new NotationView({
 
 let browserStorage;
 try { browserStorage = window.localStorage; } catch { /* Storage can be disabled; input still works. */ }
+const backendMode = document.querySelector('meta[name="rhythm-trainer-mode"]')?.content === "backend";
+let midiEnabled = false;
+let updateAccount;
+const history = backendMode ? await createSyncedHistory() : new SessionHistory(browserStorage);
+
+async function createSyncedHistory() {
+    const { SyncedHistory } = await import("./synced-history.js");
+    const { HistoryAccountView } = await import("./history-account-view.js");
+    const signedIn = Promise.withResolvers();
+    const synced = new SyncedHistory(browserStorage, () => {
+        accountView.update();
+        if (synced.available) signedIn.resolve();
+        updateAccount?.();
+    }, () => {
+        if (!updateAccount) return;
+        element("session-report").close();
+        if (element("practice-activity").matches(":popover-open")) element("practice-activity").hidePopover();
+        stop("Account changed · Loop stopped");
+    });
+    const accountView = new HistoryAccountView(synced);
+    synced.start();
+    await signedIn.promise;
+    try {
+        await loadServerCatalog();
+    } catch (error) {
+        // A returning player can still use the packaged lessons during an API outage.
+        if (synced.verified) throw error;
+        element("catalog-warning").hidden = false;
+    }
+    return synced;
+}
+
 const restoredPractice = loadPracticeSettings(browserStorage);
 const preferences = restoredPractice.settings;
 const lessonPicker = new LessonPicker(lessonSelect, element("lesson-menu"), lessonGroups(), id => loadLesson(id));
+function selectedBase() {
+    const initial = lesson && defaultBaseVelocity(lesson);
+    if (initial === undefined) return undefined;
+    const saved = preferences.baseVelocityByLesson;
+    return Object.hasOwn(saved, activeLessonId) ? saved[activeLessonId] : initial;
+}
+
+function previousAttempt() {
+    const saved = loadLastSession(browserStorage, activeEntry.id);
+    return (saved?.baseVelocity ?? null) === (selectedBase() ?? null) ? saved : null;
+}
+
+const velocityControl = baseVelocityControl(value => {
+    stop("Base velocity changed · Press Start to restart", SessionEnd.SETTINGS);
+    if (value === undefined) return;
+    preferences.baseVelocityByLesson[activeLessonId] = value;
+    persistPractice();
+    assessment = null;
+    sessionElapsedSeconds = 0;
+    lastSession = previousAttempt();
+    updateAnalyticsInstruments();
+    progressView.renderLesson();
+    draw();
+});
+
 const swingControls = element("swing-generator");
 for (const [key, values] of Object.entries(SWING_OPTIONS)) {
     const select = element(key);
@@ -114,27 +173,6 @@ swingControls.addEventListener("change", () => {
     preferences.swingGenerator = Object.fromEntries(Object.keys(SWING_OPTIONS).map(key => [key, Number(element(key).value)]));
     void loadLesson(SWING_GENERATOR.id);
 });
-const backendMode = document.querySelector('meta[name="rhythm-trainer-mode"]')?.content === "backend";
-let accountView;
-let midiEnabled = false;
-const history = backendMode ? await createSyncedHistory() : new SessionHistory(browserStorage);
-async function createSyncedHistory() {
-    const { SyncedHistory } = await import("./synced-history.js");
-    return new SyncedHistory(browserStorage, () => {
-        accountView.update();
-        if (history.available !== midiEnabled) {
-            midiEnabled = history.available;
-            if (midiEnabled) midi.connect();
-            else midi.disconnect();
-        }
-        startButton.disabled = loading || !lesson || !history.available || history.loadingAccount;
-        progressView.update();
-    }, () => {
-        element("session-report").close();
-        if (element("practice-activity").matches(":popover-open")) element("practice-activity").hidePopover();
-        stop("Account changed · Loop stopped");
-    });
-}
 const progressView = new PracticeProgressView(history, lessonPicker, () => ({
     entry: activeEntry, lastSession, showingSaved: !assessment,
     masteryMeter, masteryEligible, currentBpm,
@@ -194,6 +232,7 @@ function updateKeyHints() {
 
 function updateLessonPicker() {
     const entry = bundledLesson(activeLessonId ?? preferences.lastBundledLessonId);
+    velocityControl.load(lesson, freePlay || loading ? undefined : selectedBase());
     swingControls.hidden = freePlay || loading || entry !== SWING_GENERATOR;
     lessonPicker.select(entry);
     const { previous, next } = neighboringLessons(entry);
@@ -217,7 +256,7 @@ function setTempo(value) {
 
 function updateTempoReset() {
     const button = element("lesson-tempo");
-    const lessonTempo = lesson ? practiceBpm(lesson.bpm) : null;
+    const lessonTempo = lesson ? practiceBpm(practiceDefaults(lesson).bpm) : null;
     button.disabled = freePlay || !lesson || currentBpm === lessonTempo;
     button.setAttribute("aria-label", lesson ? `Restore lesson tempo (${lessonTempo} BPM)` : "Restore lesson tempo");
     button.title = button.getAttribute("aria-label");
@@ -280,15 +319,15 @@ function updateAnalyticsInstruments() {
     const instruments = tracks.map(track => track.instrument);
     masteryEligible = fullLessonConfiguration(lesson, new Set(instruments));
     const objectives = Object.fromEntries(tracks.map(({ instrument, notes, dynamics }) =>
-        [instrument, dynamicsObjectives(instrument, new Set(notes.map(tick => noteDynamic(dynamics, tick))))]));
-    const stabilityTracks = (lesson.stabilityTracks ?? []).filter(instrument => instruments.includes(instrument));
+        [instrument, dynamicsObjectives(instrument, new Set(notes.map(tick => noteDynamic(dynamics, tick))), selectedBase())]));
+    const stabilityTracks = (practiceDefaults(lesson).stabilityTracks ?? []).filter(instrument => instruments.includes(instrument));
     analyticsView.setInstruments(instruments, { objectives, stabilityTracks });
     updateVelocityThresholds();
 }
 
 function updateVelocityThresholds() {
     analyticsView.setVelocityThresholds(instrument =>
-        effectiveDynamicsThresholds(instrument, preferences, preferences.dynamicsByInstrument));
+        effectiveDynamicsThresholds(instrument, preferences, preferences.dynamicsByInstrument, selectedBase()));
 }
 
 function toggleTrack(instrument) {
@@ -372,6 +411,7 @@ function stop(message = "Stopped", terminationReason = SessionEnd.STOP) {
                 [pad.instrument, Math.round(pad.stability)])),
             durationSeconds: Math.floor(sessionElapsedSeconds),
             bpm: assessment.bpm,
+            baseVelocity: assessment.baseVelocity,
         };
         saveLastSession(browserStorage, activeEntry.id, lastSession);
     }
@@ -420,7 +460,7 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
         activeEntry = entry ?? bundledLesson(id);
         generatorPlayed = false;
         updateAccompaniment();
-        lastSession = loadLastSession(browserStorage, activeEntry.id);
+        lastSession = previousAttempt();
         preferences.lastBundledLessonId = id;
         assessment = null;
         sessionElapsedSeconds = 0;
@@ -428,7 +468,7 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
         notationView.setLesson(lesson, preferences.disabledInstruments);
         void notationView.show();
         lessonSelect.dataset.loadedId = id;
-        const requestedTempo = Object.hasOwn(preferences.tempos, id) ? preferences.tempos[id] : lesson.bpm;
+        const requestedTempo = Object.hasOwn(preferences.tempos, id) ? preferences.tempos[id] : practiceDefaults(lesson).bpm;
         setTempo(requestedTempo);
         if (!initial) persistPractice();
         showStatus(currentBpm === requestedTempo ? "Ready"
@@ -460,7 +500,7 @@ freePlayInput.addEventListener("change", () => {
     updateLessonPicker();
     for (const id of ["guide-volume", "guide-mute", "count-in"]) element(id).disabled = freePlay;
     updateAccompaniment();
-    setTempo(preferences.tempos[freePlay ? "free-play" : activeLessonId] ?? lesson.bpm);
+    setTempo(preferences.tempos[freePlay ? "free-play" : activeLessonId] ?? practiceDefaults(lesson).bpm);
     displayFreeTime(0);
     if (!freePlay) draw();
     startButton.textContent = freePlay ? "Start ▶" : "Start loop ▶";
@@ -478,6 +518,7 @@ startButton.addEventListener("click", async () => {
         return;
     }
     if (loading || !lesson || (backendMode && (!history.available || history.loadingAccount))) return;
+    if (!freePlay && !velocityControl.valid()) return;
     const invalidSetting = [toleranceInput, latencyInput, ...Object.values(dynamicsInputs)]
         .find(input => !input.validity.valid);
     if (!freePlay && invalidSetting) {
@@ -556,6 +597,7 @@ startButton.addEventListener("click", async () => {
             toleranceMs: Number(toleranceInput.value),
             latencyOffsetMs: Number(latencyInput.value),
             disabledInstruments: preferences.disabledInstruments,
+            baseVelocity: selectedBase(),
             dynamicsThresholds: preferences,
             dynamicsByInstrument: preferences.dynamicsByInstrument,
         });
@@ -681,7 +723,7 @@ element("lesson-tempo").addEventListener("click", () => {
     if (!lesson) return;
     stop("Lesson tempo restored · Press Start to restart", SessionEnd.TEMPO);
     delete preferences.tempos[activeLessonId];
-    setTempo(lesson.bpm);
+    setTempo(practiceDefaults(lesson).bpm);
     persistPractice();
 });
 element("reset-keys").addEventListener("click", () => {
@@ -719,10 +761,15 @@ updateKeyHints();
 updateLessonPicker();
 loadLesson(preferences.lastBundledLessonId, { initial: true });
 
-if (!backendMode) midi.connect();
-
 if (backendMode) {
-    const { HistoryAccountView } = await import("./history-account-view.js");
-    accountView = new HistoryAccountView(history);
-    history.start();
-}
+    updateAccount = () => {
+        if (history.available !== midiEnabled) {
+            midiEnabled = history.available;
+            if (midiEnabled) midi.connect();
+            else midi.disconnect();
+        }
+        startButton.disabled = loading || !lesson || !history.available || history.loadingAccount;
+        progressView.update();
+    };
+    updateAccount();
+} else midi.connect();

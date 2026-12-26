@@ -4,8 +4,9 @@ import { dynamicsTarget, isMidiVelocity } from "./dynamics.js";
 import { BEATS_PER_BAR, TICKS_PER_BAR } from "./music-time.js";
 import { localDate } from "./practice-progress.js";
 import { fullLessonConfiguration } from "./mastery-meter.js";
+import { SCORING_VERSION } from "./score-quality.js";
 
-export const SCORING_VERSION = 3;
+export { SCORING_VERSION };
 const RECORD_LIMIT = 128 * 1024;
 
 // The API counts compact JSON with non-ASCII UTF-16 units escaped as \uXXXX.

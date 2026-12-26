@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "californication-verse-03",
+  "group": "Songs/Californication",
+  "order": 3,
   "title": "Verse 03 · Alternate open and closed hi-hat",
-  "bpm": 96,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 96,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 2,
   "notation": {"feel": "straight"},
   "backing": {"midi": "californication.mid", "bars": 4},

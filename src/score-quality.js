@@ -1,3 +1,4 @@
+export const SCORING_VERSION = 4;
 export const HALF_LIFE_BARS = 8;
 
 export function barWeight(age, halfLife = HALF_LIFE_BARS) {

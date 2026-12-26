@@ -1,8 +1,15 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "californication-verse-02",
+  "group": "Songs/Californication",
+  "order": 2,
   "title": "Verse 02 · Open hi-hat on beat 4",
-  "bpm": 96,
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 96,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {"feel": "straight"},
   "backing": {"midi": "californication.mid", "bars": 4},

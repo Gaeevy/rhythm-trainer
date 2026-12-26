@@ -1,9 +1,16 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "basic-03-singles-to-doubles",
+  "group": "Basic Drills",
+  "order": 3,
   "title": "03 · Singles to doubles",
-  "bpm": 60,
-  "stabilityTracks": ["snare"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": null,
+    "baseVelocity": null,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
   "bars": 2,
   "notation": {"feel": "straight"},
   "tracks": [

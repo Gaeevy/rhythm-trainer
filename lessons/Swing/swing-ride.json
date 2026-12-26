@@ -1,8 +1,15 @@
 {
-  "version": 2,
-  "title": "Swing ride and hi-hat",
-  "bpm": 80,
-  "time_signature": [4, 4],
+  "version": 3,
+  "id": "swing-ride",
+  "group": "Swing",
+  "order": 15,
+  "title": "15 · Ride and hi-hat",
+  "practice": {
+    "bpm": 80,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {"feel": "swing"},
   "tracks": [

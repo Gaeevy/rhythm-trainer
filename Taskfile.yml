@@ -35,6 +35,11 @@ tasks:
   format:check:
     cmd: uv run --locked ruff format --check
 
+  lessons:
+    desc: Manage lessons through the running API
+    silent: true
+    cmd: uv run --locked python -m scripts.lessons {{.CLI_ARGS}}
+
   catalog:
     cmd: uv run --locked python scripts/site.py catalog
 

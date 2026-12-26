@@ -1,9 +1,16 @@
 {
-  "version": 2,
+  "version": 3,
+  "id": "basic-05-triplets",
+  "group": "Basic Drills",
+  "order": 5,
   "title": "05 · Alternating triplets",
-  "bpm": 60,
-  "stabilityTracks": ["snare"],
-  "time_signature": [4, 4],
+  "practice": {
+    "bpm": 60,
+    "targetBpm": null,
+    "baseVelocity": null,
+    "stabilityTracks": ["snare"]
+  },
+  "timeSignature": [4, 4],
   "bars": 1,
   "notation": {"feel": "straight"},
   "tracks": [
