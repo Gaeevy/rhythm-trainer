@@ -32,8 +32,12 @@ Misses/extras contribute zero quality; an incomplete group contributes zero
 consistency. Pads pool by weighted opportunities. Without simultaneous groups,
 overall uses pads only. Missing samples are `null`; overall waits for the first
 eligible group to finalize. The visual on-time band is independent of quality.
-When Dynamics has samples, the overall score is 80% of the timing and
-consistency blend plus 20% Dynamics. Available Stability gives
+In drills with an explicit `practice.baseVelocity` field, including
+Free mode, Dynamics and Stability each take 20% when available. The
+timing and consistency blend takes the remainder.
+
+Elsewhere, Dynamics takes 20% of the initial score when available.
+Available Stability gives
 `0.90 * priorOverall + 0.10 * stability`. With all four metrics available,
 the effective weights are 50.4% Timing, 21.6% Consistency, 18% Dynamics and
 10% Stability. Trends compare against the history ending eight bars
@@ -56,9 +60,12 @@ The experimental defaults live in [dynamics.js](../../src/dynamics.js).
 | --- | --- | ---: | --- |
 | Relative accent contrast | `max(0, 25 - (meanAccent - meanReference))` | 10 | Once per instrument per finalized bar, with at least four samples in each window and fresh samples in both |
 | Absolute ghost control | `max(0, velocity - ghostMaxVelocity)` | 10 | Each matched ghost note |
-| Absolute accent fallback | `max(0, accentMinVelocity - velocity)` | 10 | Each matched accent on an instrument with only accents |
-| Dynamic Stability | Population standard deviation of recent velocities | 8 | Each matched stroke after its eligible group reaches eight samples |
+| Normal snare target | `max(0, abs(velocity - baseVelocity) - 3)` | 7 | Each matched normal stroke with a base target |
+| Absolute accent fallback | `max(0, accentMinVelocity - velocity)` | 10 | Each matched accent with a base target or on an accent-only pad |
+| Dynamic Stability | Population standard deviation of recent velocities | 6 | Each matched stroke after its eligible group reaches eight samples |
 
+With a numeric snare target, use the [derived limits](../practice/controls.md#base-velocity)
+and absolute accent scoring in place of relative contrast on that pad.
 For contrast, each instrument compares accents to its normal strokes if
 present in the lesson, otherwise to its ghosts. The lesson determines the
 objective before practice starts. Each contrast category and each Stability
@@ -73,7 +80,7 @@ can affect subsequent windows.
 
 Within an objective, pool quality sums and evaluation counts. Pool relative
 contrast and absolute accent fallback into the accent score across instruments.
-Average the available accent and ghost scores equally. Apply the same rule
+Average the available normal, accent and ghost scores equally. Apply the same rule
 per pad. Live Dynamics and Stability weight sums and counts by
 `2 ** (-barAge / 2)`. The accent objective, ghost objective and Stability
 each become unavailable after four completed bars without an evaluation at

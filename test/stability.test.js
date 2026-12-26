@@ -19,7 +19,7 @@ const entry = { id: "stability-test", lessonRevision: "same-revision", targetBpm
 const audioOrigin = 5;
 const start = new Date(2026, 11, 14, 14).getTime();
 
-const session = (lesson = baseLesson, options = {}) => new Assessment(lesson, { origin: audioOrigin, ...options });
+const session = (lesson = baseLesson, options = {}) => new Assessment(lesson, { origin: audioOrigin, baseVelocity: null, ...options });
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} ≈ ${expected}`);
 const quality = difference => gaussianQuality(difference, DYNAMIC_SCORING.stabilityVelocityWidth);
 
@@ -174,7 +174,7 @@ test("the 10% blend applies only when sampled and preserves the existing overall
     const run = (lesson, timing, stability, source = "midi") => {
         const assessment = session(lesson);
         const errorMs = 50 * Math.sqrt(-2 * Math.log(timing / 100));
-        const difference = 16 * Math.sqrt(-2 * Math.log(stability / 100));
+        const difference = 2 * DYNAMIC_SCORING.stabilityVelocityWidth * Math.sqrt(-2 * Math.log(stability / 100));
         for (let bar = 0; bar < 2; bar++) {
             for (let index = 0; index < 8; index++) {
                 hit(assessment, bar, index, index % 2 ? 50 + Math.round(difference) : 50, { errorMs, source });
@@ -224,7 +224,7 @@ test("history round-trips Stability aggregates and legacy mastery without recons
         id: "new", entry, lesson: baseLesson, startedAt: start, originAt: start, endedAt: start + 8200,
         elapsedSeconds: 8.2, completedBars: 2, liveReport, terminationReason: SessionEnd.STOP,
     });
-    assert.equal(summary.scoringVersion, 3);
+    assert.equal(summary.scoringVersion, 4);
     assert.equal(summary.liveScores.stability, 100);
     assert.equal(summary.sessionScores.stability, 100);
     assert.equal(summary.stability.evaluationCount, 9);

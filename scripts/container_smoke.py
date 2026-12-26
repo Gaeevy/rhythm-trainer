@@ -166,6 +166,10 @@ def rehearse(image: str, scratch: Path) -> None:
         )
         cookie = sign_in(client, password)
         headers = {"Cookie": cookie, "Origin": ORIGIN, "Content-Type": "application/json"}
+        lessons = "/api/v1/lessons"
+        sample = client.get(f"{lessons}/basic-01-singles", headers=headers).json()
+        sample.update(id="container-test", group="Container")
+        assert client.post(lessons, headers=headers, json=sample).status_code == 201
         endpoint = "/api/v1/practice-history/import"
         uploaded = client.post(endpoint, headers=headers, content=fixture)
         assert uploaded.status_code == 200 and uploaded.json() == {"inserted": 4, "identical": 0}
@@ -174,6 +178,9 @@ def rehearse(image: str, scratch: Path) -> None:
         compare_export(export(client, cookie), fixture, scratch / "before.json")
         docker("restart", container)
         with connect_service(container) as restarted_client:
+            assert (
+                restarted_client.get(f"{lessons}/container-test", headers=headers).json() == sample
+            )
             compare_export(export(restarted_client, cookie), fixture, scratch / "restarted.json")
 
         # Snapshot while serving traffic and export it to a new, empty volume.

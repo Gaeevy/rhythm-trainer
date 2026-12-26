@@ -159,7 +159,7 @@ async def test_unfamiliar_versions_preserve_all_fields_and_exact_numbers(service
         )
         assert response.status_code == 409
     with connect(settings.database) as connection:
-        assert schema_version(connection) == 1
+        assert schema_version(connection) == 2
 
 
 @pytest.mark.parametrize(

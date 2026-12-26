@@ -13,6 +13,7 @@ Use the [index](docs/README.md) for other tasks and active plans. Consult
 
 | Task | Entry point |
 | --- | --- |
+| Lesson API and CLI | [Manage lessons](docs/authoring/catalog.md) · [API](docs/authoring/catalog.md#api) |
 | Lesson JSON, swing, song, backing | [Schema](docs/authoring/lessons.md#json-schema) · [Swing](docs/authoring/lessons.md#writing-swing-lessons) · [Song](docs/authoring/songs.md#choose-the-excerpt) · [Backing](docs/authoring/backing.md) |
 | Controls, MIDI, audio | [Controls](docs/practice/controls.md#controls) · [Input and sound](docs/practice/controls.md#input-and-sound) |
 | Engraving, noteheads | [Layout](docs/development/notation.md#notation-layout) · [Feedback](docs/development/notation.md#notehead-timing-feedback) |

@@ -13,11 +13,14 @@ function node(tag, text) {
     return item;
 }
 
+const baseVelocity = session => session.assessment?.dynamicsByInstrument?.snare?.baseVelocity ?? null;
+
 // Use a real attempt for each cell. Never average scores from dissimilar sessions.
 export function tempoGrid(sessions, selected, metric) {
     const dates = new Map();
     for (const session of sessions) {
         if (session.lessonId !== selected.lessonId || session.lessonRevision !== selected.lessonRevision
+            || baseVelocity(session) !== baseVelocity(selected)
             || session.scoringVersion !== selected.scoringVersion || session.inputMode !== selected.inputMode
             || !Array.isArray(session.enabledInstruments) || session.enabledInstruments.length !== selected.enabledInstruments.length
             || !session.enabledInstruments.every(name => selected.enabledInstruments.includes(name))
@@ -137,7 +140,8 @@ export function setupSessionReport(getAttempts) {
             const time = new Date(s.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
             const seconds = Math.round(s.loggedDurationMs / 1000);
             const duration = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-            return new Option(`${s.practiceDate} ${time} · ${s.bpm} BPM · ${duration} · ${s.inputMode}${s.fullLessonConfiguration ? "" : " · partial"}`);
+            const target = baseVelocity(s) === null ? "" : ` · Base ${baseVelocity(s)}`;
+            return new Option(`${s.practiceDate} ${time} · ${s.bpm} BPM${target} · ${duration} · ${s.inputMode}${s.fullLessonConfiguration ? "" : " · partial"}`);
         }));
         metric.value = sessions[0].sessionScores.consistency == null ? "overall" : "consistency";
         renderAttempt();

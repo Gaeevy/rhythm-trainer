@@ -68,7 +68,7 @@ export after rollback. [Railway rollback](https://docs.railway.com/deployments/d
 For data damage or an incompatible schema, rehearse this sequence with
 synthetic history before using it on owner data.
 
-1. Agree on a write pause and disable autodeploy during recovery. Export the latest readable server history and all
+1. Agree on a write pause and disable autodeploy during recovery. Export the [lesson catalog](../authoring/catalog.md), the latest readable server history and all
    browser queues. Close practice tabs and take a protected snapshot if
    possible. Preserve the current volume for recovery.
 2. Put the service into maintenance with a temporary Start Command of

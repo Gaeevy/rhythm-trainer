@@ -29,6 +29,7 @@ export async function mockMidi(context, options = {}) {
 
 export async function mockFixtureLessons(context) {
     const catalog = [...BUNDLED_LESSONS, ...Object.entries(FIXTURE_LESSONS).map(([id, lesson]) => ({ id, title: lesson.title, path: `${id}.json`, group: "Test fixtures", lessonRevision: `test-${id}` }))];
+    await context.route("**/api/v1/lessons", route => route.fulfill({ json: catalog }));
     await context.route("**/generated/lesson-catalog.js", route => route.fulfill({
         contentType: "text/javascript", body: `export const BUNDLED_LESSONS = ${JSON.stringify(catalog)};`,
     }));

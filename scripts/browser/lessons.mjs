@@ -19,7 +19,7 @@ const lessonOrder = new Map([
     ["Songs/Californication", californicationLessons],
 ]);
 
-export async function catalogFlow(browser, url) {
+export async function catalogFlow(browser, url, { backend } = {}) {
     const context = await browser.newContext();
     await mockMidi(context);
     try {
@@ -63,6 +63,22 @@ export async function catalogFlow(browser, url) {
         await page.locator("#notation-sheet svg").first().waitFor();
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-swing-exercise-08.png", fullPage: true });
         assert.deepEqual(errors, []);
+        if (backend) {
+            const api = new URL("/api/v1/lessons", url);
+            const headers = { Origin: api.origin };
+            const sample = await (await context.request.get(`${api}/basic-01-singles`)).json();
+            const data = { ...sample, id: "refresh-test", title: "Refresh test", group: "Test fixtures", order: 1 };
+            assert.equal((await context.request.post(api.href, { headers, data })).status(), 201);
+            await page.reload();
+            await ready(page);
+            await selectLesson(page, data.id);
+            await waitForLesson(page, data.id);
+            assert.equal((await context.request.patch(`${api}/${data.id}`, { headers, data: { archived: true } })).status(), 204);
+            await page.reload();
+            await ready(page);
+            assert.equal(await page.locator('[data-lesson-id="refresh-test"]').count(), 0);
+            assert.deepEqual(errors, []);
+        }
         console.log(`PASS grouped repository lesson catalog, nested assets, new exercises and persistence: ${new URL(url).pathname}`);
     } finally { await context.close(); }
 }
@@ -148,7 +164,8 @@ export async function lessonMenuFlow(browser, url) {
         assert.equal(await page.locator("#lesson-previous").isDisabled(), false);
         let release;
         const held = new Promise(resolve => { release = resolve; });
-        await page.route("**/swing-exercise-08.json", async route => {
+        const nextLesson = /\/swing-exercise-08(?:\.json|\?digest=\w+)$/;
+        await page.route(nextLesson, async route => {
             await held;
             await route.fulfill({ status: 503, body: "Unavailable" });
         });
@@ -166,7 +183,7 @@ export async function lessonMenuFlow(browser, url) {
         assert.equal(await page.locator("#start-stop").getAttribute("aria-busy"), null);
         assert.equal(await page.locator("#start-stop").isEnabled(), true);
         assert.equal(await page.locator("#lesson").evaluate(button => button.value), "swing-exercise-07");
-        await page.unroute("**/swing-exercise-08.json");
+        await page.unroute(nextLesson);
         await page.locator("#lesson-next").click();
         await waitForLesson(page, "swing-exercise-08");
         await page.getByRole("button", { name: "Previous lesson", exact: true }).press("Enter");

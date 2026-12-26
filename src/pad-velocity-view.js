@@ -1,4 +1,4 @@
-import { isMidiVelocity } from "./dynamics.js";
+import { DYNAMIC_SCORING, isMidiVelocity } from "./dynamics.js";
 
 const FLASH_MS = 130;
 const targetLabels = {
@@ -17,7 +17,7 @@ export class PadVelocityView {
         this.element.className = this.pedal ? "pad-velocity pad-velocity--pedal" : "pad-velocity";
         this.element.setAttribute("role", "img");
         this.markers = new Map();
-        for (const [objective, threshold] of [["ghost", "ghostMaxVelocity"], ["accentFallback", "accentMinVelocity"]]) {
+        for (const [objective, threshold] of [["normal", "baseVelocity"], ["ghost", "ghostMaxVelocity"], ["accentFallback", "accentMinVelocity"]]) {
             if (!objectives[objective]) continue;
             const marker = document.createElement("span");
             marker.className = "pad-velocity-mark";
@@ -29,7 +29,10 @@ export class PadVelocityView {
     }
 
     setThresholds(thresholds) {
-        for (const [key, marker] of this.markers) marker.style.left = velocityPosition(thresholds[key]);
+        for (const [key, marker] of this.markers) {
+            marker.style.left = velocityPosition(thresholds[key]);
+            if (key === "baseVelocity") marker.style.width = velocityPosition(2 * DYNAMIC_SCORING.normalTolerance);
+        }
     }
 
     describe(feedback) {
@@ -55,7 +58,10 @@ export class PadVelocityView {
         if (this.hit !== hit || this.pedal || !result?.dynamicsStatus) return;
         const { dynamicsStatus } = result;
         this.element.dataset.target = dynamicsStatus;
-        this.describe(`MIDI velocity ${hit.velocity}, ${targetLabels[dynamicsStatus]}`);
+        const normal = result.expected?.dynamic === "neutral" && dynamicsStatus !== "on_target";
+        const label = normal ? (dynamicsStatus === "too_soft" ? "below normal range" : "above normal range")
+            : targetLabels[dynamicsStatus];
+        this.describe(`MIDI velocity ${hit.velocity}, ${label}`);
         if (dynamicsStatus !== "on_target") this.flash();
     }
 

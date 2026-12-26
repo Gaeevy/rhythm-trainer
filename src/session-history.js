@@ -1,5 +1,5 @@
 import {
-    DYNAMIC_CATEGORIES, DYNAMICS_OBJECTIVES, isMidiVelocity, validDynamicsThresholds,
+    DYNAMIC_CATEGORIES, DYNAMICS_OBJECTIVES, isMidiVelocity, validBaseVelocity, validDynamicsThresholds,
 } from "./dynamics.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { MIN_BPM, MAX_BPM } from "./tempo.js";
@@ -177,11 +177,15 @@ function validRollingStability(session) {
 
 function validDynamics(session) {
     const { dynamics, enabledInstruments, instruments, completedBars } = session;
-    if (!record(dynamics) || dynamics.algorithmVersion !== 2 || !validWindow(dynamics, dynamics.minimumCategorySamples)
+    const current = session.scoringVersion >= 4;
+    const keys = current ? DYNAMICS_OBJECTIVES : ["contrast", "ghost", "accentFallback"];
+    if (!record(dynamics) || dynamics.algorithmVersion !== (current ? 3 : 2)
+        || (current && (!count(dynamics.normalTolerance) || !Number.isFinite(dynamics.normalWidth) || dynamics.normalWidth <= 0))
+        || !validWindow(dynamics, dynamics.minimumCategorySamples)
         || ![dynamics.contrastTarget, dynamics.penaltyWidth].every(value => Number.isFinite(value) && value > 0)
         || !record(dynamics.pads) || Object.keys(dynamics.pads).length !== enabledInstruments.length
         || !record(dynamics.objectives)
-        || !DYNAMICS_OBJECTIVES.every(key => validEvaluation(dynamics.objectives[key]))) return false;
+        || !keys.every(key => validEvaluation(dynamics.objectives[key]))) return false;
 
     const padsValid = enabledInstruments.every(instrument => {
         const pad = dynamics.pads[instrument];
@@ -191,15 +195,18 @@ function validDynamics(session) {
         if (![null, "neutral", "ghost"].includes(contrast) || typeof ghost !== "boolean" || typeof accentFallback !== "boolean"
             || (contrast && accentFallback) || (contrast === "ghost" && !ghost)
             || (instrument === "hi_hat_pedal" && (contrast || ghost || accentFallback))) return false;
-        if (!DYNAMICS_OBJECTIVES.every(key => validEvaluation(pad.objectives[key])
+        if (!keys.every(key => validEvaluation(pad.objectives[key])
             && (pad.applicable[key] || pad.objectives[key].evaluationCount === 0))) return false;
-        const evaluations = DYNAMICS_OBJECTIVES.map(key => pad.objectives[key].evaluationCount);
-        return evaluations[0] <= completedBars && evaluations[1] + evaluations[2] === stats.counts.dynamicsValid
+        const base = session.assessment.dynamicsByInstrument[instrument].baseVelocity;
+        if (base !== undefined && (base === null || !current || instrument !== "snare" || !validBaseVelocity(base) || contrast)) return false;
+        if (pad.applicable.normal && (base == null || pad.applicable.normal !== true)) return false;
+        const evaluations = keys.map(key => pad.objectives[key].evaluationCount);
+        return evaluations[0] <= completedBars && sum(evaluations.slice(1)) === stats.counts.dynamicsValid
             && score(stats.dynamics) && (stats.dynamics !== null) === evaluations.some(Boolean);
     });
-    return padsValid && DYNAMICS_OBJECTIVES.every(key => evaluationTotalsMatch(dynamics.objectives[key],
+    return padsValid && keys.every(key => evaluationTotalsMatch(dynamics.objectives[key],
         enabledInstruments.map(instrument => dynamics.pads[instrument].objectives[key])))
-        && validMetricScores(session, "dynamics", DYNAMICS_OBJECTIVES.some(key => dynamics.objectives[key].evaluationCount > 0));
+        && validMetricScores(session, "dynamics", keys.some(key => dynamics.objectives[key].evaluationCount > 0));
 }
 
 export function validSession(session) {

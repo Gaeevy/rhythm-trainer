@@ -15,7 +15,7 @@ const quality = error => gaussianQuality(error, 10);
 function practice(tracks = [relative], options = {}, stabilityTracks = []) {
     const lesson = { version: 2, title: "Dynamics", bpm: 60, bars: 1, time_signature: [4, 4],
         notation: { feel: "straight" }, tracks, stabilityTracks };
-    return new Assessment(lesson, { origin: 1, ...options });
+    return new Assessment(lesson, { origin: 1, baseVelocity: null, ...options });
 }
 
 function hit(assessment, bar, index, velocity, instrument = "snare", source = "midi") {

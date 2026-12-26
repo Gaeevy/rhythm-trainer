@@ -2,7 +2,8 @@
 
 ## Add a lesson
 
-Add one JSON file under [lessons/](../../lessons/), then refresh the local app.
+For FastAPI use the [catalog CLI](catalog.md). For `task dev:static`, add a
+JSON file under [lessons/](../../lessons/) and refresh the page.
 See [Add or change a song](songs.md) for song excerpts. The existing exercise
 folders group by feel, source or technique. `Straight Exercises/` follows “Single
 16th-Note Subdivisions on the Snare” in *The Breakbeat Bible*.
@@ -49,11 +50,18 @@ Use version 3 for new lessons.
 ```
 
 Supply a nonempty title, a `[4, 4]` meter and 1–32 bars.
-All three practice fields are required. Set `bpm` to the starting tempo.
+The three practice fields shown above are required. Set `bpm` to the starting tempo.
 Set `targetBpm` only when the lesson has a proficiency goal. Use `null` to
 exclude it from folder targets while retaining [Mastered BPM](../practice/progress.md#practice-progress).
 Both tempos use integers from 20 to 300. Choose [Stability tracks](#dynamic-stability)
 independently of tempo targets.
+
+Every lesson with snare notes offers [Base velocity](../practice/controls.md#base-velocity).
+An omitted or null `practice.baseVelocity` defaults to 60. An integer
+from 21 to 102 sets another initial target. A saved choice, including Free,
+takes precedence. Including the field also selects the
+[drill weights](../development/assessment.md#practice-analytics).
+
 Each track has a unique `instrument` and sorted, unique integer `notes` from 0
 through `bars * 384 - 1`. At least one note is required across all tracks; empty
 tracks and simultaneous notes on different instruments are allowed. Unknown
@@ -80,7 +88,7 @@ without `notation` and allows 1–16 bars. Version 2 allows 1–32 bars.
 Version 2 and 3 tracks can prescribe **accent** and **ghost** notes with a
 `dynamics` object. List their performance ticks in `accents` and `ghosts`.
 Each tick can appear in one list. An unmarked note is a **normal** stroke
-with no absolute velocity target.
+with no absolute velocity target unless Base velocity is set.
 
 ```json
 {"instrument": "snare", "notes": [0, 64, 96, 160], "sticking": "RLRR",

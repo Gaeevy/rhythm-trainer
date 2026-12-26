@@ -130,7 +130,7 @@ test("the fill returns to the ride at the exact loop boundary", async () => {
             const audioTime = assessment.origin + loop * assessment.loopSeconds + event.offset;
             const result = assessment.recordHit({
                 instrument: event.instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi",
-                velocity: event.dynamic === "accent" ? 85 : 30,
+                velocity: event.dynamic === "accent" ? 85 : event.dynamic === "ghost" ? 30 : 60,
             });
             assert.equal(result.status, "on_time");
             assert.equal(result.expected.iteration, loop);
@@ -161,7 +161,7 @@ test("tom accents and kick feathering use their own velocity thresholds", async 
     assert.equal(hit(toms, "tom_3", 0, 65).dynamicsStatus, "on_target");
     assert.equal(hit(toms, "tom_1", 2, 65).dynamicsStatus, "too_soft");
     assert.equal(hit(kick, "kick", 0, 34).dynamicsStatus, "too_loud");
-    assert.equal(hit(kick, "snare", 0, 34).dynamicsStatus, undefined);
+    assert.equal(hit(kick, "snare", 0, 34).dynamicsStatus, "too_soft");
 });
 
 test("all 16 Stage 03 lessons preserve triplet grids, rests, sticking, accents and feet", async () => {
@@ -229,7 +229,7 @@ test("Switching Lead rests stay empty across loops and Four-limb dynamics do not
         const audioTime = assessment.origin + ticksToSeconds(tick, assessment.bpm);
         return assessment.recordHit({ instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi", velocity });
     };
-    const switching = new Assessment(alternating, { origin: 1 });
+    const switching = new Assessment(alternating, { origin: 1, baseVelocity: null });
     for (const [tick, status] of [[320, "on_time"], [352, "extra"], [384, "on_time"],
         [704, "on_time"], [736, "extra"], [768, "on_time"]]) {
         const result = record(switching, "snare", tick, 95);
@@ -237,7 +237,7 @@ test("Switching Lead rests stay empty across loops and Four-limb dynamics do not
         assert.equal(result.expected?.tick, status === "extra" ? undefined : tick % (2 * TICKS_PER_BAR));
         assert.equal(result.dynamicsStatus, undefined);
     }
-    const dynamics = new Assessment(fourLimb, { origin: 1 });
+    const dynamics = new Assessment(fourLimb, { origin: 1, baseVelocity: null });
     for (const [instrument, tick, velocity, expectedDynamics] of [
         ["snare", 0, 95, undefined],
         ["snare", 384, 30, undefined],
@@ -331,7 +331,7 @@ test("all 16 Stage 04 lessons preserve ride time, the comping phrases and the su
 
 test("quiet comping, simultaneous pads and the eight-bar return score independently", async () => {
     const soft = new Assessment(await readLesson(compingEntries[2]), { origin: 1 });
-    const layered = new Assessment(await readLesson(compingEntries[14]), { origin: 1 });
+    const layered = new Assessment(await readLesson(compingEntries[14]), { origin: 1, baseVelocity: null });
     const phrase = await readLesson(compingEntries[15]);
     const eightBars = new Assessment(phrase, { origin: 1 });
     const hit = (assessment, instrument, tick, velocity) => {
@@ -451,8 +451,8 @@ test("all 16 Stage 05 lessons preserve global sticking, phases, phrase starts an
 });
 
 test("displaced rests, tom dynamics and the Trading Fours return use exact assessment ticks", async () => {
-    const entry = new Assessment(await readLesson(displacementEntries[10]), { origin: 1 });
-    const trading = new Assessment(await readLesson(displacementEntries[15]), { origin: 1 });
+    const entry = new Assessment(await readLesson(displacementEntries[10]), { origin: 1, baseVelocity: null });
+    const trading = new Assessment(await readLesson(displacementEntries[15]), { origin: 1, baseVelocity: null });
     const hit = (assessment, instrument, tick, velocity) => {
         const audioTime = assessment.origin + ticksToSeconds(tick, assessment.bpm);
         return assessment.recordHit({ instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi", velocity });
@@ -588,7 +588,7 @@ test("the 32-bar AABA chorus scores and loops twice at its 100 BPM default", asy
             const audioTime = assessment.origin + iteration * assessment.loopSeconds + event.offset;
             const result = assessment.recordHit({
                 instrument: event.instrument, audioTime, originalTimeStamp: audioTime * 1000, source: "midi",
-                velocity: event.dynamic === "accent" ? 85 : 30,
+                velocity: event.dynamic === "accent" ? 85 : event.dynamic === "ghost" ? 30 : 60,
             });
             assert.equal(result.status, "on_time");
             assert.equal(result.expected.iteration, iteration);

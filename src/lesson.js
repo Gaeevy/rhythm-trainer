@@ -1,3 +1,4 @@
+import { DEFAULT_BASE_VELOCITY, validBaseVelocity } from "./dynamics.js";
 import { validateNotation } from "./notation/metadata.js";
 import { TICKS_PER_BAR, BEATS_PER_BAR, BEAT_NOTE_VALUE } from "./music-time.js";
 import { INSTRUMENTS } from "./instruments.js";
@@ -35,6 +36,12 @@ export function practiceDefaults(lesson) {
     return lesson.version === 3 ? lesson.practice : lesson;
 }
 
+/** Only a saved UI choice can select Free (null). An empty snare has no target. */
+export function defaultBaseVelocity(lesson) {
+    if (!lesson.tracks.some(track => track.instrument === "snare" && track.notes.length)) return undefined;
+    return practiceDefaults(lesson).baseVelocity ?? DEFAULT_BASE_VELOCITY;
+}
+
 function validateMetadata(lesson) {
     const { id, group, order, practice } = lesson;
     requireCondition(typeof id === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)
@@ -43,7 +50,11 @@ function validateMetadata(lesson) {
         part && part.trim() === part && part !== "." && part !== ".."),
         "lesson.group", "must contain nonempty folder names separated by /");
     requireCondition(Number.isSafeInteger(order) && order > 0, "lesson.order", "must be a positive integer");
-    validateFields(practice, ["bpm", "targetBpm", "stabilityTracks"], "lesson.practice");
+    validateFields(practice, ["bpm", "targetBpm", "stabilityTracks"], "lesson.practice", ["baseVelocity"]);
+    if (Object.hasOwn(practice, "baseVelocity")) {
+        requireCondition(validBaseVelocity(practice.baseVelocity), "lesson.practice.baseVelocity",
+            "must be null or an integer from 21 to 102");
+    }
 }
 
 /** Validate a lesson without changing its data. */
@@ -135,6 +146,10 @@ export function validateLesson(lesson, { runtime = false } = {}) {
                 }
             }
         }
+    }
+    if (Object.hasOwn(practice, "baseVelocity")) {
+        const snare = lesson.tracks.find(track => track.instrument === "snare");
+        requireCondition(snare?.notes.length, "lesson.practice.baseVelocity", "requires snare notes");
     }
     requireCondition(noteCount > 0, "lesson.tracks", "must contain at least one note across all tracks");
     if (Object.hasOwn(practice, "stabilityTracks")) {

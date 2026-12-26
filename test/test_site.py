@@ -94,6 +94,7 @@ class SiteTests(unittest.TestCase):
             ("order", 1),
             ("order", True),
             ("practice", {}),
+            ("practice", {**lesson["practice"], "baseVelocity": 103}),
         ]:
             with self.subTest(field=field, value=value):
                 path.write_text(json.dumps({**lesson, field: value}))

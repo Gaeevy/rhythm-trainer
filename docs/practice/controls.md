@@ -85,9 +85,9 @@ see the [lesson 03 demonstration at 10:51](https://www.youtube.com/watch?v=PFtjy
 ## Scores and trends
 
 **Score** combines pad timing and **Consistency**, which measures the spread
-of simultaneous hits. When the app evaluates the velocity of matched MIDI
-hits with a dynamics target, **Dynamics** contributes **20%** of the overall
-score before the [Stability blend](#dynamic-stability). Misses and extras lower the score. Scores update after the bar closes.
+of simultaneous hits. Matched MIDI hits can also contribute [Dynamics](#dynamics)
+and [Stability](#dynamic-stability). Misses and extras lower the score.
+Scores update after the bar closes.
 **—** means a metric is unavailable or needs more results. Hover over the
 **Score** trend arrow to see the change. [Scoring rules](../development/assessment.md#practice-analytics)
 describe the calculation.
@@ -96,9 +96,24 @@ The score panel sits beside notation on desktop and below it on smaller
 screens. Each pad shows **Timing** and, where applicable, **Dyn** and
 **Stab** in an aligned row. Its velocity meter spans the row below.
 Open **Session totals** for hit counts and session time. The timer excludes
-count-in. When you reopen a lesson, **Score** shows the last saved result,
-and **Session totals** shows its duration and BPM. A new session replaces
+count-in. When you reopen a lesson, **Score** shows the last saved result
+if its Base velocity still matches. **Session totals** shows its duration and BPM. A new session replaces
 that result after it ends with a matched hit in a completed, scored bar.
+
+### Base velocity
+
+Lessons with snare notes start at **Medium (60)** unless a lesson or saved
+choice specifies another target. Choose **Soft (40)**, **Medium (60)**, **Loud (80)**
+or **Custom (21–102)** below the toolbar. This sets a MIDI target for the
+snare. It leaves the audio volume unchanged. The browser remembers the
+choice for each lesson. Changing it stops playback.
+
+Aim for the marked band on the meter. Normal strokes within ±3 earn full
+credit. Play snare ghosts at or below 60% of the base and accents at or
+above 140%. Round the ghost maximum down and the accent minimum up,
+capped at MIDI velocity 127. At 60, aim for ghosts ≤ 36, normal strokes
+57–63 and accents ≥ 84. **Free** removes the normal target and restores
+the saved snare thresholds and contrast rules.
 
 ### Dynamics
 
@@ -107,7 +122,7 @@ stroke, and a notehead in parentheses as a ghost note. In Jazz Paradiddles
 04, accent beats 1 and 3 above the ordinary snare strokes. In 16,
 play the parenthesized snare notes softly under the tom accents.
 
-**Dynamics** and each pad’s **Dyn** score measure how much accents stand
+In Free mode, **Dynamics** and each pad’s **Dyn** score measure how much accents stand
 out against normal strokes on the same pad. If the pad has only accents
 and ghosts, the ghost strokes serve as the reference. The score also checks
 absolute targets for ghost notes and for pads that have only accents.
@@ -122,7 +137,7 @@ per-hit velocity verdict. The hi-hat pedal shows closure activity as a dot.
 Keyboard hits contribute timing.
 
 Under **Practice settings → Dynamics thresholds**, choose **Snare** to check
-its effective limits. Fresh settings use an introductory snare ghost
+its Free mode limits. Fresh settings use an introductory snare ghost
 maximum of **65**, a ghost maximum of **45** for other pads and an
 accent-only minimum of **75**. Existing saved limits stay in effect. To try
 65 on an existing setup, select **Snare** and enter **65** as the ghost note
@@ -151,7 +166,9 @@ Dynamics and Stability react to recent playing with a two-bar half-life.
 **—** can mean that the lesson has no target for the metric, that it needs
 more MIDI strokes, or that four bars have passed without a new evaluation.
 Hover over the score label or pad score for its state. Available Stability
-contributes **10%** of **Score**, including the Live Mastery Meter’s score.
+contributes **20%** of **Score** in Basic Drills and **10%** elsewhere.
+With both velocity scores available, Basic Drills uses 60% Timing, 20%
+Dynamics and 20% Stability. The Mastery Meter uses the same Score.
 
 ## Timing and saved settings
 

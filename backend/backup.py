@@ -14,7 +14,7 @@ def verify(database: Path) -> None:
     with closing(
         sqlite3.connect(f"{database.absolute().as_uri()}?mode=ro", uri=True)
     ) as connection:
-        check_schema(connection)
+        check_schema(connection, allow_previous=True)
         if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise RuntimeError("SQLite integrity check failed.")
         if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:

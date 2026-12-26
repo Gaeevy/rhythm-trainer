@@ -9,8 +9,11 @@ pad quality before the consistency and dynamics blends. Unavailable scores
 are `null`. Per-instrument timing errors include the signed sum, absolute
 sum, squared sum and match count. Matched MIDI hits contribute velocity
 counts, sums, squared sums and extrema by their expected dynamic. Keyboard
-hits and extras have no velocity category. Scoring version 3 records
-Dynamics algorithm 2 and Stability algorithm 2. New `dynamics` aggregates
+hits and extras have no velocity category. Scoring version 4 uses Dynamics
+algorithm 3 with a normal stroke objective, its tolerance and width.
+A numeric target is stored at `assessment.dynamicsByInstrument.snare.baseVelocity`.
+An absent field means no base target. Version 3 keeps Dynamics algorithm 2.
+Both use Stability algorithm 2 with the recorded width and weight. New `dynamics` aggregates
 contain the applicable objectives per instrument, their evaluation counts
 and quality sums, and the scoring defaults. `assessment.dynamicsByInstrument`
 records the effective velocity thresholds. Binary target counts describe

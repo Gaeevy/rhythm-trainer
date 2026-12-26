@@ -20,22 +20,20 @@ and history across catalog changes.
 - Define when Target BPM and Stability apply. Validate the migrated catalog
   against current order, exact ticks and [revisions](../development/history-format.md#lesson-revisions).
 
-## 3. Add Base Velocity
+## 3. Add Base Velocity — implemented, kit calibration pending
 
-- Start with Basic Drills. Save a per-lesson Free or target setting and show
-  feedback on the existing meter. Record the effective setting in history.
-- Test normal strokes near the target and relative ghost and accent limits.
-  Check tracks without normal strokes and the playable MIDI range on the kit.
-- Calibrate Stability and score weights with recorded trials. Check the effect
-  on Mastery before changing scoring. Keep previous session scores intact.
+- [Base velocity](../practice/controls.md#base-velocity) defaults to 60 in all
+  lessons with snare notes. Automated MIDI trials cover thresholds, scores, Mastery and history.
+- On the MPS-850, repeat Singles and Moving accents at the same BPM in Free,
+  Soft and Medium. Check quiet hit registration, separation between hands
+  and whether [the new weights](../development/assessment.md#practice-analytics)
+  reward controlled playing. Confirm the thresholds with those sessions.
 
-## 4. Manage lessons through the API
+## 4. Manage lessons through the API — implemented locally
 
-- Store lesson JSON and catalog fields in SQLite. Seed once and preserve
-  subsequent edits across releases. Retain the static catalog for local use.
-- Add validated owner operations for JSON creation, updates and archiving,
-  catalog and lesson reads, a CLI and JSON export. Test revision changes,
-  duplicate IDs, authorization and relative backing URLs.
-- Verify a new exercise appears after refresh without a deployment. Follow
-  the [backup policy](../operations/backups.md#back-up-the-volume-and-history)
-  before a production migration.
+- [Catalog CLI and API](../authoring/catalog.md) support creation, replacement,
+  archiving, restoration and export. The browser checks creation and archiving
+  across refreshes. The static catalog remains available.
+- Before a production migration follow the
+  [backup policy](../operations/backups.md#back-up-the-volume-and-history).
+  Verify the deployed catalog and complete the kit calibration above.

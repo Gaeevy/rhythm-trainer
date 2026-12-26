@@ -87,6 +87,7 @@ export async function compactPanelFlow(browser, url) {
         assert.equal(await fill(snare), "");
         await assertGrid(page);
 
+        await page.locator("#base-preset").selectOption("");
         // Update a specific pad's calibration through the normal controls.
         await page.locator("#practice-panel > summary").click();
         await page.locator(".dynamics-settings > summary").click();
@@ -145,7 +146,8 @@ export async function compactPanelFlow(browser, url) {
         });
         await page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) >= 4);
         assert.ok(Number(await row("snare").locator(".analytics-pad-dynamics").textContent()) > 75);
-        assert.ok(Number(await row("snare").locator(".analytics-pad-stability").textContent()) > 75);
+        // The first bar includes velocity 1 before the steady normal strokes at 28.
+        assert.equal(await row("snare").locator(".analytics-pad-stability").textContent(), "75");
         assert.equal(await row("hi_hat_pedal").locator(".analytics-pad-dynamics").textContent(), "—");
         await screenshot("two-instruments");
         await page.evaluate(() => window.midiTest.connect("kit", false));

@@ -44,7 +44,7 @@ def assessment_revision(lesson: dict) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
 
 
-def _catalog_entry(lesson: dict, relative: Path) -> dict:
+def catalog_entry(lesson: dict, relative: Path) -> dict:
     title = lesson.get("title")
     if not isinstance(title, str) or not title.strip():
         raise ValueError(f"{relative}: title must be a nonempty string")
@@ -65,12 +65,15 @@ def _catalog_entry(lesson: dict, relative: Path) -> dict:
             raise ValueError(f"{relative}: order must be a positive safe integer")
         entry["order"] = order
         practice = lesson.get("practice")
-        if not isinstance(practice, dict) or set(practice) != {
+        if not isinstance(practice, dict) or set(practice) - {"baseVelocity"} != {
             "bpm",
             "targetBpm",
             "stabilityTracks",
         }:
             raise ValueError(f"{relative}: invalid practice fields")
+        base = practice.get("baseVelocity")
+        if base is not None and (type(base) is not int or not 21 <= base <= 102):
+            raise ValueError(f"{relative}: invalid practice.baseVelocity")
         if type(practice["bpm"]) is not int or not 20 <= practice["bpm"] <= 300:
             raise ValueError(f"{relative}: invalid practice.bpm")
     else:
@@ -90,7 +93,7 @@ def _catalog_entry(lesson: dict, relative: Path) -> dict:
     return entry
 
 
-def catalog_source(root: Path) -> str:
+def catalog_entries(root: Path) -> list[dict]:
     """Read catalog metadata. Full lesson validation belongs to src/lesson.js."""
     lessons = []
     migration_path = root / "config/dynamics-v2-lesson-revisions.json"
@@ -116,7 +119,7 @@ def catalog_source(root: Path) -> str:
             raise ValueError(f"{relative}: {error}") from error
         if not isinstance(lesson, dict):
             raise ValueError(f"{relative}: expected a lesson object")
-        entry = _catalog_entry(lesson, relative)
+        entry = catalog_entry(lesson, relative)
         lesson_id = entry["id"]
         if lesson_id in ids:
             raise ValueError(f"{relative}: duplicate lesson ID {lesson_id} in {ids[lesson_id]}")
@@ -142,6 +145,11 @@ def catalog_source(root: Path) -> str:
         raise ValueError("lessons/: at least one JSON lesson is required")
     if positions:
         lessons.sort(key=lambda item: (item["group"], item.get("order", 2**53)))
+    return lessons
+
+
+def catalog_source(root: Path) -> str:
+    lessons = catalog_entries(root)
     return "export const BUNDLED_LESSONS = Object.freeze(" + json.dumps(lessons, indent=2) + ");\n"
 
 

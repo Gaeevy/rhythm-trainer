@@ -12,6 +12,7 @@
 ## Write lessons and arrangements
 
 - [Add a lesson](authoring/lessons.md#add-a-lesson). Check the JSON format, timing and swing.
+- [Manage FastAPI lessons](authoring/catalog.md) with the CLI or [API](authoring/catalog.md#api).
 - [Arrange a song](authoring/songs.md). Choose an excerpt and break it into exercises.
 - [Add backing](authoring/backing.md). Prepare a MIDI clip or generate a progression.
 

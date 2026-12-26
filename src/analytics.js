@@ -2,7 +2,6 @@ import { collectPairs } from "./coordination.js";
 import { TimingStatus } from "./assessment.js";
 import { barWeight, gaussianQuality } from "./score-quality.js";
 import { projectDynamicBars, summarizeDynamicBars } from "./dynamic-analytics.js";
-import { DYNAMIC_SCORING } from "./dynamics.js";
 import { BEATS_PER_BAR, TICKS_PER_BAR, TICKS_PER_BEAT } from "./music-time.js";
 
 // Scoring calibration, not matching windows or user settings. Quality stays 0–1;
@@ -68,7 +67,7 @@ function aggregateScore(bars, sampleForBar, recencyWeighted) {
     return 100 * quality / opportunities;
 }
 
-function summarize(bars, instruments, hasConsistency, dynamics, stability, recencyWeighted = true) {
+function summarize(bars, instruments, hasConsistency, recencyWeighted, assessment, dynamics = null, stability = null) {
     const score = sampleForBar => aggregateScore(bars, sampleForBar, recencyWeighted);
     const pads = Object.fromEntries(instruments.map(instrument =>
         [instrument, score(bar => bar.pads[instrument])]));
@@ -81,9 +80,14 @@ function summarize(bars, instruments, hasConsistency, dynamics, stability, recen
         : hasConsistency ? (1 - CONSISTENCY_WEIGHT) * padScore + CONSISTENCY_WEIGHT * consistency : padScore;
     const existingOverall = timingScore === null || dynamics === null ? timingScore
         : (1 - DYNAMICS_WEIGHT) * timingScore + DYNAMICS_WEIGHT * dynamics;
-    const { stabilityWeight } = DYNAMIC_SCORING;
-    const overall = existingOverall === null || stability === null ? existingOverall
-        : (1 - stabilityWeight) * existingOverall + stabilityWeight * stability;
+    let overall = existingOverall;
+    if (overall !== null && stability !== null) {
+        const { stabilityWeight } = assessment;
+        if (assessment.velocityDrill && dynamics !== null) {
+            overall = (1 - (stabilityWeight + DYNAMICS_WEIGHT)) * timingScore
+                + DYNAMICS_WEIGHT * dynamics + stabilityWeight * stability;
+        } else overall = (1 - stabilityWeight) * existingOverall + stabilityWeight * stability;
+    }
     return { pads, timing: padScore, consistency, dynamics, stability, overall };
 }
 
@@ -154,7 +158,7 @@ function timingBlocks(bars, instruments, hasConsistency) {
     const blocks = [];
     for (let start = 0; start < bars.length; start += 8) {
         const group = bars.slice(start, start + 8);
-        const { timing, consistency, pads } = summarize(group, instruments, hasConsistency, null, null, false);
+        const { timing, consistency, pads } = summarize(group, instruments, hasConsistency, false);
         const expected = group.reduce((sum, bar) => sum + bar.expected, 0);
         const matched = group.reduce((sum, bar) => sum + bar.matched, 0);
         const extra = group.reduce((sum, bar) => sum + bar.extra, 0);
@@ -174,7 +178,7 @@ export function scoreWholeSession(assessment, completedBars) {
         summarizeDynamicBars(assessment, velocityBars, completedBars, false);
     const padScores = metrics => Object.fromEntries(Object.entries(metrics).map(([pad, metric]) => [pad, metric.score]));
     return {
-        ...summarize(bars, instruments, hasConsistency, dynamics.score, stability.score, false),
+        ...summarize(bars, instruments, hasConsistency, false, assessment, dynamics.score, stability.score),
         dynamicsPads: padScores(dynamicsPads),
         stabilityPads: padScores(stabilityPads),
         dynamicsStats, stabilityStats,
@@ -191,7 +195,8 @@ export function scorePractice(assessment, completedBars, previousBars = complete
     const snapshot = count => {
         const velocity = summarizeDynamicBars(assessment, velocityBars, count, true);
         return {
-            ...summarize(bars.slice(0, count), instruments, hasConsistency, velocity.dynamics.score, velocity.stability.score),
+            ...summarize(bars.slice(0, count), instruments, hasConsistency, true, assessment,
+                velocity.dynamics.score, velocity.stability.score),
             velocity,
         };
     };

@@ -33,7 +33,7 @@ import sys
 from pathlib import Path
 assert ".".join(map(str, sys.version_info[:len(sys.argv[1].split("."))])) == sys.argv[1]
 assert all(importlib.util.find_spec(name) is None for name in ("ruff", "pytest", "httpx"))
-assert all(shutil.which(name) is None for name in ("node", "uv"))
+assert shutil.which("node") and not shutil.which("uv")
 assert not any(Path("/app").rglob("*.sqlite3*"))
 ' "$python_pin"
 artifact_test=$(mktemp -d)

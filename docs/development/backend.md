@@ -17,6 +17,13 @@ Local development also supports a static mode with browser-local history.
   before readiness. Each connection enables foreign keys and a five-second busy
   timeout. `/healthz` checks schema availability. Keep database and secret files
   out of Git, build contexts and static artifacts.
+- [Lesson routes](../../backend/lessons.py) serve the [catalog API](../authoring/catalog.md#api).
+  SQLite schema 2 stores lesson JSON, position, asset path, archive state,
+  [assessment revision](history-format.md#lesson-revisions) and a content hash.
+  The hash guards against mixing a stale menu entry with updated JSON.
+  Owner writes use the packaged [browser validator](../../src/lesson.js) via
+  the pinned Node executable. Returning players can use packaged lessons
+  when the API is unavailable at startup. Reload to reconnect the catalog.
 - [History routes](../../backend/history.py) and [validation](../../backend/history_contract.py)
   enforce the [history API contract](history-api.md). The browser history format
   and scoring versions evolve independently of SQLite schema migrations.
