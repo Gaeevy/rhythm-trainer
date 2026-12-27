@@ -1,4 +1,3 @@
-import { SCORING_VERSION } from "./session-summary.js";
 import { setupSessionReport, reportable } from "./session-report.js";
 import { activityLevel, calendarDate, indexPractice, lessonProgress, localDate,
     MINUTE_MS, offsetDays, PROGRESSION, recentDuration } from "./practice-progress.js";
@@ -154,12 +153,12 @@ export class PracticeProgressView {
     }
 
     renderLesson() {
-        const { entry, lastSession, showingSaved, masteryMeter, currentBpm } = this.currentLesson();
+        const { entry, masteryMeter, currentBpm } = this.currentLesson();
         this.renderMastery();
         element("lesson-history").hidden = !entry;
         element("open-report").hidden = !this.attempts().length;
         if (!entry) return;
-        const { historicalBpm, targetBpm, previouslyMastered, durationMs, latest } =
+        const { historicalBpm, targetBpm, previouslyMastered, durationMs } =
             lessonProgress(this.index, entry, { currentBpm });
         const bpm = element("mastered-bpm");
         bpm.textContent = targetBpm === null ? (historicalBpm === null ? "—" : `${historicalBpm} BPM`)
@@ -182,13 +181,6 @@ export class PracticeProgressView {
         time.dateTime = `PT${Math.floor(durationMs / 1000)}S`;
         time.title = `Total logged practice for this lesson: ${time.textContent}`;
         time.setAttribute("aria-label", time.title);
-
-        const latestScore = latest && latest.scoringVersion <= SCORING_VERSION ? latest.liveScores.overall : null;
-        const score = latest ? (latestScore === null ? null : Math.round(latestScore)) : lastSession?.score;
-        const lastBpm = latest?.bpm ?? lastSession?.bpm;
-        const alreadyShown = showingSaved && lastSession && score === lastSession.score && lastBpm === lastSession.bpm;
-        element("history-last").hidden = lastBpm == null || alreadyShown;
-        element("history-last-score").textContent = lastBpm == null ? "" : `${score == null ? "—" : `${score}/100`} · ${lastBpm} BPM`;
     }
 
     announceMastery() {

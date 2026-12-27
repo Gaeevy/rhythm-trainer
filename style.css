@@ -14,16 +14,12 @@ a:hover { color: #fff; }
 .logo { font-size: 30px; color: var(--accent); }
 .practice { border: 1px solid var(--border); border-radius: 12px; background: #1d2921; box-shadow: 0 20px 60px #07150d30; overflow: hidden; }
 .practice-view, .practice-analytics { min-width: 0; }
-.session-details > summary { padding: 14px 26px; cursor: pointer; color: var(--muted); font-size: 11px; border-top: 1px solid var(--border); }
 /* Preserve the full-width score until there is room for a readable score + sidebar. */
 @media (min-width: 1280px) {
   main { max-width: 1840px; }
   .practice-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 22vw, 420px); }
   .practice-analytics { border-left: 1px solid var(--border); }
   .practice-analytics .analytics { border-top: 0; }
-  .practice-analytics .session-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px 20px; }
-  .practice-analytics .session-meta { padding: 0 20px 18px; line-height: 1.6; }
-  .practice-analytics .session-details > summary { padding: 14px 20px; }
 }
 .lesson-controls { padding: 16px 20px; display: grid; grid-template-columns: minmax(200px, 1.7fr) minmax(220px, 1.7fr) minmax(140px, .9fr) repeat(2, minmax(95px, .7fr)) auto; align-items: end; gap: 16px; background: #243027; border-bottom: 1px solid var(--border); }
 .lesson-picker { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 1.2px; }
@@ -50,8 +46,6 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .start-button[aria-busy="true"] { opacity: 1; }
 #reset-keys { background: #34432d; color: #e0e8ce; padding: 9px 12px; font-size: 11px; }
 .lesson-error { color: #ffc0b0; font-size: 12px; line-height: 1.6; margin: 16px 26px 0; overflow-wrap: anywhere; }
-.session-summary { display: grid; grid-template-columns: repeat(5, 1fr) 1.7fr; gap: 10px; padding: 18px 26px; border-top: 1px solid var(--border); background: #202c23; }
-.session-summary > div { display: flex; flex-direction: column; gap: 7px; }
 .analytics { position: relative; container-type: inline-size; padding: 22px 18px 22px 20px; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 .live-mastery { position: absolute; inset: 0 auto 0 0; width: 8px; }
 .live-mastery progress { display: block; writing-mode: vertical-lr; direction: rtl; width: 100%; height: 100%; appearance: none; border: 0; background: var(--border); }
@@ -64,8 +58,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .analytics-total > div { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 .analytics-total output { font-size: clamp(48px, 22cqi + 6px, 84px); font-weight: 650; letter-spacing: -.05em; line-height: 1; }
 .analytics-trend { width: 14px; font-size: 18px; color: #c6d0b6; }
-.analytics-history { padding-bottom: 4px; color: var(--muted); font-size: 16px; line-height: 1.6; text-align: right; white-space: nowrap; }
-#lesson-practice-time { font-size: 15px; }
+.analytics-history:not([hidden]) { display: flex; justify-content: space-between; gap: 8px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); font-size: 15px; }
+.analytics-history small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+.analytics-history > div:last-child { text-align: right; }
 .analytics-mastery-check { color: #8cdb9c; }
 .analytics-secondary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 22px; text-align: center; }
 .analytics-secondary span { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
@@ -104,10 +99,6 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 @media (prefers-reduced-motion: reduce) {
   .pad-velocity.is-hit::before { filter: none; }
 }
-.session-summary span { color: var(--muted); font-size: 10px; }
-.session-summary output { font-size: 22px; font-weight: 500; }
-.session-meta { margin: 0; padding: 0 26px 17px; background: #202c23; font-size: 10px; color: var(--muted); }
-.session-meta output { color: #d2dbbd; }
 .timing-controls { display: flex; align-items: center; gap: 22px; padding: 12px 0; }
 .timing-controls label { display: flex; flex-direction: column; gap: 8px; font-size: 10px; color: var(--muted); }
 .timing-controls input { width: 100%; max-width: 130px; }
@@ -120,10 +111,13 @@ input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px;
 .volume-control, .tempo-control { min-width: 0; }
 .volume-label { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; font-weight: 600; letter-spacing: .6px; color: var(--muted); }
 .volume-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; height: 43px; }
-#base-velocity:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 20px; font-size: 13px; border-bottom: 1px solid var(--border); }
-#base-velocity label { display: flex; align-items: center; gap: 8px; }
-#base-velocity select, #base-velocity input { width: auto; height: 32px; padding: 4px 8px; }
-#base-targets { color: var(--muted); }
+#base-velocity { display: grid; max-width: 420px; grid-template-columns: 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+#base-velocity label { display: flex; align-items: center; gap: 6px; }
+#base-value { color: var(--accent); font-weight: 600; }
+#base-slider, #base-targets { grid-column: 1 / -1; }
+#base-slider { width: 100%; margin: 6px 0; }
+#base-targets { font-size: 12px; color: var(--muted); }
+#base-targets:empty { display: none; }
 #swing-generator:not([hidden]) { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 10px 20px; border-bottom: 1px solid var(--border); }
 #swing-generator label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 #swing-generator select { width: auto; height: 34px; padding: 4px 8px; }
@@ -159,9 +153,6 @@ output { font-variant-numeric: tabular-nums; }
   .start-button { width: 100%; grid-column: 1 / -1; }
   .lesson-error { margin: 15px 18px 0; }
   .volume-row { gap: 6px; }
-  .session-summary { grid-template-columns: repeat(3, 1fr); padding: 18px; row-gap: 20px; }
-  .session-summary output { font-size: 19px; }
-  .session-meta { padding: 0 18px 17px; line-height: 1.7; }
   .timing-controls { flex-wrap: wrap; gap: 16px; }
   .timing-controls label { flex: 1; min-width: 100px; }
   .settings-panel > summary { padding: 18px; }
@@ -184,7 +175,7 @@ output { font-variant-numeric: tabular-nums; }
 .notation-navigation > div { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 12px; }
 .notation-navigation button { color: #242820; border-color: #b6bca8; background: transparent; padding: 4px 9px; }
 .notation-navigation button:disabled { cursor: default; opacity: .3; }
-.notation-score { padding: 0; overflow-x: auto; min-height: 190px; }
+.notation-score { padding: 0; overflow-x: auto; }
 .notation-score svg { display: block; }
 .notation-legend { padding: 10px 0; font-size: 12px; color: var(--muted); }
 .notation-legend summary { cursor: pointer; }
@@ -198,10 +189,10 @@ output { font-variant-numeric: tabular-nums; }
   .notation-navigation { align-items: flex-start; flex-direction: column; }
 }
 
-.notation-scroll { height: clamp(420px, 55vh, 620px); overflow-y: auto; overflow-x: hidden; position: relative; overscroll-behavior: contain; overflow-anchor: none; scrollbar-gutter: stable; }
+.notation-scroll { --row-height: clamp(130px, 17.25vh, 175px); height: calc(4 * var(--row-height)); overflow-y: auto; overflow-x: hidden; position: relative; overscroll-behavior: contain; overflow-anchor: none; scrollbar-gutter: stable; }
 .notation-sheet { display: grid; grid-template-columns: repeat(var(--score-columns, 2), minmax(0, 1fr)); position: relative; padding: 0 18px; }
-.notation-bar { min-width: 0; }
-.notation-bar-label { margin: 10px 0 0; height: 16px; color: #68705e; font-size: 11px; font-weight: 600; }
+.notation-bar { min-width: 0; min-height: var(--row-height); align-content: center; }
+.notation-bar-label { margin: 6px 0 0; height: 16px; color: #68705e; font-size: 11px; font-weight: 600; }
 .notation-playhead { stroke: #33755c; stroke-width: 2; pointer-events: none; }
 #notation-loop { color: #68705e; }
 

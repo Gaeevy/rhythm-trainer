@@ -60,7 +60,7 @@ The experimental defaults live in [dynamics.js](../../src/dynamics.js).
 | --- | --- | ---: | --- |
 | Relative accent contrast | `max(0, 25 - (meanAccent - meanReference))` | 10 | Once per instrument per finalized bar, with at least four samples in each window and fresh samples in both |
 | Absolute ghost control | `max(0, velocity - ghostMaxVelocity)` | 10 | Each matched ghost note |
-| Normal snare target | `max(0, abs(velocity - baseVelocity) - 3)` | 7 | Each matched normal stroke with a base target |
+| Normal snare target | `max(0, abs(velocity - baseVelocity) - normalTolerance)` | 7 | Each matched normal stroke with a base target |
 | Absolute accent fallback | `max(0, accentMinVelocity - velocity)` | 10 | Each matched accent with a base target or on an accent-only pad |
 | Dynamic Stability | Population standard deviation of recent velocities | 6 | Each matched stroke after its eligible group reaches eight samples |
 

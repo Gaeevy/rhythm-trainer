@@ -27,9 +27,9 @@ test("snare defaults to 60 with omitted or null metadata, and ignores empty or d
     for (const lesson of [singles, standard]) {
         const a = new Assessment(lesson, { origin: 0 });
         assert.deepEqual(a.tracks.get("snare").dynamicsThresholds,
-            { baseVelocity: 60, ghostMaxVelocity: 36, accentMinVelocity: 84 });
+            { baseVelocity: 60, normalTolerance: 6, ghostMaxVelocity: 36, accentMinVelocity: 84 });
         assert.equal(strike(a, 0, 60).dynamicsStatus, "on_target");
-        assert.equal(strike(a, 1, 64).dynamicsStatus, "too_loud");
+        assert.equal(strike(a, 1, 67).dynamicsStatus, "too_loud");
         assert.equal(a.stabilityWeight, lesson === singles ? 0.20 : 0.10);
     }
     const empty = { ...standard, tracks: [{ instrument: "snare", notes: [] }, { instrument: "kick", notes: [0] }] };
@@ -40,10 +40,14 @@ test("snare defaults to 60 with omitted or null metadata, and ignores empty or d
 test("Base Velocity respects MIDI limits, legacy settings and per-lesson overrides", () => {
     const old = defaultPracticeSettings();
     delete old.baseVelocityByLesson;
+    delete old.tolerancePercent;
+    delete old.ghostPercent;
+    delete old.accentPercent;
     old.tempos[singles.id] = 92;
     const { settings } = loadPracticeSettings({ getItem: () => JSON.stringify(old) });
     assert.equal(settings.tempos[singles.id], 92);
     assert.deepEqual(settings.baseVelocityByLesson, {});
+    assert.deepEqual([settings.tolerancePercent, settings.ghostPercent, settings.accentPercent], [10, 60, 140]);
     for (const baseVelocity of [20, 103, 1.1, "60", false]) {
         assert.throws(() => validateLesson({ ...singles, practice: { ...singles.practice, baseVelocity } }), /baseVelocity/);
         assert.throws(() => new Assessment(singles, { origin: 0, baseVelocity }), /Base Velocity/);
@@ -62,7 +66,7 @@ test("normal tolerance, accent and ghost limits apply independently of saved pad
     const lesson = { ...moving, tracks: [{ ...moving.tracks[0], dynamics: { accents: [0, 24], ghosts: [48, 72] } }] };
     const a = new Assessment(lesson, { origin: 0, baseVelocity: 40,
         dynamicsByInstrument: { snare: { ghostMaxVelocity: 65, accentMinVelocity: 90 } } });
-    const results = [56, 55, 24, 25, 37, 43, 36, 44].map((v, i) => strike(a, i, v).dynamicsStatus);
+    const results = [56, 55, 24, 25, 36, 44, 35, 45].map((v, i) => strike(a, i, v).dynamicsStatus);
     assert.deepEqual(results, ["on_target", "too_soft", "on_target", "too_loud",
         "on_target", "on_target", "too_soft", "too_loud"]);
     assert.equal(strike(a, 8, 40, "keyboard").dynamicsStatus, undefined);
@@ -75,6 +79,22 @@ test("normal tolerance, accent and ghost limits apply independently of saved pad
     assert.equal(strike(quiet, 0, 20).dynamicsStatus, "on_target");
     quiet.advance(4.2);
     assert.equal(scoreWholeSession(quiet, 1).dynamicsStats.objectives.normal.evaluationCount, 0);
+});
+
+test("custom percentages set inclusive MIDI bounds and preserve the session tolerance", () => {
+    const settings = { ...defaultPracticeSettings(), tolerancePercent: 15, ghostPercent: 50, accentPercent: 150 };
+    const a = new Assessment(singles, { origin: 0, baseVelocity: 41, dynamicsThresholds: settings });
+    assert.deepEqual(a.tracks.get("snare").dynamicsThresholds,
+        { baseVelocity: 41, normalTolerance: 6, ghostMaxVelocity: 20, accentMinVelocity: 62 });
+    settings.tolerancePercent = 0;
+    assert.deepEqual([34, 35, 47, 48].map((velocity, index) => strike(a, index, velocity).dynamicsStatus),
+        ["too_soft", "on_target", "on_target", "too_loud"]);
+    a.advance(4.2);
+    assert.equal(scoreWholeSession(a, 1).dynamicsStats.normalTolerance, 6);
+    for (const invalid of [{ tolerancePercent: 25 }, { ghostPercent: 90 }, { accentPercent: 110 }]) {
+        assert.throws(() => new Assessment(singles, { origin: 0,
+            dynamicsThresholds: { ...defaultPracticeSettings(), ...invalid } }), /percentages/);
+    }
 });
 
 test("Free drills give Stability 20%, while Moving accents balances normal and accent scores", () => {

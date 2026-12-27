@@ -19,7 +19,10 @@ export function minimumBarWidth(bar) {
     return Math.max(300, 80 + positions.size * 24);
 }
 
-export function sheetColumns(width, bars) {
+export function sheetLayout(width, bars) {
     const minimum = Math.max(...bars.map(minimumBarWidth));
-    return Math.max(1, Math.min(3, Math.floor(width / minimum)));
+    const columns = Math.max(1, Math.min(3, Math.floor(width / minimum)));
+    // Keep every bar at the same scale without compressing the densest rhythm.
+    const scale = Math.max(1, Math.min(1.15, width / columns / minimum));
+    return { columns, scale };
 }

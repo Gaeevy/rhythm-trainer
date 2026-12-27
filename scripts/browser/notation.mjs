@@ -63,7 +63,7 @@ export async function notationFlow(browser, url) {
                 return { node, x: node.getBoundingClientRect().x };
             });
         });
-        await page.waitForFunction(() => Number(document.querySelector("#session-loops").textContent) >= 1);
+        await page.waitForFunction(() => Number(document.querySelector("#notation-loop").textContent.split(" ")[1]) > 1);
         assert.equal(await page.evaluate(() => window.twoBarNodes.every(({ node, x }, index) =>
             document.querySelector(`[data-absolute-bar="${index}"]`) === node && node.getBoundingClientRect().x === x)), true,
         "A two-bar lesson stays left/right in the same row across bar and loop transitions");
@@ -74,7 +74,7 @@ export async function notationFlow(browser, url) {
         assert.equal(await page.evaluate(() => window.smoke.assessment.hits.at(-1).source), "keyboard");
         await page.getByRole("button", { name: "Disable Ride in notation", exact: true }).click();
         await stopped(page);
-        assert.equal(await page.locator("#score-on_time").textContent(), "0");
+        assert.equal(await page.locator("#analytics").getAttribute("data-completed-bars"), "0");
         assert.equal(await page.evaluate(() => [...document.querySelectorAll("#notation-score text")]
             .some(node => getComputedStyle(node).fill === "rgb(164, 169, 159)")), true, "Disabled noteheads are dimmed");
         for (const name of ["Hi-hat pedal", "Snare", "Kick"]) {
@@ -315,7 +315,7 @@ export async function scoreFollowingFlow(browser, url) {
             window.retainedScore = document.querySelector('[data-absolute-bar="8"] svg');
             window.retainedScoreX = window.retainedScore.getBoundingClientRect().x;
         });
-        await page.waitForFunction(() => Number(document.querySelector("#session-loops").textContent) >= 2);
+        await page.waitForFunction(() => Number(document.querySelector("#notation-loop").textContent.split(" ")[1]) > 2);
         assert.equal(await page.evaluate(() => document.querySelector('[data-absolute-bar="8"] svg') === window.retainedScore), true,
             "Repeated bars keep their original position/node instead of swapping left and right");
         assert.equal(await page.evaluate(() => window.retainedScore.getBoundingClientRect().x),
@@ -406,7 +406,6 @@ export async function notationCoverageFlow(browser, url) {
         await page.goto(url);
         await ready(page);
 
-        let stickingBaseline;
         for (const id of [...BUNDLED_LESSONS.map(lesson => lesson.id), ...Object.keys(FIXTURE_LESSONS)]) {
             const lesson = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(resolve(runtimeRoot, "lessons", BUNDLED_LESSONS.find(lesson => lesson.id === id).path), "utf8"));
             await selectLesson(page, id);
@@ -417,6 +416,16 @@ export async function notationCoverageFlow(browser, url) {
                 return Number(svg.getAttribute("width")) >= 300
                     && Math.abs(Number(svg.getAttribute("width")) - host.getBoundingClientRect().width) < 0.01;
             }));
+            if (id === "basic-01-singles") {
+                const visibleRows = await page.locator("#notation-scroll").evaluate(viewport => {
+                    const bottom = viewport.getBoundingClientRect().bottom;
+                    return new Set([...viewport.querySelectorAll(".notation-bar")]
+                        .map(bar => bar.getBoundingClientRect().bottom).filter(y => y <= bottom)).size;
+                });
+                assert.equal(visibleRows, 4, "Four full Singles rows fit at desktop size");
+                const staff = await page.locator("#notation-score .notation-barline").boundingBox();
+                assert.ok(staff.height > 40, "Scale up the staff when horizontal space permits");
+            }
             const model = lessonNotation(lesson);
             for (let bar = 0; bar < lesson.bars; bar++) {
                 assert.equal(await page.locator("#notation-page").textContent(), `Bar ${bar + 1} of ${lesson.bars}`, id);
@@ -480,11 +489,10 @@ export async function notationCoverageFlow(browser, url) {
                             handTop: Math.min(...handBoxes.map(box => box.y)),
                             handBottom: Math.max(...handBoxes.map(box => box.y + box.height)),
                             separateCues: handBoxes.every((box, index) => !index || handBoxes[index - 1].x + handBoxes[index - 1].width <= box.x),
-                            height: Number(svg.getAttribute("height")),
+                            height: svg.viewBox.baseVal.y + svg.viewBox.baseVal.height,
                             visibleRests: svg.querySelectorAll(".vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").length };
                     });
-                    stickingBaseline ??= rows.hands[0];
-                    assert.ok(rows.hands.every(y => y === stickingBaseline), `${id}, bar ${bar + 1}: every hand cue shares the fixed row`);
+                    assert.ok(rows.hands.every(y => y === rows.hands[0]), `${id}, bar ${bar + 1}: every hand cue shares the row`);
                     assert.ok(Math.max(rows.staffBottom, rows.inkBottom) < rows.handTop, `${id}, bar ${bar + 1}: hands below the score`);
                     assert.ok(rows.handBottom < rows.height, `${id}, bar ${bar + 1}: the lower hand cues fit inside the bar`);
                     assert.ok(rows.separateCues, `${id}, bar ${bar + 1}: hand cues have separate horizontal positions`);
@@ -677,7 +685,7 @@ export async function sheetLayoutFlow(browser, url) {
             const bars = [...sheet.children].slice(0, 3);
             return bars.every((bar, index) => {
                 const svg = bar.querySelector("svg"), box = svg.getBoundingClientRect();
-                const width = Number(svg.getAttribute("width"));
+                const width = svg.viewBox.baseVal.width;
                 const lines = [...svg.querySelectorAll("path, rect, line")].map(node => node.getBBox())
                     .filter(line => line.height <= 2 && Math.abs(line.width - width) < 2);
                 return lines.length >= 5 && lines.every(line => Math.abs(line.x) < 2)
@@ -699,7 +707,7 @@ export async function sheetLayoutFlow(browser, url) {
         await page.locator("#start-stop").click();
         await playing(page);
         await page.evaluate(() => { window.futureBar = document.querySelector('[data-absolute-bar="12"] svg'); });
-        await page.waitForFunction(() => Number(document.querySelector("#session-loops").textContent) >= 10);
+        await page.waitForFunction(() => Number(document.querySelector("#notation-loop").textContent.split(" ")[1]) > 10);
         assert.equal(await page.locator(".notation-bar").count(), 18);
         assert.equal(await page.evaluate(() => document.querySelector('[data-absolute-bar="12"] svg') === window.futureBar), true);
         assert.ok(await page.locator("#notation-scroll").evaluate(node => node.scrollTop) > 0);

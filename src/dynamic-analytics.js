@@ -190,7 +190,7 @@ export function summarizeDynamicBars(assessment, bars, completedBars, live) {
             contrastTarget: config.contrastTarget,
             penaltyWidth: config.penaltyWidth,
             normalWidth: config.normalWidth,
-            normalTolerance: config.normalTolerance,
+            normalTolerance: assessment.tracks.get("snare")?.dynamicsThresholds.normalTolerance ?? 0,
             windowSize: config.dynamicsWindowSize,
             minimumCategorySamples: config.dynamicsMinimumCategorySamples,
             halfLifeBars: config.dynamicsHalfLifeBars,

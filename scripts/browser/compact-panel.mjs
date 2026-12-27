@@ -8,7 +8,7 @@ async function assertGrid(page) {
         const first = positions(rows[0]);
         const headline = panel.querySelector(".analytics-headline");
         const score = headline.querySelector(".analytics-total").getBoundingClientRect();
-        const history = headline.querySelector(".analytics-history").getBoundingClientRect();
+        const history = panel.querySelector(".analytics-history").getBoundingClientRect();
         const notation = document.querySelector(".practice-view").getBoundingClientRect();
         const fits = node => node.scrollWidth <= node.clientWidth;
         return {
@@ -25,7 +25,7 @@ async function assertGrid(page) {
                 return meter.top > row.bottom && meter.left === row.left
                     && (pedal ? meter.width === meter.height : meter.width === row.width && meter.height === 8);
             }),
-            headlineFits: !history.width || score.right <= history.left,
+            headlineFits: !history.width || history.bottom <= score.top,
             notationFits: notation.top < panel.getBoundingClientRect().top || notation.width >= 870,
             railWidth: panel.querySelector("#live-mastery-bar").getBoundingClientRect().width,
             railBottom: panel.querySelector("#live-mastery-bar").getBoundingClientRect().bottom,
@@ -79,15 +79,16 @@ export async function compactPanelFlow(browser, url) {
             await page.screenshot({ path: `/tmp/rhythm-panel-v2-${name}.png`, fullPage: true });
         };
         assert.equal(await panel.evaluate(node => node.getBoundingClientRect().width), 420);
-        assert.equal(await panel.locator(".session-details").getAttribute("open"), null);
-        assert.equal(await panel.locator("#session-duration").isVisible(), false);
+        assert.equal(await panel.locator(".session-details").count(), 0);
+        assert.equal(await panel.locator("#session-duration").isVisible(), true);
         assert.equal(await panel.locator(".lesson-progress, #mastery-progress, #live-mastery-remaining").count(), 0);
         assert.equal(await panel.locator(".analytics-pad-header").textContent(), "PadTimingDynStab");
         assert.equal(await row("hi_hat_pedal").locator(".pad-velocity-mark").count(), 0);
         assert.equal(await fill(snare), "");
         await assertGrid(page);
 
-        await page.locator("#base-preset").selectOption("");
+        await page.locator("#lesson-panel > summary").click();
+        await page.locator("#base-free").check();
         // Update a specific pad's calibration through the normal controls.
         await page.locator("#practice-panel > summary").click();
         await page.locator(".dynamics-settings > summary").click();

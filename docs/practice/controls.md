@@ -95,25 +95,28 @@ describe the calculation.
 The score panel sits beside notation on desktop and below it on smaller
 screens. Each pad shows **Timing** and, where applicable, **Dyn** and
 **Stab** in an aligned row. Its velocity meter spans the row below.
-Open **Session totals** for hit counts and session time. The timer excludes
-count-in. When you reopen a lesson, **Score** shows the last saved result
-if its Base velocity still matches. **Session totals** shows its duration and BPM. A new session replaces
-that result after it ends with a matched hit in a completed, scored bar.
+Above **Score**, check the mastered BPM, total logged lesson time and session
+timer. The timer excludes count-in. When you reopen a lesson with the same
+Base velocity, **Score** shows the last saved result with its duration and BPM.
+A new session replaces that result after it ends with a matched hit in a
+completed, scored bar. Open **Session report** for details.
 
 ### Base velocity
 
-Lessons with snare notes start at **Medium (60)** unless a lesson or saved
-choice specifies another target. Choose **Soft (40)**, **Medium (60)**, **Loud (80)**
-or **Custom (21–102)** below the toolbar. This sets a MIDI target for the
-snare. It leaves the audio volume unchanged. The browser remembers the
-choice for each lesson. Changing it stops playback.
+Open **Lesson settings** below the practice area to set a snare MIDI target
+from 21 to 102. The panel starts collapsed and appears only for lessons with snare notes.
+Lessons with snare notes start at 60 unless the lesson or your saved choice
+specifies another value. The browser remembers the choice per lesson.
+Changing it stops playback and leaves audio volume unchanged. **Free**
+removes the normal target and restores saved snare limits and contrast rules.
 
-Aim for the marked band on the meter. Normal strokes within ±3 earn full
-credit. Play snare ghosts at or below 60% of the base and accents at or
-above 140%. Round the ghost maximum down and the accent minimum up,
-capped at MIDI velocity 127. At 60, aim for ghosts ≤ 36, normal strokes
-57–63 and accents ≥ 84. **Free** removes the normal target and restores
-the saved snare thresholds and contrast rules.
+Under **Practice settings → Dynamics thresholds**, set three percentages of
+Base velocity for all lessons. The defaults are ±10% for normal strokes,
+60% maximum for ghosts and 140% minimum for accents. At 60, aim for ghosts
+≤ 36, normal strokes 54–66 and accents ≥ 84. The meter marks the targets
+used in this lesson. The tolerance and ghost maximum round down. The accent
+minimum rounds up and stops at MIDI velocity 127. Keep ghost and accent
+limits outside the normal range.
 
 ### Dynamics
 

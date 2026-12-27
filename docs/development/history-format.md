@@ -12,7 +12,8 @@ counts, sums, squared sums and extrema by their expected dynamic. Keyboard
 hits and extras have no velocity category. Scoring version 4 uses Dynamics
 algorithm 3 with a normal stroke objective, its tolerance and width.
 A numeric target is stored at `assessment.dynamicsByInstrument.snare.baseVelocity`.
-An absent field means no base target. Version 3 keeps Dynamics algorithm 2.
+An absent field means no base target. New sessions record the effective
+normal tolerance in MIDI units in `dynamics.normalTolerance` (zero without a target). Version 3 keeps Dynamics algorithm 2.
 Both use Stability algorithm 2 with the recorded width and weight. New `dynamics` aggregates
 contain the applicable objectives per instrument, their evaluation counts
 and quality sums, and the scoring defaults. `assessment.dynamicsByInstrument`
