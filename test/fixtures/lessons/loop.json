@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "id": "test-loop",
+  "group": "Examples",
+  "order": 4,
+  "title": "Two-bar fill and return",
+  "practice": {
+    "bpm": 80,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
+  "bars": 2,
+  "notation": {"feel": "straight"},
+  "tracks": [
+    {
+      "instrument": "kick",
+      "notes": [0, 192, 384]
+    },
+    {
+      "instrument": "snare",
+      "notes": [96, 288, 480, 576]
+    },
+    {
+      "instrument": "tom_1",
+      "notes": [672, 696]
+    },
+    {
+      "instrument": "tom_3",
+      "notes": [720, 744]
+    }
+  ]
+}

@@ -13,8 +13,9 @@ from backend.auth import COOKIE_NAME, token_hash
 from backend.backup import verify
 from backend.config import Settings
 from backend.db import MIGRATIONS, apply_migration, connect
+from scripts.dev_catalog import seed_local
 from scripts.lessons import API, lesson_request
-from scripts.site import ROOT, build_site, catalog_entries
+from scripts.site import ROOT, build_site
 
 pytestmark = pytest.mark.anyio
 
@@ -26,7 +27,7 @@ def anyio_backend() -> str:
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    return build_site(ROOT, output=tmp_path_factory.mktemp("catalog") / "site", backend=True)
+    return build_site(ROOT, output=tmp_path_factory.mktemp("catalog") / "site")
 
 
 @pytest.fixture
@@ -59,15 +60,13 @@ async def service(site: Path, settings: Settings) -> AsyncIterator[AsyncClient]:
         yield client
 
 
-async def test_catalog_access_and_seed(site: Path, settings: Settings) -> None:
+async def test_catalog_access_and_empty_production_start(site: Path, settings: Settings) -> None:
     async with service(site, settings) as client:
         assert (await client.get(API)).status_code == 401
         assert (await client.post(API, json={})).status_code == 401
         client.cookies.set(COOKIE_NAME, "player")
         entries = (await client.get(API)).json()
-        assert [
-            {k: v for k, v in entry.items() if k != "contentHash"} for entry in entries
-        ] == catalog_entries(ROOT)
+        assert entries == []
         assert (await client.post(API, json={})).status_code == 403
         assert (await client.patch(f"{API}/x", json={"archived": True})).status_code == 403
         assert (await client.put(f"{API}/x", json={})).status_code == 403
@@ -78,6 +77,7 @@ async def test_catalog_access_and_seed(site: Path, settings: Settings) -> None:
 
 
 async def test_owner_lifecycle(site: Path, settings: Settings, tmp_path: Path) -> None:
+    seed_local(settings)
     async with service(site, settings) as client:
         client.cookies.set(COOKIE_NAME, "owner")
 
@@ -89,7 +89,7 @@ async def test_owner_lifecycle(site: Path, settings: Settings, tmp_path: Path) -
         async def entry() -> dict:
             return next(item for item in await run("list") if item["id"] == "new-drill")
 
-        lesson = await run("get", "basic-01-singles")
+        lesson = await run("get", "test-dynamics")
         lesson.update(id="new-drill", group="New drills")
         path = tmp_path / "lesson.json"
         path.write_text(json.dumps(lesson))
@@ -108,20 +108,25 @@ async def test_owner_lifecycle(site: Path, settings: Settings, tmp_path: Path) -
         assert (await entry())["lessonRevision"] != first["lessonRevision"]
         await run("archive", "new-drill", 204)
         assert (await client.get(url)).status_code == 404
-        assert {"lesson": lesson, "archived": True} in await run("export")
+        assert {
+            "lesson": lesson,
+            "archived": True,
+            "path": "New drills/new-drill.json",
+        } in await run("export")
         await run("restore", "new-drill", 204)
-        await run("archive", "basic-01-singles", 204)
+        await run("archive", "test-dynamics", 204)
 
     async with service(site, settings) as restarted:
         restarted.cookies.set(COOKIE_NAME, "owner")
         assert (await restarted.get(url)).json() == lesson
-        assert (await restarted.get(f"{API}/basic-01-singles")).status_code == 404
+        assert (await restarted.get(f"{API}/test-dynamics")).status_code == 404
 
 
 async def test_validation_and_asset_location(site: Path, settings: Settings) -> None:
+    seed_local(settings)
     async with service(site, settings) as client:
         client.cookies.set(COOKIE_NAME, "owner")
-        url = f"{API}/autumn-leaves"
+        url = f"{API}/test-backing"
         song = (await client.get(url)).json()
         for invalid in (
             {"id": "another"},
@@ -136,3 +141,21 @@ async def test_validation_and_asset_location(site: Path, settings: Settings) -> 
         assert (await client.put(url, json=song)).status_code == 200
         clip = next(item for item in (await client.get(API)).json() if item["id"] == song["id"])
         assert Path(clip["path"]).parent.as_posix() == "Songs/Autumn Leaves"
+
+
+async def test_history_alias_requires_exact_revision(site: Path, settings: Settings) -> None:
+    lesson_id = "jazz-paradiddles-02-04-downbeat-accents"
+    source = ROOT / "test/fixtures/regressions/Jazz Paradiddles" / f"{lesson_id}.json"
+    lesson = json.loads(source.read_text())
+    alias = json.loads((ROOT / "config/dynamics-v2-lesson-revisions.json").read_text())[lesson_id]
+    async with service(site, settings) as client:
+        client.cookies.set(COOKIE_NAME, "owner")
+        assert (await client.post(API, json=lesson)).status_code == 201
+        (entry,) = (await client.get(API)).json()
+        assert entry["lessonRevision"] == alias["to"]
+        assert entry["previousDynamicsRevision"] == alias["from"]
+        lesson["tracks"][0].pop("dynamics")
+        assert (await client.put(f"{API}/{lesson_id}", json=lesson)).status_code == 200
+        (changed,) = (await client.get(API)).json()
+        assert changed["lessonRevision"] != entry["lessonRevision"]
+        assert "previousDynamicsRevision" not in changed

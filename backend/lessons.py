@@ -13,7 +13,6 @@ from starlette.concurrency import run_in_threadpool
 from backend.auth import User, require_user
 from backend.db import connect
 from backend.history_contract import decode_json
-from scripts.site import assessment_revision, catalog_entries, catalog_entry
 
 VALIDATOR = Path(__file__).resolve().parents[1] / "scripts/validate-lesson.mjs"
 LESSON_LIMIT = 256 * 1024
@@ -25,16 +24,64 @@ def require_owner(user: Annotated[User, Depends(require_user)]) -> None:
         raise HTTPException(403, "Only the owner can edit lessons.")
 
 
-def store(connection: sqlite3.Connection, lesson: dict, entry: dict, *, replace: bool) -> None:
+def assessment_revision(lesson: dict) -> str:
+    """Fingerprint loop length, instruments, note ticks and effective dynamics."""
+    tracks = []
+    for track in lesson.get("tracks", []):
+        dynamics = track.get("dynamics", {})
+        accents = set(dynamics.get("accents", []))
+        ghosts = set(dynamics.get("ghosts", []))
+        notes = [
+            (
+                tick,
+                "accent"
+                if tick in accents
+                else "ghost"
+                if tick in ghosts
+                else dynamics.get("unmarked"),
+            )
+            for tick in track["notes"]
+        ]
+        tracks.append((track["instrument"], notes))
+    meter = (
+        lesson.get("timeSignature") if lesson.get("version") == 3 else lesson.get("time_signature")
+    )
+    payload = json.dumps([lesson.get("bars"), meter, sorted(tracks)])
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
+
+
+def lesson_path(lesson: dict, runtime: Path, location: str | None = None) -> Path:
+    """Resolve the original asset folder even after a menu group changes."""
+    if location is None:
+        location = f"{lesson['group']}/{lesson['id']}.json"
+    if not isinstance(location, str) or any(
+        part in ("", ".", "..") or "\\" in part or "\x00" in part for part in location.split("/")
+    ):
+        raise ValueError("Invalid lesson path.")
+    path = Path(location)
+    midi = lesson.get("backing", {}).get("midi")
+    if midi and not (runtime / "assets/backing" / path.parent / midi).is_file():
+        raise ValueError(f"Missing backing MIDI for {lesson['id']}: {midi}")
+    return path
+
+
+def store(
+    connection: sqlite3.Connection,
+    lesson: dict,
+    path: Path,
+    *,
+    replace: bool,
+    archived: bool = False,
+) -> None:
     payload = json.dumps(lesson, separators=(",", ":"), ensure_ascii=False)
     values = (
-        entry["group"],
-        entry.get("order"),
-        entry["path"],
+        lesson["group"],
+        lesson["order"],
+        path.as_posix(),
         assessment_revision(lesson),
         hashlib.sha256(payload.encode()).hexdigest(),
         payload,
-        entry["id"],
+        lesson["id"],
     )
     if replace:
         result = connection.execute(
@@ -46,22 +93,10 @@ def store(connection: sqlite3.Connection, lesson: dict, entry: dict, *, replace:
             raise HTTPException(404, "Unknown lesson.")
     else:
         connection.execute(
-            "INSERT INTO lessons (folder, position, path, revision, content_hash, payload_json, id) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            values,
+            "INSERT INTO lessons (folder, position, path, revision, content_hash, payload_json, id, archived) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (*values, archived),
         )
-
-
-def seed_lessons(database: Path, runtime: Path) -> None:
-    """Import the packaged catalog once, including the original locations of MIDI clips."""
-    with connect(database) as connection:
-        connection.execute("BEGIN IMMEDIATE")
-        if connection.execute("SELECT 1 FROM lessons LIMIT 1").fetchone():
-            return
-        for index, entry in enumerate(catalog_entries(runtime), 1):
-            lesson = json.loads((runtime / "lessons" / entry["path"]).read_text())
-            entry.setdefault("order", index)
-            store(connection, lesson, entry, replace=False)
 
 
 async def read_object(request: Request) -> dict:
@@ -110,20 +145,17 @@ def write_lesson(database: Path, runtime: Path, lesson: dict, lesson_id: str | N
         raise HTTPException(422, "Lesson ID must match the URL.")
     with connect(database) as connection:
         connection.execute("BEGIN IMMEDIATE")
-        path = Path(lesson["group"]) / (lesson["id"] + ".json")
+        location = None
         if lesson_id is not None:
             current = connection.execute(
                 "SELECT path FROM lessons WHERE id=?", (lesson_id,)
             ).fetchone()
             if current is None:
                 raise HTTPException(404, "Unknown lesson.")
-            path = Path(current["path"])
-        midi = lesson.get("backing", {}).get("midi")
-        if midi and not (runtime / "lessons" / path.parent / midi).is_file():
-            raise HTTPException(422, "Backing MIDI must already exist beside the lesson.")
+            location = current["path"]
         try:
-            entry = catalog_entry(lesson, path)
-            store(connection, lesson, entry, replace=lesson_id is not None)
+            path = lesson_path(lesson, runtime, location)
+            store(connection, lesson, path, replace=lesson_id is not None)
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
         except sqlite3.IntegrityError:
@@ -170,9 +202,13 @@ def lesson_routes(database: Path, runtime: Path) -> APIRouter:
     def export() -> list[dict]:
         with connect(database) as connection:
             return [
-                {"archived": bool(row["archived"]), "lesson": json.loads(row["payload_json"])}
+                {
+                    "archived": bool(row["archived"]),
+                    "path": row["path"],
+                    "lesson": json.loads(row["payload_json"]),
+                }
                 for row in connection.execute(
-                    "SELECT archived, payload_json FROM lessons ORDER BY folder, position, id"
+                    "SELECT archived, path, payload_json FROM lessons ORDER BY folder, position, id"
                 )
             ]
 

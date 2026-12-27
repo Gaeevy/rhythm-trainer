@@ -83,9 +83,7 @@ identical data. A conflicting ID rejects the import. Use export and
 import to move history between origins or browsers. Export before closing
 the tab if the app reports a storage failure.
 
-In local static mode, the browser holds the history for that origin and
-**Clear history** removes it after confirmation. The FastAPI version
-requires sign-in and syncs append-only history. With the app already open,
+FastAPI requires sign-in and syncs append-only history. With the app already open,
 you can keep practicing during a connection loss once the lesson and its
 audio have loaded. Sessions waiting to sync survive browser restarts and
 are included in full and daily exports. Load the app with a connection

@@ -103,8 +103,9 @@ completed, scored bar. Open **Session report** for details.
 
 ### Base velocity
 
-Open **Lesson settings** below the practice area to set a snare MIDI target
-from 21 to 102. The panel starts collapsed and appears only for lessons with snare notes.
+Open **Lesson settings** at the bottom of the analytics panel to set a snare
+MIDI target from 21 to 102. On wide screens, look to the right of the score.
+The panel starts collapsed and appears only for lessons with snare notes.
 Lessons with snare notes start at 60 unless the lesson or your saved choice
 specifies another value. The browser remembers the choice per lesson.
 Changing it stops playback and leaves audio volume unchanged. **Free**

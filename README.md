@@ -12,8 +12,7 @@ a metronome or a [backing track](docs/authoring/backing.md).
 ![Notation practice with timing feedback and the score sidebar](docs/images/notation.png)
 
 The screenshot shows a demo with simulated input. The app runs in the browser.
-FastAPI serves the production frontend and syncs practice history to SQLite.
-The local static mode keeps history in browser storage.
+FastAPI serves the frontend and stores lessons and practice history in SQLite.
 
 ## Run locally
 
@@ -25,10 +24,11 @@ mise exec -- task setup
 mise exec -- task dev
 ```
 
-Use `task dev:static` for the static development server. See
-[development setup](docs/development/setup.md#setup) for toolchain details and checks.
+An empty local catalog starts with five examples. Use `task dev:pull-lessons`
+to copy the production catalog or `task dev:reset` to restore the examples.
+See [local lessons](docs/development/setup.md#local-lessons) for backup and account details.
 
-Create a [local account](docs/development/setup.md#account-commands) for FastAPI mode.
+Create a [local account](docs/development/setup.md#account-commands).
 Open [localhost:8000](http://localhost:8000) in Chrome. Choose a lesson and press
 **Start loop** or **Space**. Connect the kit's USB MIDI port to use the pads.
 

@@ -2,14 +2,14 @@
 
 One FastAPI service on Railway serves the packaged frontend and the versioned
 REST API over HTTPS. MIDI, audio, notation and scoring run in the browser.
-Local development also supports a static mode with browser-local history.
+Local development runs the same service with a separate SQLite database.
 
 ## Service and storage
 
 - [App factory](../../backend/app.py) registers `/healthz` and `/api/v1` before the
   root static mount. HTML revalidates, content-hashed assets cache for one year,
   and API responses use `Cache-Control: no-store`.
-- [Dockerfile](../../Dockerfile) builds the backend-mode frontend using the repository
+- [Dockerfile](../../Dockerfile) builds the frontend using the repository
   pins, then copies the site, interpreter and locked production dependencies into
   the runtime stage. Uvicorn runs one worker with the injected `PORT`.
 - [Database](../../backend/db.py) uses standard `sqlite3` and numbered migrations.
@@ -22,8 +22,9 @@ Local development also supports a static mode with browser-local history.
   [assessment revision](history-format.md#lesson-revisions) and a content hash.
   The hash guards against mixing a stale menu entry with updated JSON.
   Owner writes use the packaged [browser validator](../../src/lesson.js) via
-  the pinned Node executable. Returning players can use packaged lessons
-  when the API is unavailable at startup. Reload to reconnect the catalog.
+  the pinned Node executable. An empty catalog still offers Swing Generator.
+  Returning players with a cached account can also use the generator if the
+  catalog API is unavailable at startup. Reload to reconnect the catalog.
 - [History routes](../../backend/history.py) and [validation](../../backend/history_contract.py)
   enforce the [history API contract](history-api.md). The browser history format
   and scoring versions evolve independently of SQLite schema migrations.

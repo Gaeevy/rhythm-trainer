@@ -1,25 +1,16 @@
 import assert from "node:assert/strict";
-import { BUNDLED_LESSONS, releasePath } from "./server.mjs";
+import { catalog as testCatalog } from "./catalog.mjs";
 import { mockMidi, selectLesson, waitForLesson, setBpm, ready, playing, stopped, observePlayback } from "./helpers.mjs";
 
 const adeleGroup = "Songs/Set Fire to the Rain";
-const adeleLessons = ["set-fire-to-the-rain", "set-fire-to-the-rain-chorus"]
-    .flatMap(id => ["-01", "-02", "-03", "-04", ""].map(suffix => id + suffix));
-const californicationLessons = [
-    "californication",
-    "californication-verse-02",
-    "californication-verse-03",
-    "rhcp-californication-02-pre-chorus-02",
-    "rhcp-californication-02-pre-chorus-03",
-    "rhcp-californication-03-chorus-02",
-    "rhcp-californication-03-chorus-03",
-];
+const adeleLessons = ["set-fire-to-the-rain", "set-fire-to-the-rain-chorus-01", "set-fire-to-the-rain-chorus-02"];
+const californicationLessons = ["californication", "californication-verse-02"];
 const lessonOrder = new Map([
     [adeleGroup, adeleLessons],
     ["Songs/Californication", californicationLessons],
 ]);
 
-export async function catalogFlow(browser, url, { backend } = {}) {
+export async function catalogFlow(browser, url) {
     const context = await browser.newContext();
     await mockMidi(context);
     try {
@@ -31,14 +22,14 @@ export async function catalogFlow(browser, url, { backend } = {}) {
         await ready(page);
         assert.deepEqual(await page.locator("#lesson-menu > [data-folder]").evaluateAll(options => options.map(option => option.querySelector(".lesson-menu-title").textContent)),
             ["Basic Drills", "Jazz Paradiddles", "Songs", "Straight Exercises", "Swing"]);
-        lessonOrder.set("Swing", ["swing-generator", ...BUNDLED_LESSONS.filter(entry => entry.group === "Swing").map(entry => entry.id)]);
-        for (const { id, title, group } of BUNDLED_LESSONS) {
+        lessonOrder.set("Swing", ["swing-generator", ...testCatalog.filter(entry => entry.group === "Swing").map(entry => entry.id)]);
+        for (const { id, title, group } of testCatalog) {
             await selectLesson(page, id);
             await waitForLesson(page, id);
             assert.equal(await page.locator(`[data-lesson-id="${id}"] .lesson-menu-title`).textContent(), title);
             assert.equal(await page.locator("#lesson").getAttribute("data-group"), group);
             assert.deepEqual(await page.locator(`#lesson-menu [role="menu"][data-group="${group}"] [data-lesson-id]`).evaluateAll(options => options.map(option => option.dataset.lessonId)),
-                lessonOrder.get(group) ?? BUNDLED_LESSONS.filter(entry => entry.group === group).map(entry => entry.id));
+                lessonOrder.get(group) ?? testCatalog.filter(entry => entry.group === group).map(entry => entry.id));
         }
         assert.deepEqual(errors, []);
         await selectLesson(page, "swing-exercise-07");
@@ -56,36 +47,39 @@ export async function catalogFlow(browser, url, { backend } = {}) {
         await waitForLesson(page, "swing-exercise-07");
         assert.equal(await page.locator("#bpm-level").textContent(), "93");
         assert.equal(await page.locator("#lesson").getAttribute("data-group"), "Swing");
-        assert.equal(await page.locator('#lesson-menu [data-group="Swing"] [data-lesson-id]').count(), 16);
+        assert.equal(await page.locator('#lesson-menu [data-group="Swing"] [data-lesson-id]').count(), 6);
         await selectLesson(page, "swing-exercise-08");
         await waitForLesson(page, "swing-exercise-08");
 
         await page.locator("#notation-sheet svg").first().waitFor();
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-swing-exercise-08.png", fullPage: true });
         assert.deepEqual(errors, []);
-        if (backend) {
-            const api = new URL("/api/v1/lessons", url);
-            const headers = { Origin: api.origin };
-            const sample = await (await context.request.get(`${api}/basic-01-singles`)).json();
-            const data = { ...sample, id: "refresh-test", title: "Refresh test", group: "Test fixtures", order: 1 };
-            assert.equal((await context.request.post(api.href, { headers, data })).status(), 201);
-            await page.reload();
-            await ready(page);
-            await selectLesson(page, data.id);
-            await waitForLesson(page, data.id);
-            assert.equal((await context.request.patch(`${api}/${data.id}`, { headers, data: { archived: true } })).status(), 204);
-            await page.reload();
-            await ready(page);
-            assert.equal(await page.locator('[data-lesson-id="refresh-test"]').count(), 0);
-            assert.deepEqual(errors, []);
-        }
-        console.log(`PASS grouped repository lesson catalog, nested assets, new exercises and persistence: ${new URL(url).pathname}`);
+        const api = new URL("/api/v1/lessons", url);
+        const headers = { Origin: api.origin };
+        const sample = await (await context.request.get(`${api}/basic-01-singles`)).json();
+        const data = { ...sample, id: "refresh-test", title: "Refresh test", group: "Test fixtures", order: 1 };
+        assert.equal((await context.request.post(api.href, { headers, data })).status(), 201);
+        await page.reload();
+        await ready(page);
+        await selectLesson(page, data.id);
+        await waitForLesson(page, data.id);
+        assert.equal((await context.request.patch(`${api}/${data.id}`, { headers, data: { archived: true } })).status(), 204);
+        await page.reload();
+        await ready(page);
+        assert.equal(await page.locator('[data-lesson-id="refresh-test"]').count(), 0);
+        assert.deepEqual(errors, []);
+        await page.route("**/api/v1/lessons", route => route.fulfill({ json: [] }));
+        await page.reload();
+        await waitForLesson(page, "swing-generator");
+        assert.equal(await page.locator("#lesson-menu [data-lesson-id]").count(), 1);
+        assert.deepEqual(errors, []);
+        console.log(`PASS grouped API lesson catalog, nested assets, new exercises and persistence: ${new URL(url).pathname}`);
     } finally { await context.close(); }
 }
 
 export async function lessonMenuFlow(browser, url) {
     const songs = ["Autumn Leaves", "Californication", "Chop Suey!", "Come Undone (Placebo)",
-        "Fascination Street", "Set Fire to the Rain", "Summertime"];
+        "Fascination Street", "Set Fire to the Rain"];
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, hasTouch: true });
     await mockMidi(context);
     try {
@@ -97,7 +91,7 @@ export async function lessonMenuFlow(browser, url) {
         await page.locator("#lesson").click();
         assert.equal(await page.getByRole("menuitemradio").count(), 0, "Start with folders only");
         await page.getByRole("menuitem", { name: "Swing", exact: true }).hover();
-        assert.equal(await page.getByRole("menuitemradio").count(), 16);
+        assert.equal(await page.getByRole("menuitemradio").count(), 6);
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-nested-desktop.png" });
         await page.getByRole("menuitem", { name: "Songs", exact: true }).hover();
         assert.deepEqual(await page.locator('[data-group="Songs"] [data-folder]').allTextContents(), songs);
@@ -226,29 +220,5 @@ export async function lessonMenuFlow(browser, url) {
         assert.equal(await page.locator("#lesson-menu").evaluate(menu => menu.matches(":popover-open")), false);
         assert.deepEqual(errors, []);
         console.log(`PASS nested lesson menu, hover, keyboard, touch, focus, persistence and playback continuity: ${new URL(url).pathname}`);
-    } finally { await context.close(); }
-}
-
-export async function cacheFlow(browser, url) {
-    const context = await browser.newContext();
-    await mockMidi(context);
-    try {
-        const page = await context.newPage();
-        await page.goto(new URL("cache-check.html", url).href);
-        await page.waitForFunction(() => globalThis.legacyRelease === true);
-        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), "rgb(255, 255, 255)");
-        const requests = [];
-        page.on("request", request => requests.push(request.url()));
-        await page.goto(url);
-        await ready(page);
-
-        await page.locator("#notation-score svg").waitFor();
-        assert.equal(await page.evaluate(() => Boolean(globalThis.legacyRelease)), false, "The cached old module is not used");
-        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), "rgb(23, 34, 28)");
-        const assets = requests.filter(url => /\.(css|js|json|wav)$/.test(url));
-        assert.ok(assets.length > 10);
-        assert.ok(assets.every(url => url.includes(`/${releasePath}`)), "The whole runtime uses one release path");
-        assert.ok(assets.every(asset => new URL(asset).origin === new URL(url).origin), "No external assets");
-        console.log(`PASS cached prior CSS/module cannot mix with versioned release: ${new URL(url).pathname}`);
     } finally { await context.close(); }
 }

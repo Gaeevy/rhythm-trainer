@@ -1,3 +1,4 @@
+import "../scripts/fixtures/catalog.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Assessment } from "../src/assessment.js";
@@ -5,11 +6,11 @@ import { completedBarCount, scorePractice } from "../src/analytics.js";
 import { TICKS_PER_BAR, TICKS_PER_BEAT } from "../src/music-time.js";
 import { activityLevel, calendarDate, indexPractice, lessonProgress, localDate,
     offsetDays, PROGRESSION, recentDuration } from "../src/practice-progress.js";
-import { HISTORY_KEY, parseHistory, SessionEnd, SessionHistory } from "../src/session-history.js";
+import { parseHistory, SessionEnd, serializeHistory } from "../src/session-history.js";
 import { summarizeSession } from "../src/session-summary.js";
 import { validateLesson } from "../src/lesson.js";
 import { MasteryMeter } from "../src/mastery-meter.js";
-import { bundledLesson } from "../src/lesson-catalog.js";
+import { catalogLesson } from "../src/lesson-catalog.js";
 
 const lesson = {
     version: 1, title: "Test", bpm: 120, bars: 1, time_signature: [4, 4], targetBpm: 120,
@@ -30,15 +31,6 @@ function summary(assessment, elapsedSeconds, overrides = {}) {
         elapsedSeconds, completedBars, liveReport: scorePractice(assessment, completedBars),
         terminationReason: SessionEnd.STOP, ...overrides,
     });
-}
-
-function storage() {
-    const values = new Map();
-    return {
-        getItem: key => values.get(key) ?? null,
-        setItem: (key, value) => values.set(key, value),
-        removeItem: key => values.delete(key),
-    };
 }
 
 test("unattended bars, count-in and incomplete bars do not contribute logged time", () => {
@@ -83,21 +75,14 @@ test("daily history exports original sessions by their logged local dates", () =
     const later = new Date(2027, 0, 1, 23, 59, 59).getTime();
     const otherDay = summary(assessment, 2.2, { id: "next-night", originAt: later, startedAt: later, endedAt: later + 2200 });
     const incomplete = summary(assessment, 0.6, { id: "incomplete" });
-    const history = new SessionHistory(storage());
-    for (const session of [overnight, otherDay, incomplete]) history.save(session);
-
-    assert.deepEqual(parseHistory(history.export("2026-12-31")), [overnight]);
-    assert.deepEqual(parseHistory(history.export("2027-01-01")), [overnight, otherDay]);
-    assert.deepEqual(parseHistory(history.export("2027-01-03")), []);
-    assert.deepEqual(parseHistory(history.export()), [overnight, otherDay, incomplete]);
-    assert.equal(indexPractice(history.sessions).days.get("2026-12-31").durationMs, 1000);
+    const sessions = [overnight, otherDay, incomplete];
+    const daily = date => parseHistory(serializeHistory(sessions, date));
+    assert.deepEqual(daily("2026-12-31"), [overnight]);
+    assert.deepEqual(daily("2027-01-01"), [overnight, otherDay]);
+    assert.deepEqual(daily("2027-01-03"), []);
+    assert.deepEqual(daily(), sessions);
+    assert.equal(indexPractice(sessions).days.get("2026-12-31").durationMs, 1000);
     assert.equal(overnight.loggedDurationMs, 2000);
-
-    const imported = new SessionHistory(storage());
-    assert.equal(imported.import(history.export("2026-12-31")), 1);
-    assert.equal(imported.import(history.export("2027-01-01")), 1);
-    assert.equal(imported.import(history.export()), 1);
-    assert.deepEqual(imported.sessions, history.sessions);
 });
 
 test("summary keeps timing errors, dynamics opportunities and MIDI velocity samples by target", () => {
@@ -165,7 +150,7 @@ test("highest qualifying BPM persists across poor runs, and mastery is revision-
 });
 
 test("the curriculum migration carries mastered BPMs from the specific earlier dynamics revision", () => {
-    const migrated = bundledLesson("jazz-paradiddles-02-04-downbeat-accents");
+    const migrated = catalogLesson("jazz-paradiddles-02-04-downbeat-accents");
     assert.ok(migrated.previousDynamicsRevision);
     const base = {
         lessonId: migrated.id, lessonTitle: migrated.title, lessonRevision: migrated.previousDynamicsRevision,
@@ -265,10 +250,9 @@ test("policy 2 latches at a fractional bar duration and remains authoritative in
     assert.equal(achieved.mastery.peakProgressSeconds, 120);
     assert.ok(achieved.mastery.belowThresholdDurationSeconds > 0);
 
-    const history = new SessionHistory(storage());
-    history.import(JSON.stringify({ version: 1, sessions: [legacy, attempt, achieved] }));
-    assert.deepEqual(parseHistory(history.export()), [legacy, attempt, achieved]);
-    const saved = indexPractice(history.sessions);
+    const sessions = parseHistory(serializeHistory([legacy, attempt, achieved]));
+    assert.deepEqual(sessions, [legacy, attempt, achieved]);
+    const saved = indexPractice(sessions);
     assert.equal(lessonProgress(saved, entry, { currentBpm: bpm }).previouslyMastered, true);
     assert.equal(lessonProgress(saved, { ...entry, lessonRevision: "new" },
         { liveAchievement: meter.achievement }).masteredBpm, null);
@@ -276,38 +260,15 @@ test("policy 2 latches at a fractional bar duration and remains authoritative in
     assert.throws(() => parseHistory(JSON.stringify({ version: 1, sessions: [invalid] })), /Invalid/);
 });
 
-test("history round-trips, deduplicates and preserves data on conflicts, invalid imports or a failed write", () => {
+test("history deduplicates records and rejects conflicts or invalid imports", () => {
     const assessment = new Assessment(lesson, { origin: 0 });
     hit(assessment, 0);
     const session = summary(assessment, 2.1);
-    const fakeStorage = storage();
-    const history = new SessionHistory(fakeStorage);
-    history.save(session);
-    const exported = history.export();
-    assert.equal(new SessionHistory(fakeStorage).import(exported), 0);
-    assert.equal(new SessionHistory(storage()).import(exported), 1);
     const reordered = Object.fromEntries(Object.entries(session).reverse());
-    assert.equal(history.import(JSON.stringify({ version: 1, sessions: [reordered] })), 0);
-    assert.throws(() => history.import(JSON.stringify({ version: 1, sessions: [{ ...session, bpm: 121 }] })), /conflict/);
-    assert.throws(() => history.import(JSON.stringify({ version: 1, sessions: [{ ...session, practiceDate: "2027-02-29" }] })), /Invalid/);
-    assert.throws(() => history.import("broken"), /JSON/);
-    const write = fakeStorage.setItem;
-    fakeStorage.setItem = () => { throw new Error("Quota exceeded"); };
-    history.save({ ...session, id: "second" });
-    assert.match(history.warning, /full/);
-    assert.equal(parseHistory(history.export()).length, 2);
-    assert.equal(fakeStorage.getItem(HISTORY_KEY), exported);
-    fakeStorage.setItem = write;
-    history.retry();
-    assert.equal(history.warning, "");
-    assert.equal(new SessionHistory(fakeStorage).sessions.length, 2);
-    assert.match(new SessionHistory().warning, /unavailable/);
-    fakeStorage.setItem(HISTORY_KEY, "broken");
-    const corrupt = new SessionHistory(fakeStorage);
-    corrupt.save(session);
-    assert.equal(fakeStorage.getItem(HISTORY_KEY), "broken");
-    corrupt.clear();
-    assert.equal(fakeStorage.getItem(HISTORY_KEY), null);
+    assert.deepEqual(parseHistory(serializeHistory([session, reordered])), [session]);
+    assert.throws(() => parseHistory(serializeHistory([session, { ...session, bpm: 121 }])), /conflict/);
+    assert.throws(() => parseHistory(serializeHistory([{ ...session, practiceDate: "2027-02-29" }])), /Invalid/);
+    assert.throws(() => parseHistory("broken"), /JSON/);
 });
 
 test("optional targets must be integer tempos within the supported range", () => {

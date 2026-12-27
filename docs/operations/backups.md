@@ -112,9 +112,13 @@ session parser and progression functions. Keep the input files and report
 private.
 
 ```sh
-task catalog
 node scripts/history-parity.mjs --compare recovered.json original.json
 ```
+
+To include `currentMasteredBpm`, save the [active lesson list](../authoring/catalog.md)
+with `task lessons -- --origin https://your-host --user owner list > active.json`.
+Add `--catalog active.json` to the comparison. Without it, current mastery is
+`null` and the report still checks each recorded revision.
 
 For an origin move, repeat the import and confirm it adds zero sessions.
 Before switching to a new origin, check the MPS-850 and audible sound in Chrome there.

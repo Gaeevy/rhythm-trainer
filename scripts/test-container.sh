@@ -6,22 +6,24 @@ set -eu
     context_test=$(mktemp -d)
     trap 'rm -rf "$context_test"' EXIT
     mkdir "$context_test/source"
-    git ls-files -z | tar -cf - --null -T - | tar -xf - -C "$context_test/source"
+    cp .dockerignore .tool-versions "$context_test/source/"
     cd "$context_test/source"
-    mkdir .rhythm-trainer
+    mkdir -p .rhythm-trainer backend assets/backing test/fixtures/lessons
+    touch backend/app.py test/fixtures/lessons/example.json
     touch .env backend/.env .rhythm-trainer/rhythm-trainer.sqlite3 \
-      assets/rehearsal.sqlite3 lessons/rehearsal.sqlite3-wal
+      assets/rehearsal.sqlite3 assets/backing/rehearsal.sqlite3-wal
     docker build --file - --output "type=local,dest=$context_test/exported" . <<'DOCKER'
 FROM scratch
 COPY . /
 DOCKER
     test -f "$context_test/exported/backend/app.py"
     test -f "$context_test/exported/.tool-versions"
+    test ! -e "$context_test/exported/test"
     test ! -e "$context_test/exported/.env"
     test ! -e "$context_test/exported/backend/.env"
     test ! -e "$context_test/exported/.rhythm-trainer"
     test ! -e "$context_test/exported/assets/rehearsal.sqlite3"
-    test ! -e "$context_test/exported/lessons/rehearsal.sqlite3-wal"
+    test ! -e "$context_test/exported/assets/backing/rehearsal.sqlite3-wal"
 )
 
 docker build --tag rhythm-trainer:rehearsal .

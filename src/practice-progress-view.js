@@ -88,39 +88,26 @@ export class PracticeProgressView {
                 this.update(error.message, true);
             }
         });
-        element("history-clear").addEventListener("click", () => {
-            if (!window.confirm("Clear all detailed practice history from this browser?")) return;
-            try {
-                history.clear();
-                this.update("Detailed practice history cleared.");
-            } catch (error) {
-                this.update(`Could not clear practice history. ${error.message}`, true);
-            }
-        });
         element("history-retry").addEventListener("click", async () => {
             await history.retry();
-            this.update(history.backend ? "" : "Practice history saved.");
+            this.update();
         });
-        if (history.backend) {
-            element("history-clear").hidden = true;
-            element("history-storage-help").textContent = "Exports include sessions waiting to sync. Imports need a server connection.";
-            this.conflictButton = document.createElement("button");
-            this.conflictButton.type = "button";
-            this.conflictButton.textContent = "Export conflicts";
-            this.conflictButton.addEventListener("click", () => this.download(
-                history.exportConflicts(), "rhythm-trainer-history-conflicts.json"));
-            const rebuild = document.createElement("button");
-            rebuild.type = "button";
-            rebuild.textContent = "Rebuild history cache";
-            rebuild.addEventListener("click", async () => {
-                if (!window.confirm("Rebuild saved history from the server? Export a backup and close other Rhythm Trainer tabs first. Sessions waiting to sync will be kept.")) return;
-                try {
-                    await history.rebuildCache();
-                    this.update();
-                } catch (error) { this.update(error.message, true); }
-            });
-            element("history-clear").after(this.conflictButton, rebuild);
-        }
+        this.conflictButton = document.createElement("button");
+        this.conflictButton.type = "button";
+        this.conflictButton.textContent = "Export conflicts";
+        this.conflictButton.addEventListener("click", () => this.download(
+            history.exportConflicts(), "rhythm-trainer-history-conflicts.json"));
+        const rebuild = document.createElement("button");
+        rebuild.type = "button";
+        rebuild.textContent = "Rebuild history cache";
+        rebuild.addEventListener("click", async () => {
+            if (!window.confirm("Rebuild saved history from the server? Export a backup and close other Rhythm Trainer tabs first. Sessions waiting to sync will be kept.")) return;
+            try {
+                await history.rebuildCache();
+                this.update();
+            } catch (error) { this.update(error.message, true); }
+        });
+        element("history-retry").after(this.conflictButton, rebuild);
         this.update();
         this.scheduleMidnight();
     }
@@ -351,7 +338,7 @@ export class PracticeProgressView {
     async exportHistory() {
         const revision = this.history.revision;
         await this.history.refresh();
-        if (this.history.backend && (!this.history.available || revision !== this.history.revision)) return;
+        if (!this.history.available || revision !== this.history.revision) return;
         this.download(this.history.export(), `rhythm-trainer-history-${localDate(Date.now())}.json`);
         this.update("Practice history exported.");
     }

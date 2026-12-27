@@ -60,12 +60,15 @@ The experimental defaults live in [dynamics.js](../../src/dynamics.js).
 | --- | --- | ---: | --- |
 | Relative accent contrast | `max(0, 25 - (meanAccent - meanReference))` | 10 | Once per instrument per finalized bar, with at least four samples in each window and fresh samples in both |
 | Absolute ghost control | `max(0, velocity - ghostMaxVelocity)` | 10 | Each matched ghost note |
-| Normal snare target | `max(0, abs(velocity - baseVelocity) - normalTolerance)` | 7 | Each matched normal stroke with a base target |
+| Normal snare target | `max(0, abs(velocity - baseVelocity) - normalTolerance)` | 4 | Each matched normal stroke with a base target |
 | Absolute accent fallback | `max(0, accentMinVelocity - velocity)` | 10 | Each matched accent with a base target or on an accent-only pad |
 | Dynamic Stability | Population standard deviation of recent velocities | 6 | Each matched stroke after its eligible group reaches eight samples |
 
 With a numeric snare target, use the [derived limits](../practice/controls.md#base-velocity)
 and absolute accent scoring in place of relative contrast on that pad.
+At base 60 with 10% tolerance, normal strokes from 54 through 66 earn full
+credit. Velocities 50 and 70 each earn about 61% credit.
+
 For contrast, each instrument compares accents to its normal strokes if
 present in the lesson, otherwise to its ghosts. The lesson determines the
 objective before practice starts. Each contrast category and each Stability

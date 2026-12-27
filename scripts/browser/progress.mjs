@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { BUNDLED_LESSONS } from "./server.mjs";
+import { catalog as testCatalog } from "./catalog.mjs";
 import { exposeHistoryReader, readBackendSessions } from "./history-data.mjs";
 import { Assessment } from "../../src/assessment.js";
 import { scorePractice } from "../../src/analytics.js";
 import { summarizeSession } from "../../src/session-summary.js";
-import { HISTORY_KEY, SessionEnd, parseHistory } from "../../src/session-history.js";
+import { SessionEnd, parseHistory } from "../../src/session-history.js";
 import { localDate, offsetDays } from "../../src/practice-progress.js";
 import { mockMidi, observePlayback, playing, ready, selectLesson, setBpm, timedKey, waitForLesson } from "./helpers.mjs";
 
@@ -13,7 +13,7 @@ const FIRST_LESSON = "jazz-paradiddles-02-01-straight-eighths";
 const SECOND_LESSON = "jazz-paradiddles-02-02-swing-eighths";
 
 async function sample(entry, date, bpm, bars, id) {
-    const lesson = JSON.parse(await readFile(new URL(`../../lessons/${entry.path}`, import.meta.url), "utf8"));
+    const lesson = JSON.parse(await readFile(new URL(`../../test/fixtures/regressions/${entry.path}`, import.meta.url), "utf8"));
     const assessment = new Assessment(lesson, { origin: 0, bpm });
     for (const [instrument, track] of assessment.tracks) {
         for (let bar = 0; bar < bars; bar++) {
@@ -30,18 +30,17 @@ async function sample(entry, date, bpm, bars, id) {
     });
 }
 
-async function savedHistory(page, backend, count) {
-    if (!backend) return page.evaluate(key => localStorage.getItem(key), HISTORY_KEY);
+async function savedHistory(page, count) {
     const sessions = await readBackendSessions(page, count);
     return sessions.length ? JSON.stringify({ version: 1, sessions }) : null;
 }
 
-export async function practiceProgressFlow(browser, url, { backend = false } = {}) {
-    const first = BUNDLED_LESSONS.find(entry => entry.id === FIRST_LESSON);
-    const second = BUNDLED_LESSONS.find(entry => entry.id === SECOND_LESSON);
+export async function practiceProgressFlow(browser, url) {
+    const first = testCatalog.find(entry => entry.id === FIRST_LESSON);
+    const second = testCatalog.find(entry => entry.id === SECOND_LESSON);
     const context = await browser.newContext({ viewport: { width: 1680, height: 1000 }, hasTouch: true, acceptDownloads: true });
     await mockMidi(context);
-    if (backend) await exposeHistoryReader(context);
+    await exposeHistoryReader(context);
     try {
         const page = await context.newPage();
         const errors = [];
@@ -72,7 +71,7 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
         await timedKey(page, "KeyF", 4);
         await page.waitForFunction(() => Number(document.querySelector("#analytics").dataset.completedBars) >= 2);
         await setBpm(page, 125);
-        const firstExport = await savedHistory(page, backend, 1);
+        const firstExport = await savedHistory(page, 1);
         const [played] = parseHistory(firstExport);
         assert.equal(played.terminationReason, SessionEnd.TEMPO);
         assert.equal(played.bpm, 120);
@@ -87,7 +86,7 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
         assert.equal(await page.locator("#report-scores strong").first().textContent(), String(Math.round(played.sessionScores.overall)));
         await page.keyboard.press("Escape");
         await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
-        assert.equal(await savedHistory(page, backend, 1), firstExport);
+        assert.equal(await savedHistory(page, 1), firstExport);
         assert.equal(await page.locator("#daily-time").textContent(), "<1 / 25 min");
         await page.reload();
         await waitForLesson(page, first.id);
@@ -192,21 +191,11 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
 
         await page.locator("#practice-panel > summary").click();
         await importSessions(previousDayExport, 0);
-        if (backend) {
-            assert.equal(await page.locator("#history-clear").isVisible(), false);
-            assert.equal(await page.locator("#daily-time").textContent(), "32 / 25 min");
-        } else {
-            page.once("dialog", dialog => dialog.dismiss());
-            await page.locator("#history-clear").click();
-            assert.equal(await page.locator("#daily-time").textContent(), "32 / 25 min");
-            page.once("dialog", dialog => dialog.accept());
-            await page.locator("#history-clear").click();
-            assert.equal(await page.locator("#daily-time").textContent(), "0 / 25 min");
-        }
+        assert.equal(await page.locator("#daily-time").textContent(), "32 / 25 min");
         assert.equal(await page.locator("#bpm-level").textContent(), "125");
         assert.match(await page.locator("#session-duration-label").textContent(), /Last session · 120 BPM/);
 
-        const twoPads = BUNDLED_LESSONS.find(entry => entry.id === "jazz-paradiddles-02-10-downbeat-accents-with-hi-hat");
+        const twoPads = testCatalog.find(entry => entry.id === "jazz-paradiddles-02-10-downbeat-accents-with-hi-hat");
         const past = offsetDays(today, -3).getTime();
         await importSessions([await sample(twoPads, past, 65, 1170, "long-practice")], 1);
         await selectLesson(page, twoPads.id);
@@ -252,9 +241,7 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
         const free = (await readDailyExport(localDate(today))).find(session => session.lessonId === "free-play");
         assert.ok(free.loggedDurationMs >= 1000);
         assert.equal(free.bpm, 100);
-        if (backend) {
-            await page.waitForFunction(() => document.querySelector("#history-status").textContent === "Practice history synced.");
-        }
+        await page.waitForFunction(() => document.querySelector("#history-status").textContent === "Practice history synced.");
         await page.keyboard.press("Escape");
         await page.locator("#free-play").uncheck();
         assert.equal(await page.locator("#bpm-level").textContent(), "300");
@@ -263,11 +250,11 @@ export async function practiceProgressFlow(browser, url, { backend = false } = {
     } finally { await context.close(); }
 }
 
-export async function liveMasteryFlow(browser, url, { backend = false } = {}) {
-    const first = BUNDLED_LESSONS.find(entry => entry.id === FIRST_LESSON);
+export async function liveMasteryFlow(browser, url) {
+    const first = testCatalog.find(entry => entry.id === FIRST_LESSON);
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     await mockMidi(context, { ports: ["kit"] });
-    if (backend) await exposeHistoryReader(context);
+    await exposeHistoryReader(context);
     try {
         const page = await context.newPage();
         const errors = [];
@@ -282,7 +269,7 @@ export async function liveMasteryFlow(browser, url, { backend = false } = {}) {
         const meter = page.locator("#live-mastery");
         const bar = page.locator("#live-mastery-bar");
         const progress = () => bar.evaluate(node => node.value);
-        const saved = count => savedHistory(page, backend, count);
+        const saved = count => savedHistory(page, count);
         const screenshot = async name => {
             if (new URL(url).pathname === "/") {
                 await page.screenshot({ path: `/tmp/rhythm-panel-v2-${name}.png`, fullPage: true });
@@ -398,10 +385,10 @@ export async function liveMasteryFlow(browser, url, { backend = false } = {}) {
     } finally { await context.close(); }
 }
 
-export async function swingGeneratorFlow(browser, url, { backend = false } = {}) {
+export async function swingGeneratorFlow(browser, url) {
     const context = await browser.newContext();
     await mockMidi(context);
-    if (backend) await exposeHistoryReader(context);
+    await exposeHistoryReader(context);
     try {
         const page = await context.newPage();
         await page.goto(url);
@@ -430,7 +417,7 @@ export async function swingGeneratorFlow(browser, url, { backend = false } = {})
             if (i === 0) await page.locator("#start-stop").click();
             else await page.locator("#kickHits").selectOption("0");
         }
-        const [first, second] = parseHistory(await savedHistory(page, backend, 2));
+        const [first, second] = parseHistory(await savedHistory(page, 2));
         assert.equal(first.lessonId, "swing-generator-s3-k1-b4");
         assert.equal(second.lessonId, first.lessonId);
         assert.notEqual(first.generator.seed, second.generator.seed);

@@ -87,7 +87,9 @@ export async function compactPanelFlow(browser, url) {
         assert.equal(await fill(snare), "");
         await assertGrid(page);
 
-        await page.locator("#lesson-panel > summary").click();
+        const lessonPanel = panel.locator("#lesson-panel:last-child");
+        assert.equal(await lessonPanel.evaluate(node => node.open), false);
+        await lessonPanel.locator("summary").click();
         await page.locator("#base-free").check();
         // Update a specific pad's calibration through the normal controls.
         await page.locator("#practice-panel > summary").click();
@@ -187,6 +189,8 @@ export async function compactPanelFlow(browser, url) {
         ]) {
             await page.setViewportSize({ width, height });
             assert.equal(await panel.evaluate(node => node.getBoundingClientRect().width), sidebarWidth);
+            assert.ok(await lessonPanel.evaluate(node =>
+                Math.abs(node.getBoundingClientRect().bottom - node.parentElement.getBoundingClientRect().bottom) < 1));
             await assertGrid(page);
             assert.equal(await panel.locator(".analytics-pad-header").textContent(), "PadTimingDynStab");
             if (width === 1440) await screenshot("complex-1440");

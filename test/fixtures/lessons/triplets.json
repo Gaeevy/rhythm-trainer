@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "id": "test-triplets",
+  "group": "Examples",
+  "order": 2,
+  "title": "Alternating triplets",
+  "practice": {
+    "bpm": 80,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "straight"},
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 32, 64, 96, 128, 160],
+      "sticking": "RLRLRL"
+    }
+  ]
+}

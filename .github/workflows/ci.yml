@@ -28,15 +28,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [practice, notation, static]
+        suite: [practice, notation]
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-toolchain
       - run: npx playwright install --with-deps chrome
-      - if: matrix.suite == 'static'
-        run: task test:browser:static -- --smoke
-      - if: matrix.suite != 'static'
-        run: task test:browser:backend -- --group ${{ matrix.suite }}
+      - run: task test:browser:backend -- --group ${{ matrix.suite }}
 
   container:
     runs-on: ubuntu-latest

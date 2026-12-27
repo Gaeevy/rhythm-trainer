@@ -44,7 +44,7 @@ them back in context.
 
 ## Write the lessons
 
-- Keep all sections for one song in `lessons/Songs/<song title>/`. Use the
+- Set `group` to `Songs/<song title>` for all sections of one song. Use the
   shared [lesson schema and naming rules](lessons.md#add-a-lesson). When
   editing an existing song, keep its lesson IDs so saved selection and tempo
   still resolve.

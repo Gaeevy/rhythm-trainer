@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "id": "test-dynamics",
+  "group": "Examples",
+  "order": 1,
+  "title": "Normal, accent and ghost",
+  "practice": {
+    "bpm": 70,
+    "targetBpm": 100,
+    "baseVelocity": 60,
+    "stabilityTracks": [
+      "snare"
+    ]
+  },
+  "timeSignature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "straight"},
+  "tracks": [
+    {
+      "instrument": "snare",
+      "notes": [0, 48, 96, 144, 192, 240, 288, 336],
+      "dynamics": {
+        "accents": [0, 192],
+        "ghosts": [144, 336]
+      }
+    }
+  ]
+}

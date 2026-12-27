@@ -46,7 +46,9 @@ fixture and confirms that a restored session cookie has been revoked.
    the interactive prompt and keep it in the owner's password manager.
    [Railway SSH](https://docs.railway.com/cli/ssh) ·
    [Account commands](../development/setup.md#account-commands)
-5. Confirm Railway marks the deployment ready. From the public origin,
+5. A new volume starts without lessons. For recovery, [restore the SQLite backup](backups.md#roll-back-or-restore).
+   For a new installation, use the [owner CLI](../authoring/catalog.md) to add lessons.
+6. Confirm Railway marks the deployment ready. From the public origin,
    verify `/healthz` returns `{"status":"ok"}`, the entry page loads and its
    hashed assets load. Under the synthetic account, verify sign-in,
    HTTPS cookie flags, origin checks, import and export, and that the history

@@ -14,7 +14,7 @@ from scripts.site import ROOT, build_site
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    return build_site(ROOT, output=tmp_path_factory.mktemp("backend") / "site", backend=True)
+    return build_site(ROOT, output=tmp_path_factory.mktemp("backend") / "site")
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ async def test_health_and_index(client: AsyncClient) -> None:
     assert index.status_code == 200
     assert index.headers["content-type"].startswith("text/html")
     assert index.headers["cache-control"] == "no-cache"
-    assert '<meta name="rhythm-trainer-mode" content="backend">' in index.text
+    assert "<main inert>" in index.text
     revalidated = await client.get("/", headers={"If-None-Match": index.headers["etag"]})
     assert revalidated.status_code == 304
     assert revalidated.headers["cache-control"] == "no-cache"
@@ -56,13 +56,13 @@ async def test_runtime_asset_types_and_cache(client: AsyncClient, site: Path) ->
     assert base is not None
     release = base[1]
     wave = next((site / release / "assets").rglob("*.wav")).relative_to(site / release)
-    midi = next((site / release / "lessons").rglob("*.mid")).relative_to(site / release)
-    lesson = next((site / release / "lessons").rglob("*.json")).relative_to(site / release)
+    midi = next((site / release / "assets/backing").rglob("*.mid")).relative_to(site / release)
+    assert not (site / release / "lessons").exists()
+    assert not (site / release / "generated").exists()
     for path, content_types in (
         ("src/app.js", ("text/javascript", "application/javascript")),
-        ("generated/lesson-catalog.js", ("text/javascript", "application/javascript")),
         ("style.css", "text/css"),
-        (lesson, "application/json"),
+        ("config/drumkits/mps-850.json", "application/json"),
         (wave, "audio/"),
         (midi, "audio/"),
     ):

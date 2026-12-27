@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { VOLUME_MAX, positionFromVolume } from "../../src/volume.js";
 import { FIXTURE_LESSONS } from "../fixtures/lessons.js";
-import { BUNDLED_LESSONS, runtimeRoot } from "./server.mjs";
+import { catalog as testCatalog } from "./catalog.mjs";
 import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
 
 export async function backingFlow(browser, url) {
@@ -166,11 +166,11 @@ export async function practiceFlow(browser, url) {
         await page.goto(url);
         await ready(page);
 
-        const folders = new Set(BUNDLED_LESSONS.map(lesson => lesson.group.split("/")[0]));
+        const folders = new Set(testCatalog.map(lesson => lesson.group.split("/")[0]));
         folders.add("Test fixtures");
         assert.equal(await page.locator("#lesson-menu > [data-folder]").count(), folders.size);
-        for (const { id } of BUNDLED_LESSONS) {
-            const lesson = JSON.parse(await readFile(resolve(runtimeRoot, "lessons", BUNDLED_LESSONS.find(lesson => lesson.id === id).path), "utf8"));
+        for (const { id } of testCatalog) {
+            const lesson = JSON.parse(await readFile(resolve("test/fixtures/regressions", testCatalog.find(lesson => lesson.id === id).path), "utf8"));
             await selectLesson(page, id);
             await waitForLesson(page, id);
             assert.deepEqual(await page.locator("#notation-instruments button").evaluateAll(buttons => buttons.map(button => button.dataset.instrument)),
@@ -361,34 +361,34 @@ export async function failureRecovery(browser, url) {
     await mockFixtureLessons(context);
     try {
         const page = await context.newPage();
-        await page.route("**/generated/lesson-catalog.js", route => route.abort("connectionfailed"));
+        await page.route("**/api/v1/lessons", route => route.abort("connectionfailed"));
         await page.goto(url);
         await page.getByRole("button", { name: "Reload page", exact: true }).waitFor();
         assert.equal(await page.locator("#start-stop").isDisabled(), true);
-        await page.unroute("**/generated/lesson-catalog.js");
+        await page.unroute("**/api/v1/lessons");
         await page.getByRole("button", { name: "Reload page", exact: true }).click();
         await ready(page);
         const previousId = await page.locator("#lesson").getAttribute("data-loaded-id");
-        await page.route("**/lessons/basic-straight.json", route => route.fulfill({ contentType: "application/json", body: "{bad}" }));
+        await page.route("**/api/v1/lessons/basic-straight", route => route.fulfill({ contentType: "application/json", body: "{bad}" }));
         await selectLesson(page, "basic-straight");
         await page.locator("#lesson-error").waitFor();
         assert.match(await page.locator("#lesson-error").textContent(), /invalid JSON/);
         assert.equal(await page.locator("#lesson").getAttribute("data-loaded-id"), previousId);
         assert.equal(await page.locator("#start-stop").isEnabled(), true);
-        await page.unroute("**/lessons/basic-straight.json");
+        await page.unroute("**/api/v1/lessons/basic-straight");
         // A late success or failure must not replace the newer chosen lesson.
         for (const staleFailure of [false, true]) {
             const pending = new Promise(resolve => { releaseLesson = resolve; });
             let requested;
             const requestStarted = new Promise(resolve => { requested = resolve; });
-            const pattern = "**/lessons/basic-straight.json";
+            const pattern = "**/api/v1/lessons/basic-straight";
             await page.route(pattern, async route => {
                 requested();
                 await pending;
                 await route.fulfill({ contentType: "application/json", body: staleFailure ? "{bad}"
                     : JSON.stringify(FIXTURE_LESSONS["basic-straight"]) });
             });
-            const finished = page.waitForResponse(response => response.url().endsWith("/lessons/basic-straight.json"));
+            const finished = page.waitForResponse(response => response.url().endsWith("/api/v1/lessons/basic-straight"));
             await selectLesson(page, "basic-straight");
             await requestStarted;
             await selectLesson(page, "swing-ride");
@@ -405,7 +405,7 @@ export async function failureRecovery(browser, url) {
         await page.waitForFunction(() => document.querySelectorAll("#notation-instruments button").length === 3);
         const fastLesson = structuredClone(FIXTURE_LESSONS["basic-straight"]);
         fastLesson.bpm = 400;
-        await page.route("**/lessons/basic-straight.json", route => route.fulfill({ contentType: "application/json", body: JSON.stringify(fastLesson) }));
+        await page.route("**/api/v1/lessons/basic-straight", route => route.fulfill({ contentType: "application/json", body: JSON.stringify(fastLesson) }));
         await selectLesson(page, "swing-ride");
         await page.waitForFunction(() => document.querySelectorAll("#notation-instruments button").length === 2);
         await selectLesson(page, "basic-straight");

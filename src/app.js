@@ -4,7 +4,7 @@ import { SWING_GENERATOR, SWING_OPTIONS, DEFAULT_SWING, generateSwing } from "./
 import { LessonPicker } from "./lesson-picker.js";
 import { VOLUME_MAX, volumeFromPosition, positionFromVolume } from "./volume.js";
 import { practiceBpm, bpmFromPosition, positionFromBpm, MIN_BPM, MAX_BPM } from "./tempo.js";
-import { bundledLesson, lessonGroups, neighboringLessons, loadBundledLesson, loadServerCatalog } from "./lesson-catalog.js";
+import { catalogLesson, lessonGroups, neighboringLessons, loadCatalogLesson, loadServerCatalog } from "./lesson-catalog.js";
 import { loadBackingMidi } from "./backing-file.js";
 import { DrumAudio } from "./audio.js";
 import { Playback } from "./playback.js";
@@ -23,7 +23,7 @@ import { INSTRUMENTS } from "./instruments.js";
 import { bindSliderKeys } from "./slider-keys.js";
 import { AnalyticsView } from "./analytics-view.js";
 import { dynamicsObjectives, effectiveDynamicsThresholds, noteDynamic, validVelocityPercentages, validDynamicsThresholds } from "./dynamics.js";
-import { HISTORY_KEY, SessionEnd, SessionHistory } from "./session-history.js";
+import { SessionEnd } from "./session-history.js";
 import { summarizeFreePlay, summarizeSession } from "./session-summary.js";
 import { PracticeProgressView } from "./practice-progress-view.js";
 import { fullLessonConfiguration, MasteryMeter } from "./mastery-meter.js";
@@ -103,10 +103,9 @@ const notationView = new NotationView({
 
 let browserStorage;
 try { browserStorage = window.localStorage; } catch { /* Storage can be disabled; input still works. */ }
-const backendMode = document.querySelector('meta[name="rhythm-trainer-mode"]')?.content === "backend";
 let midiEnabled = false;
 let updateAccount;
-const history = backendMode ? await createSyncedHistory() : new SessionHistory(browserStorage);
+const history = await createSyncedHistory();
 
 async function createSyncedHistory() {
     const { SyncedHistory } = await import("./synced-history.js");
@@ -128,7 +127,6 @@ async function createSyncedHistory() {
     try {
         await loadServerCatalog();
     } catch (error) {
-        // A returning player can still use the packaged lessons during an API outage.
         if (synced.verified) throw error;
         element("catalog-warning").hidden = false;
     }
@@ -179,11 +177,6 @@ const progressView = new PracticeProgressView(history, lessonPicker, () => ({
     entry: activeEntry,
     masteryMeter, masteryEligible, currentBpm,
 }));
-window.addEventListener("storage", event => {
-    if (backendMode || event.storageArea !== browserStorage || (event.key !== HISTORY_KEY && event.key !== null)) return;
-    history.refresh();
-    progressView.update();
-});
 for (const id of ["lesson-previous", "lesson-next"]) {
     element(id).addEventListener("click", () => loadLesson(element(id).value));
 }
@@ -233,7 +226,7 @@ function updateKeyHints() {
 }
 
 function updateLessonPicker() {
-    const entry = bundledLesson(activeLessonId ?? preferences.lastBundledLessonId);
+    const entry = catalogLesson(activeLessonId ?? preferences.lastBundledLessonId);
     velocityControl.load(lesson, freePlay || loading ? undefined : selectedBase());
     swingControls.hidden = freePlay || loading || entry !== SWING_GENERATOR;
     lessonPicker.select(entry);
@@ -444,12 +437,12 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
     try {
         const { lesson: nextLesson, url, entry } = id === SWING_GENERATOR.id
             ? generateSwing(preferences.swingGenerator ?? DEFAULT_SWING)
-            : await loadBundledLesson(id);
+            : await loadCatalogLesson(id);
         if (request !== lessonRequest) return;
         lesson = nextLesson;
         lessonUrl = url;
         activeLessonId = id;
-        activeEntry = entry ?? bundledLesson(id);
+        activeEntry = entry ?? catalogLesson(id);
         generatorPlayed = false;
         updateAccompaniment();
         lastSession = previousAttempt();
@@ -478,7 +471,7 @@ async function loadLesson(id = lessonSelect.value, { initial = false } = {}) {
             updateLessonPicker();
             freePlayInput.disabled = !lesson;
             lessonSelect.disabled = false;
-            startButton.disabled = !lesson || (backendMode && (!history.available || history.loadingAccount));
+            startButton.disabled = !lesson || !history.available || history.loadingAccount;
             startButton.removeAttribute("aria-busy");
         }
     }
@@ -509,7 +502,7 @@ startButton.addEventListener("click", async () => {
         stop();
         return;
     }
-    if (loading || !lesson || (backendMode && (!history.available || history.loadingAccount))) return;
+    if (loading || !lesson || !history.available || history.loadingAccount) return;
     const invalidSetting = [toleranceInput, latencyInput, ...Object.values(dynamicsInputs), ...Object.values(percentInputs)]
         .find(input => !input.validity.valid);
     if (!freePlay && invalidSetting) {
@@ -747,7 +740,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", () => { stop("Stopped", SessionEnd.EXIT); midi.disconnect(); });
 window.addEventListener("pageshow", event => {
-    if (event.persisted && (!backendMode || history.available)) midi.connect();
+    if (event.persisted && history.available) midi.connect();
 });
 renderMidi(midi);
 countInInput.checked = preferences.countIn;
@@ -770,15 +763,13 @@ updateKeyHints();
 updateLessonPicker();
 loadLesson(preferences.lastBundledLessonId, { initial: true });
 
-if (backendMode) {
-    updateAccount = () => {
-        if (history.available !== midiEnabled) {
-            midiEnabled = history.available;
-            if (midiEnabled) midi.connect();
-            else midi.disconnect();
-        }
-        startButton.disabled = loading || !lesson || !history.available || history.loadingAccount;
-        progressView.update();
-    };
-    updateAccount();
-} else midi.connect();
+updateAccount = () => {
+    if (history.available !== midiEnabled) {
+        midiEnabled = history.available;
+        if (midiEnabled) midi.connect();
+        else midi.disconnect();
+    }
+    startButton.disabled = loading || !lesson || !history.available || history.loadingAccount;
+    progressView.update();
+};
+updateAccount();

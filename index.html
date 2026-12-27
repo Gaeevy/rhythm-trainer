@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
+  <main inert>
     <header class="page-header">
       <h1 class="wordmark"><span class="logo" aria-hidden="true">▥</span> RHYTHM TRAINER</h1>
       <button id="daily-practice" type="button" popovertarget="practice-activity" aria-haspopup="dialog">
@@ -41,7 +41,7 @@
         </div>
       </section>
     </header>
-    <p id="catalog-warning" class="history-warning" role="status" hidden>Using packaged lessons. Reload when connected to get the current catalog.</p>
+    <p id="catalog-warning" class="history-warning" role="status" hidden>Lesson catalog unavailable. Use Swing Generator or reload when connected.</p>
     <p id="history-warning" class="history-warning" role="status" hidden></p>
     <section class="practice" aria-label="Drum lesson playback">
       <div class="lesson-controls">
@@ -176,8 +176,6 @@
           <p class="report-note">Last 30 practice dates · Latest measured result per day and BPM for this lesson revision, input, tracks and scoring version. Choose a cell to inspect that session.</p>
         </section>
       </dialog>
-      </aside>
-      </div>
       <details id="lesson-panel" class="settings-panel" hidden>
         <summary>LESSON SETTINGS</summary>
         <div class="practice-content">
@@ -189,6 +187,8 @@
           </div>
         </div>
       </details>
+      </aside>
+      </div>
       <details id="practice-panel" class="settings-panel">
         <summary>PRACTICE SETTINGS</summary>
         <div class="practice-content">
@@ -220,10 +220,9 @@
               <button id="history-export" type="button">Export JSON</button>
               <button id="history-import" type="button">Import JSON</button>
               <input id="history-file" type="file" accept=".json,application/json" hidden>
-              <button id="history-clear" type="button">Clear history</button>
               <button id="history-retry" type="button" hidden>Retry saving</button>
             </div>
-            <p id="history-storage-help" class="settings-help">History is stored in this browser for this site.</p>
+            <p id="history-storage-help" class="settings-help">Exports include sessions waiting to sync. Imports need a server connection.</p>
             <p id="history-status" class="settings-status" role="status"></p>
           </details>
           <p id="guide-sound-status" class="settings-help" role="status">Guide drums: acoustic recordings load on first Start.</p>

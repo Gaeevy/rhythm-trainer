@@ -12,7 +12,7 @@ test("v1 can replay a saved sequence and matches the Swing ride exercise", () =>
     const saved = JSON.parse(JSON.stringify(entry.generator));
     assert.deepEqual(generateSwing(saved, saved.seed).lesson, lesson);
     assert.deepEqual(lesson.tracks[2].notes.slice(0, 12), [64, 192, 448, 576, 832, 864, 1216, 1248, 1600, 1824, 1984, 2208]);
-    const base = parseLesson(readFileSync(new URL("../lessons/Swing/swing-ride.json", import.meta.url), "utf8"));
+    const base = parseLesson(readFileSync(new URL("./fixtures/regressions/Swing/swing-ride.json", import.meta.url), "utf8"));
     for (const [index, track] of base.tracks.entries()) {
         assert.equal(lesson.tracks[index].instrument, track.instrument);
         assert.deepEqual(lesson.tracks[index].notes.filter(tick => tick < TICKS_PER_BAR), track.notes);

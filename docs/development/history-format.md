@@ -13,7 +13,10 @@ hits and extras have no velocity category. Scoring version 4 uses Dynamics
 algorithm 3 with a normal stroke objective, its tolerance and width.
 A numeric target is stored at `assessment.dynamicsByInstrument.snare.baseVelocity`.
 An absent field means no base target. New sessions record the effective
-normal tolerance in MIDI units in `dynamics.normalTolerance` (zero without a target). Version 3 keeps Dynamics algorithm 2.
+normal tolerance in MIDI units in `dynamics.normalTolerance` (zero without a target).
+New sessions use `dynamics.normalWidth` 4. Earlier version 4 sessions retain
+their recorded width of 7 and their original scores.
+Scoring version 3 keeps Dynamics algorithm 2.
 Both use Stability algorithm 2 with the recorded width and weight. New `dynamics` aggregates
 contain the applicable objectives per instrument, their evaluation counts
 and quality sums, and the scoring defaults. `assessment.dynamicsByInstrument`
@@ -26,8 +29,8 @@ History keeps velocity aggregates and practice durations across versions.
 
 ### Session records
 
-[Static history](../../src/session-history.js) stores the v1 envelope under
-`rhythm-trainer.history.v1` in localStorage. Each record has a session ID, lesson
+[History exports](../../src/session-history.js) use the v1 envelope.
+Each record has a session ID, lesson
 identity and revision, timestamps and local practice date, BPM, active,
 assessed and logged durations, date splits, completed bars and loops, track
 configuration, input mode, stop reason, scoring version and effective
@@ -127,10 +130,8 @@ use the same logged duration.
 
 The live achievement contributes to lesson progression before finalization.
 The app finalizes before changing assessment configuration and writes
-history once per session. Both modes retain a session in memory if a write
-fails and include that session in exports. Static mode rereads localStorage when
-saving. Separate static tabs can still race during read and write. FastAPI
-mode uses a durable queue and an IndexedDB history cache. The last Score
+history once per session. The app retains a session in memory if a write
+fails and includes that session in exports. It uses a durable queue and an IndexedDB history cache. The last Score
 card uses separate local storage. [Browser sync](backend.md#browser-sync)
 
 See [Checks](testing.md#checks) for the focused Practice Progress and Live Mastery Meter suite.

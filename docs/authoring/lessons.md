@@ -2,18 +2,16 @@
 
 ## Add a lesson
 
-For FastAPI use the [catalog CLI](catalog.md). For `task dev:static`, add a
-JSON file under [lessons/](../../lessons/) and refresh the page.
+Use the [catalog CLI](catalog.md) to add or change a lesson.
 See [Add or change a song](songs.md) for song excerpts. The existing exercise
 folders group by feel, source or technique. `Straight Exercises/` follows “Single
 16th-Note Subdivisions on the Snare” in *The Breakbeat Bible*.
 
-Use a lowercase hyphenated filename. Keep the file near related lessons.
 Version 3 uses three fields to place a lesson in the menu.
 
 - `id` is unique across the catalog. Use lowercase letters, digits and single
   hyphens between words. Reserve `free-play` and `swing-generator`. Keep the ID
-  when moving or renaming a file to preserve selection, tempo and history.
+  when moving or renaming a lesson to preserve selection, tempo and history.
 - `group` names a folder or a path such as `Songs/Californication`. Groups
   sort alphabetically. Separate nonempty folder names with `/`.
 - `order` is a positive integer unique within the group. For songs, number
@@ -24,8 +22,8 @@ Use sentence case and number exercise titles from 01, as in
 For songs use a section and its local number, as in `Chorus 02 · Snare double`.
 The title is a display label. Changing it keeps the same menu position.
 
-Save any [MIDI clip](#backing-track) beside its song or exercise JSON. Run the
-[checks](../development/testing.md#checks) and try the lesson.
+Follow the [backing asset rules](catalog.md#backing-assets) for MIDI clips.
+Try the lesson locally before publishing.
 
 ## JSON schema
 
@@ -77,10 +75,8 @@ Version 2 and 3 snare, tom and crash tracks can include one `L` or `R` per note 
 
 ### Legacy lessons
 
-Versions 1 and 2 use the filename stem as ID, the parent folder as group,
-`time_signature` for meter and top-level `bpm`, optional `targetBpm` and optional
-`stabilityTracks`. They follow numbered v3 entries in mixed groups. Legacy-only
-song groups retain section and title sorting. Version 1 uses literal rhythms
+Versions 1 and 2 use `time_signature` for meter and top-level `bpm`, optional `targetBpm` and optional
+`stabilityTracks`. Version 1 uses literal rhythms
 without `notation` and allows 1–16 bars. Version 2 allows 1–32 bars.
 
 ### Dynamics
@@ -162,7 +158,7 @@ fields/units and notes outside the group's slots are rejected.
 Unit 8 uses the containing quarter beat: slots 576/608/640. Another instrument
 can fill a silent slot on the same grid. Unit 16 uses the containing half-beat:
 `{"instrument":"ride","tick":144,"unit":16}` identifies slots 144/160/176.
-Adjacent half-beat groups are allowed. See [Come Undone (Placebo)](../../lessons/Songs/Come%20Undone%20%28Placebo%29/placebo-come-undone.json)
+Adjacent half-beat groups are allowed. See [Come Undone (Placebo)](../../test/fixtures/regressions/Songs/Come%20Undone%20%28Placebo%29/placebo-come-undone.json)
 for sixteenth triplets with rests.
 
 ## Notation limits

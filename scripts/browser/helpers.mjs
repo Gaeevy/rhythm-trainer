@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { positionFromBpm } from "../../src/tempo.js";
 import { FIXTURE_LESSONS } from "../fixtures/lessons.js";
-import { BUNDLED_LESSONS } from "./server.mjs";
+import { catalog as testCatalog } from "./catalog.mjs";
 
 export async function mockMidi(context, options = {}) {
     // Never enumerate the developer's real devices in automated browser checks.
@@ -28,20 +28,17 @@ export async function mockMidi(context, options = {}) {
 }
 
 export async function mockFixtureLessons(context) {
-    const catalog = [...BUNDLED_LESSONS, ...Object.entries(FIXTURE_LESSONS).map(([id, lesson]) => ({ id, title: lesson.title, path: `${id}.json`, group: "Test fixtures", lessonRevision: `test-${id}` }))];
+    const catalog = [...testCatalog, ...Object.entries(FIXTURE_LESSONS).map(([id, lesson]) => ({ id, title: lesson.title, path: `${id}.json`, group: "Test fixtures", lessonRevision: `test-${id}` }))];
     await context.route("**/api/v1/lessons", route => route.fulfill({ json: catalog }));
-    await context.route("**/generated/lesson-catalog.js", route => route.fulfill({
-        contentType: "text/javascript", body: `export const BUNDLED_LESSONS = ${JSON.stringify(catalog)};`,
-    }));
     for (const [id, lesson] of Object.entries(FIXTURE_LESSONS)) {
-        await context.route(`**/lessons/${id}.json`, route => route.fulfill({
+        await context.route(`**/api/v1/lessons/${id}`, route => route.fulfill({
             contentType: "application/json", body: JSON.stringify(lesson),
         }));
     }
 }
 
 export async function selectLesson(page, id) {
-    const group = BUNDLED_LESSONS.find(entry => entry.id === id)?.group ?? "Test fixtures";
+    const group = testCatalog.find(entry => entry.id === id)?.group ?? "Test fixtures";
     await page.locator("#lesson").click();
     const path = [];
     for (const part of group.split("/")) {

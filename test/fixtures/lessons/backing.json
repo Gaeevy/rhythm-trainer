@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "id": "test-backing",
+  "group": "Songs/Autumn Leaves",
+  "order": 1,
+  "title": "MIDI accompaniment",
+  "practice": {
+    "bpm": 80,
+    "targetBpm": null,
+    "stabilityTracks": []
+  },
+  "timeSignature": [4, 4],
+  "bars": 1,
+  "notation": {"feel": "straight"},
+  "tracks": [
+    {
+      "instrument": "kick",
+      "notes": [0, 192]
+    },
+    {
+      "instrument": "snare",
+      "notes": [96, 288]
+    }
+  ],
+  "backing": {
+    "midi": "autumn-leaves.mid",
+    "bars": 4
+  }
+}

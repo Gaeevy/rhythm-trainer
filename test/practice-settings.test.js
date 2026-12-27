@@ -1,3 +1,4 @@
+import "../scripts/fixtures/catalog.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { defaultPracticeSettings, loadPracticeSettings, savePracticeSettings, validPracticeSettings, PRACTICE_SETTINGS_KEY } from "../src/practice-settings.js";
@@ -116,7 +117,7 @@ test("old generic hi-hat preferences become closed hi-hat without resetting cont
     assert.equal(settings.latencyOffsetMs, 23);
 });
 
-test("removing a selected repository lesson preserves other practice preferences", () => {
+test("removing a selected catalog lesson preserves other practice preferences", () => {
     const saved = { ...defaultPracticeSettings(), lastBundledLessonId: "basic-straight", guideVolume: 23, latencyOffsetMs: 12 };
     const loaded = loadPracticeSettings({ getItem: () => JSON.stringify(saved) });
     assert.equal(loaded.warning, "");

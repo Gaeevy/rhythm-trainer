@@ -1,6 +1,7 @@
 """Rehearse release and recovery with a disposable Docker database."""
 
 import argparse
+import json
 import re
 import secrets
 import shutil
@@ -89,7 +90,7 @@ def static_checks(client: httpx.Client) -> None:
     """Check production host restrictions, static assets and API routing."""
     shell = client.get("/")
     assert shell.status_code == 200 and shell.headers["cache-control"] == "no-cache"
-    assert 'content="backend"' in shell.text
+    assert "<main inert>" in shell.text
     runtime = re.search(r'<base href="\./(runtime/[a-f0-9]{16}/)">', shell.text)
     assert runtime
     for path, mime in (("src/app.js", "javascript"), ("assets/drums/snare.wav", "audio/")):
@@ -167,7 +168,8 @@ def rehearse(image: str, scratch: Path) -> None:
         cookie = sign_in(client, password)
         headers = {"Cookie": cookie, "Origin": ORIGIN, "Content-Type": "application/json"}
         lessons = "/api/v1/lessons"
-        sample = client.get(f"{lessons}/basic-01-singles", headers=headers).json()
+        assert client.get(lessons, headers=headers).json() == []
+        sample = json.loads((ROOT / "test/fixtures/lessons/dynamics.json").read_text())
         sample.update(id="container-test", group="Container")
         assert client.post(lessons, headers=headers, json=sample).status_code == 201
         endpoint = "/api/v1/practice-history/import"

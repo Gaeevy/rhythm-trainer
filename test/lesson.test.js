@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
 import test from "node:test";
 import { LessonValidationError, parseLesson, validateLesson } from "../src/lesson.js";
 import { parseBackingMidi } from "../src/backing-midi.js";
 import { Assessment } from "../src/assessment.js";
 
-import { BUNDLED_LESSONS } from "../generated/lesson-catalog.js";
+import { regressionCatalog } from "../scripts/fixtures/catalog.js";
 
 function example() {
     return {
@@ -15,28 +14,20 @@ function example() {
     };
 }
 
-test("all bundled lessons parse and validate", async () => {
-    const directory = new URL("../lessons/", import.meta.url);
-    const entries = await readdir(directory, { recursive: true });
-    const files = entries.filter(file => file.endsWith(".json"));
-    assert.deepEqual(files.sort(), BUNDLED_LESSONS.map(({ path }) => path).sort(),
-        "Each lesson JSON must have exactly one entry in the generated catalog");
-    const backingFiles = new Set();
-    for (const file of files) {
-        const url = new URL(`./${file}`, directory);
-        const lesson = parseLesson(await readFile(url, "utf8"));
-        if (lesson.version === 3) {
-            const entry = BUNDLED_LESSONS.find(item => item.path === file);
-            for (const field of ["id", "group", "order", "title"]) assert.equal(entry[field], lesson[field], file);
-            assert.equal(entry.targetBpm ?? null, lesson.practice.targetBpm, file);
+test("development and regression fixtures validate with their packaged MIDI", async () => {
+    for (const suite of ["lessons", "regressions"]) {
+        const directory = new URL("./fixtures/" + suite + "/", import.meta.url);
+        const files = await readdir(directory, { recursive: true });
+        for (const file of files.filter(file => file.endsWith(".json"))) {
+            const lesson = parseLesson(await readFile(new URL(file, directory), "utf8"));
+            if (suite === "regressions") assert.equal(file, lesson.group + "/" + lesson.id + ".json");
+            const { midi, bars } = lesson.backing ?? {};
+            if (midi) {
+                const url = new URL("../assets/backing/" + lesson.group + "/" + midi, import.meta.url);
+                parseBackingMidi(await readFile(url), bars);
+            }
         }
-        const { midi, bars } = lesson.backing ?? {};
-        if (!midi) continue;
-        backingFiles.add(join(dirname(file), midi));
-        parseBackingMidi(await readFile(new URL(midi, url)), bars);
     }
-    assert.deepEqual(entries.filter(file => /\.(mid|wav)$/.test(file)).sort(), [...backingFiles].sort(),
-        "Each backing file must be a MIDI clip referenced by a lesson");
 });
 
 test("v3 separates catalog and practice fields and applies the same assessment defaults as v2", () => {
@@ -181,19 +172,14 @@ test("removed generic hi-hat IDs are rejected", () => {
     assert.throws(() => validateLesson(lesson), /must be one of/);
 });
 
-test("sheet swing exercises 7–20 retain the photographed coordination", async () => {
+test("swing fixtures cover downbeats, offbeats and a final swung eighth", async () => {
     for (const [id, snare] of [
         ["swing-exercise-07", [0, 256]], ["swing-exercise-08", [96, 160]],
-        ["swing-exercise-09", [96, 256]], ["swing-exercise-10", [192, 256]],
-        ["swing-exercise-11", [192, 352]], ["swing-exercise-12", [288, 352]],
-        ["swing-exercise-13", [64, 160]], ["swing-exercise-14", [64, 192]],
-        ["swing-exercise-15", [64, 256]], ["swing-exercise-16", [64, 352]],
-        ["swing-exercise-17", [160, 256]], ["swing-exercise-18", [160, 288]],
-        ["swing-exercise-19", [160, 352]], ["swing-exercise-20", [256, 352]],
+        ["swing-exercise-13", [64, 160]], ["swing-exercise-20", [256, 352]],
     ]) {
-        const entry = BUNDLED_LESSONS.find(lesson => lesson.id === id);
+        const entry = regressionCatalog.find(lesson => lesson.id === id);
         assert.equal(entry.group, "Swing");
-        const lesson = parseLesson(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url), "utf8"));
+        const lesson = parseLesson(await readFile(new URL(`./fixtures/regressions/${entry.path}`, import.meta.url), "utf8"));
         assert.equal(lesson.practice.bpm, 80);
         assert.equal(lesson.bars, 1);
         assert.equal(lesson.notation.feel, "swing");
@@ -204,28 +190,28 @@ test("sheet swing exercises 7–20 retain the photographed coordination", async 
 });
 
 test("basic drills preserve the sticking, subdivisions and moving accents", async () => {
-    const drills = BUNDLED_LESSONS.filter(entry => entry.group === "Basic Drills");
-    const singles = "RL".repeat(8), doubles = "RRLL".repeat(4);
-    const patterns = [singles, doubles, singles + doubles, "RLRRLRLL".repeat(2), "RL".repeat(6), singles.repeat(4)];
+    const drills = regressionCatalog.filter(entry => entry.group === "Basic Drills");
+    const singles = "RL".repeat(8);
+    const patterns = [singles, "RL".repeat(6), singles.repeat(4)];
     assert.equal(drills.length, patterns.length);
     for (const [index, entry] of drills.entries()) {
-        const lesson = parseLesson(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url), "utf8"));
+        const lesson = parseLesson(await readFile(new URL(`./fixtures/regressions/${entry.path}`, import.meta.url), "utf8"));
         const sticking = patterns[index];
-        const ticks = index === 4 ? 32 : 24;
+        const ticks = index === 1 ? 32 : 24;
         assert.equal(lesson.bars * 384, sticking.length * ticks);
         assert.deepEqual(lesson.practice.stabilityTracks, ["snare"]);
         assert.deepEqual(lesson.tracks, [{
             instrument: "snare", sticking, notes: Array.from(sticking, (_, i) => i * ticks),
-            ...(index === 5 && { dynamics: { accents: Array.from({ length: 16 },
+            ...(index === 2 && { dynamics: { accents: Array.from({ length: 16 },
                 (_, beat) => beat * 96 + Math.floor(beat / 4) * 24) } }),
         }]);
     }
 });
 
 test("basic swing keeps only ride and pedal in the Swing folder", async () => {
-    const entry = BUNDLED_LESSONS.find(entry => entry.id === "swing-ride");
+    const entry = regressionCatalog.find(entry => entry.id === "swing-ride");
     assert.equal(entry.group, "Swing");
-    const lesson = parseLesson(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url), "utf8"));
+    const lesson = parseLesson(await readFile(new URL(`./fixtures/regressions/${entry.path}`, import.meta.url), "utf8"));
     assert.equal(lesson.notation.feel, "swing");
     assert.deepEqual(lesson.tracks, [
         { instrument: "ride", notes: [0, 96, 160, 192, 288, 352] },
