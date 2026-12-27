@@ -17,7 +17,7 @@ from backend.auth import auth_routes
 from backend.config import RAILWAY_HEALTH_HOST, Settings
 from backend.db import check_schema, connect, initialize_database
 from backend.history import history_routes
-from backend.lessons import lesson_routes, seed_lessons
+from backend.lessons import lesson_routes
 
 DEFAULT_SITE = Path(__file__).resolve().parent.parent / "_backend_site"
 VERSIONED_ASSET = re.compile(r"runtime/[0-9a-f]{16}/")
@@ -43,24 +43,20 @@ def create_app(site_dir: Path | None = None, *, settings: Settings | None = None
         else Path(os.environ.get("RHYTHM_TRAINER_SITE_DIR", DEFAULT_SITE))
     )
     if not (site / "index.html").is_file():
-        raise RuntimeError(
-            f"No built site at {site}. Run scripts/site.py build --backend --output first."
-        )
+        raise RuntimeError(f"No built site at {site}. Run scripts/site.py --output first.")
 
     if settings is None:
         settings = Settings.from_environment()
     if settings.database.resolve().is_relative_to(site.resolve()):
         raise RuntimeError("Keep the SQLite database outside the static site directory.")
 
-    runtime = next((site / "runtime").glob("*/lessons"), None)
+    runtime = next((site / "runtime").glob("*/src"), None)
     if runtime:
         runtime = runtime.parent
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         initialize_database(settings)
-        if runtime:
-            seed_lessons(settings.database, runtime)
         app.state.ready = True
         try:
             yield

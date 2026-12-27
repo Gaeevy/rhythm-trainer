@@ -43,10 +43,7 @@ COPY index.html style.css ./
 COPY src/ src/
 COPY assets/ assets/
 COPY config/ config/
-COPY lessons/ lessons/
-RUN .venv/bin/python scripts/site.py catalog \
-    && node --input-type=module -e 'import { BUNDLED_LESSONS } from "./generated/lesson-catalog.js"; if (!BUNDLED_LESSONS.length) process.exit(1)' \
-    && .venv/bin/python scripts/site.py build --backend --output /app/_backend_site
+RUN .venv/bin/python scripts/site.py --output /app/_backend_site
 
 FROM base AS runtime
 WORKDIR /app
@@ -55,6 +52,6 @@ COPY --from=build /opt/python/ /opt/python/
 COPY --from=build /app/.venv/ /app/.venv/
 COPY --from=build /app/_backend_site/ /app/_backend_site/
 COPY --from=build /opt/node/bin/node /usr/local/bin/node
-COPY scripts/site.py scripts/validate-lesson.mjs scripts/
+COPY scripts/validate-lesson.mjs scripts/
 COPY backend/ backend/
 CMD ["sh", "-c", "exec /app/.venv/bin/python -m uvicorn backend.app:create_app --factory --host 0.0.0.0 --port \"${PORT:-8000}\" --workers 1 --no-proxy-headers"]

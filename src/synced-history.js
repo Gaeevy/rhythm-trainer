@@ -37,7 +37,6 @@ function importError(error) {
 export class SyncedHistory {
     available = false;
     verified = false;
-    backend = true;
     volatile = new Map();
     persistence = new Map();
     rows = [];
@@ -233,10 +232,7 @@ export class SyncedHistory {
     }
 
     export(date) {
-        const originals = new Map(this.rows.filter(row => row.savedJSON).map(row => [row.id, row.savedJSON]));
-        const payloads = this.sessions.filter(session => date === undefined || session.durationByDate[date] > 0)
-            .map(session => originals.get(session.id) ?? JSON.stringify(session));
-        return '{"version":1,"sessions":[' + payloads.join(",") + "]}";
+        return serializeHistory(this.sessions, date, this.rows);
     }
     exportConflicts() { return serializeHistory(this.conflicts); }
 

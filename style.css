@@ -18,8 +18,9 @@ a:hover { color: #fff; }
 @media (min-width: 1280px) {
   main { max-width: 1840px; }
   .practice-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 22vw, 420px); }
-  .practice-analytics { border-left: 1px solid var(--border); }
+  .practice-analytics { display: flex; flex-direction: column; border-left: 1px solid var(--border); }
   .practice-analytics .analytics { border-top: 0; }
+  #lesson-panel { margin-top: auto; }
 }
 .lesson-controls { padding: 16px 20px; display: grid; grid-template-columns: minmax(200px, 1.7fr) minmax(220px, 1.7fr) minmax(140px, .9fr) repeat(2, minmax(95px, .7fr)) auto; align-items: end; gap: 16px; background: #243027; border-bottom: 1px solid var(--border); }
 .lesson-picker { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 1.2px; }

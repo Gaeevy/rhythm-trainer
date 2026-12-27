@@ -11,7 +11,7 @@ specific arrangement. Both follow the practice tempo at the original pitch.
 2. Export a Standard MIDI File in format 0 or 1, in 4/4 with ticks per quarter
    note. Keep the notes inside the 1–16-bar backing loop. Extend notes that
    depend on pedal sustain before export. Channel 10 is reserved for drums.
-3. Save the lowercase, hyphenated `.mid` file beside the lesson. Set `bars` to
+3. Save the lowercase, hyphenated `.mid` file in the [asset folder](catalog.md#backing-assets). Set `bars` to
    the full backing length, including trailing rests. The drum and backing
    can loop at different lengths.
 
@@ -84,7 +84,7 @@ final bar. Use generator settings in lessons without a prepared backing file.
 
 ## Playback
 
-Start loads a MIDI clip relative to the lesson JSON. A missing or invalid clip
+Start loads a MIDI clip from the original asset folder. A missing or invalid clip
 leaves transport stopped and retryable. MIDI keeps its resolution, program and
 pitch bends. MIDI and generated notes use the guide drums' Web Audio origin.
 

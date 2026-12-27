@@ -19,6 +19,7 @@
 ## Develop the app
 
 - [Run locally](development/setup.md#setup) and [create a local account](development/setup.md#account-commands).
+- [Reset local lessons or copy the production catalog](development/setup.md#local-lessons).
 - [Find the code](development/testing.md#code-map) and [choose checks](development/testing.md#checks) for a change.
 - **Browser** — [Score rendering](development/notation.md) and [hit assessment](development/assessment.md).
 - **Server** — [FastAPI, authentication and sync](development/backend.md).
@@ -43,6 +44,6 @@
 
 ## Source files and credits
 
-[Lessons](../lessons/) · [MPS-850 mappings](../config/drumkits/mps-850.json) ·
+[Local examples](../test/fixtures/lessons/) · [Backing clips](../assets/backing/) · [MPS-850 mappings](../config/drumkits/mps-850.json) ·
 [Instruments](../src/instruments.js) · [Musical constants](../src/music-time.js) ·
 [Drum recordings](../assets/drums/README.md) · [VexFlow and fonts](../assets/vendor/vexflow/README.md)

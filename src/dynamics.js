@@ -17,7 +17,7 @@ export const DYNAMIC_SCORING = Object.freeze({
     stabilityMinimumSamples: 8,
     stabilityVelocityWidth: 6,
     drillStabilityWeight: 0.20,
-    normalWidth: 7,
+    normalWidth: 4,
     stabilityWeight: 0.10,
     dynamicsHalfLifeBars: 2,
     stabilityHalfLifeBars: 2,

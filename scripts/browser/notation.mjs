@@ -3,7 +3,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { FIXTURE_LESSONS } from "../fixtures/lessons.js";
 import { lessonNotation } from "../../src/notation/model.js";
-import { BUNDLED_LESSONS, runtimeRoot } from "./server.mjs";
+import { catalog as testCatalog } from "./catalog.mjs";
 import { mockMidi, mockFixtureLessons, selectLesson, waitForLesson, setBpm, oneScoreColumn, ready, playing, stopped, observePlayback, timedKey } from "./helpers.mjs";
 
 export async function notationFlow(browser, url) {
@@ -97,8 +97,8 @@ export async function notationFlow(browser, url) {
         await selectLesson(page, "empty-tracks");
         await page.waitForFunction(() => document.querySelector("#notation-page").textContent === "Bar 1 of 1");
         assert.equal(await page.locator("#notation-instruments button").count(), 4, "Empty tracks retain their controls");
-        // Unsupported ticks are a test-only fixture; all production lessons now render.
-        await page.route("**/placebo-come-undone.json", route => route.fulfill({ json: {
+        // Simulate an unsupported tick in an API response.
+        await page.route("**/api/v1/lessons/placebo-come-undone*", route => route.fulfill({ json: {
             version: 1, title: "Unsupported test rhythm", bpm: 80, bars: 1, time_signature: [4, 4],
             tracks: [{ instrument: "snare", notes: [0, 383] }],
         } }));
@@ -236,7 +236,6 @@ export async function scoreFollowingFlow(browser, url) {
             const { renderScoreBar } = await import("./src/notation/renderer.js");
             const { markerX } = await import("./src/notation/position.js");
             const { TICKS_PER_BAR } = await import("./src/music-time.js");
-            const { BUNDLED_LESSONS } = await import("./generated/lesson-catalog.js");
             const host = document.createElement("div");
             host.style.cssText = "position:absolute;left:-2000px;width:700px";
             document.body.append(host);
@@ -247,7 +246,7 @@ export async function scoreFollowingFlow(browser, url) {
                     ["swing-01", 0, "ride", [160, 352]],
                     ["swing-03", 1, "snare", [608, 640]],
                 ]) {
-                    const response = await fetch(`./lessons/${BUNDLED_LESSONS.find(lesson => lesson.id === id).path}`);
+                    const response = await fetch("/api/v1/lessons/" + id);
                     const model = lessonNotation(await response.json());
                     const bar = model.bars[barIndex];
                     const engraved = [];
@@ -406,8 +405,8 @@ export async function notationCoverageFlow(browser, url) {
         await page.goto(url);
         await ready(page);
 
-        for (const id of [...BUNDLED_LESSONS.map(lesson => lesson.id), ...Object.keys(FIXTURE_LESSONS)]) {
-            const lesson = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(resolve(runtimeRoot, "lessons", BUNDLED_LESSONS.find(lesson => lesson.id === id).path), "utf8"));
+        for (const id of [...testCatalog.map(lesson => lesson.id), ...Object.keys(FIXTURE_LESSONS)]) {
+            const lesson = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(resolve("test/fixtures/regressions", testCatalog.find(lesson => lesson.id === id).path), "utf8"));
             await selectLesson(page, id);
             await waitForLesson(page, id);
             await page.locator("#notation-score svg").waitFor();
@@ -615,8 +614,8 @@ export async function mixedSwingFlow(browser, url) {
             const score = page.locator("#notation-score");
             assert.equal(await score.locator(".vf-tuplet").count(), tuplets, name);
             assert.equal(await score.locator(".vf-stavenote:not([visibility='hidden']):not(:has([data-note-id]))").count(), rests, name);
-            const lesson = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(resolve(runtimeRoot, "lessons",
-                BUNDLED_LESSONS.find(entry => entry.id === id).path), "utf8"));
+            const lesson = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(resolve("test/fixtures/regressions",
+                testCatalog.find(entry => entry.id === id).path), "utf8"));
             const rendered = await page.evaluate(async ({ lesson, bar }) => {
                 const { lessonNotation } = await import("./src/notation/model.js");
                 const { renderScoreBar } = await import("./src/notation/renderer.js");

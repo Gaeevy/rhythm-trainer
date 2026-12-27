@@ -13,6 +13,7 @@ Use the [index](docs/README.md) for other tasks and active plans. Consult
 
 | Task | Entry point |
 | --- | --- |
+| Local lessons | [Reset or pull lessons](docs/development/setup.md#local-lessons) · [Test fixtures](docs/development/testing.md#lesson-fixtures) |
 | Lesson API and CLI | [Manage lessons](docs/authoring/catalog.md) · [API](docs/authoring/catalog.md#api) |
 | Lesson JSON, swing, song, backing | [Schema](docs/authoring/lessons.md#json-schema) · [Swing](docs/authoring/lessons.md#writing-swing-lessons) · [Song](docs/authoring/songs.md#choose-the-excerpt) · [Backing](docs/authoring/backing.md) |
 | Controls, MIDI, audio | [Controls](docs/practice/controls.md#controls) · [Input and sound](docs/practice/controls.md#input-and-sound) |
@@ -35,7 +36,7 @@ proceeding. See the [backup policy](docs/operations/backups.md#back-up-the-volum
 
 ## Project constraints
 
-- Keep the local static and Railway frontends in small JavaScript ES
+- Keep the shared local and Railway frontend in small JavaScript ES
   modules, HTML/CSS and JSON. Keep realtime practice in the browser and
   authentication and persistence in FastAPI.
 - Build the score and controls from lesson tracks. Keep data, input, audio,

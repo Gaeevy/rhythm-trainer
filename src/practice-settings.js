@@ -3,7 +3,7 @@ import { VOLUME_MAX } from "./volume.js";
 import { MIN_BPM, MAX_BPM } from "./tempo.js";
 import { DEFAULT_KEY_BINDINGS, KEY_CODES } from "./input.js";
 import { INSTRUMENTS } from "./instruments.js";
-import { bundledLesson, defaultLessonId } from "./lesson-catalog.js";
+import { catalogLesson, defaultLessonId } from "./lesson-catalog.js";
 import { DEFAULT_VELOCITY_PERCENTAGES, validVelocityPercentages, DEFAULT_DYNAMICS, SNARE_GHOST_DEFAULT, validBaseVelocity, validDynamicsThresholds } from "./dynamics.js";
 
 export const PRACTICE_SETTINGS_KEY = "rhythm-trainer.practice.v1";
@@ -33,7 +33,7 @@ export function validPracticeSettings(settings) {
         || !inRange(settings.toleranceMs, 0, 150) || !inRange(settings.latencyOffsetMs, -500, 500)
         || !inRange(settings.guideVolume, 0, VOLUME_MAX.guide) || !inRange(settings.metronomeVolume, 0, VOLUME_MAX.metronome)
         || !inRange(settings.backingVolume, 0, VOLUME_MAX.backing)
-        || !bundledLesson(settings.lastBundledLessonId) || !validDynamicsThresholds(settings)) return false;
+        || !catalogLesson(settings.lastBundledLessonId) || !validDynamicsThresholds(settings)) return false;
     if (!validVelocityPercentages(settings)) return false;
     if (typeof settings.useSnareGhostDefault !== "boolean"
         || (settings.useSnareGhostDefault && settings.accentMinVelocity <= SNARE_GHOST_DEFAULT)) return false;
@@ -74,7 +74,7 @@ export function loadPracticeSettings(storage) {
             // Only the last open lesson can be associated with the old global choice.
             if (settings.accompanimentByLesson === undefined) {
                 settings.accompanimentByLesson = {};
-                if (settings.accompaniment && bundledLesson(settings.lastBundledLessonId)) {
+                if (settings.accompaniment && catalogLesson(settings.lastBundledLessonId)) {
                     settings.accompanimentByLesson[settings.lastBundledLessonId] = settings.accompaniment;
                 }
             }
@@ -123,7 +123,7 @@ export function loadPracticeSettings(storage) {
             }
         }
         if (settings?.version === 1 && typeof settings.lastBundledLessonId === "string"
-            && !bundledLesson(settings.lastBundledLessonId)) {
+            && !catalogLesson(settings.lastBundledLessonId)) {
             settings.lastBundledLessonId = defaultLessonId;
         }
         if (!validPracticeSettings(settings)) throw new SyntaxError("Invalid practice settings");

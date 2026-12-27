@@ -6,7 +6,7 @@ export async function analyticsFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
     await mockMidi(context, { ports: ["kit"] });
     await mockFixtureLessons(context);
-    await context.route("**/lessons/basic-straight.json", route => route.fulfill({ json: {
+    await context.route("**/api/v1/lessons/basic-straight", route => route.fulfill({ json: {
         version: 1, title: "Analytics example", bpm: 300, bars: 1, time_signature: [4, 4],
         tracks: [{ instrument: "snare", notes: [0] }, { instrument: "kick", notes: [0] }, { instrument: "ride", notes: [] }],
     } }));
@@ -149,7 +149,7 @@ export async function analyticsFlow(browser, url) {
         await page.setViewportSize({ width: 390, height: 844 });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         await page.setViewportSize({ width: 1440, height: 1100 });
-        await context.route("**/lessons/basic-straight.json", route => route.fulfill({ json: {
+        await context.route("**/api/v1/lessons/basic-straight", route => route.fulfill({ json: {
             version: 1, title: "Later simultaneous group", bpm: 300, bars: 2, time_signature: [4, 4],
             tracks: [{ instrument: "snare", notes: [0, 384] }, { instrument: "kick", notes: [384] }],
         } }));
@@ -178,7 +178,7 @@ export async function dynamicsFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await mockMidi(context, { ports: ["kit"] });
     await mockFixtureLessons(context);
-    await context.route("**/lessons/basic-straight.json", route => route.fulfill({ json: {
+    await context.route("**/api/v1/lessons/basic-straight", route => route.fulfill({ json: {
         version: 2, title: "Explicit ghost note", bpm: 72, bars: 1, time_signature: [4, 4], notation: { feel: "straight" },
         tracks: [{ instrument: "snare", notes: [0, 48, 96], dynamics: { ghosts: [48], accents: [96] } }],
     } }));
@@ -310,7 +310,7 @@ export async function lastSessionFlow(browser, url) {
     await mockFixtureLessons(context);
     const first = "basic-straight", second = "mixed-subdivisions";
     for (const id of [first, second]) {
-        await context.route("**/lessons/" + id + ".json", route => route.fulfill({ json: {
+        await context.route("**/api/v1/lessons/" + id, route => route.fulfill({ json: {
             version: 1, title: id, bpm: 120, bars: 1, time_signature: [4, 4],
             tracks: [{ instrument: "snare", notes: [0] }],
         } }));
@@ -408,11 +408,11 @@ export async function lastSessionFlow(browser, url) {
     } finally { await context.close(); }
 }
 
-export async function stabilityFlow(browser, url, { backend = false } = {}) {
+export async function stabilityFlow(browser, url) {
     const context = await browser.newContext({ viewport: { width: 1680, height: 1000 } });
     await mockMidi(context, { ports: ["kit"] });
     await mockFixtureLessons(context);
-    if (backend) await exposeHistoryReader(context);
+    await exposeHistoryReader(context);
     try {
         const page = await context.newPage();
         const errors = [];
@@ -458,8 +458,7 @@ export async function stabilityFlow(browser, url, { backend = false } = {}) {
         assert.equal(await stability.textContent(), "62");
         await page.locator("#start-stop").click();
         await stopped(page);
-        const history = backend ? (await readBackendSessions(page, 1)).at(-1)
-            : await page.evaluate(() => JSON.parse(localStorage.getItem("rhythm-trainer.history.v1")).sessions.at(-1));
+        const history = (await readBackendSessions(page, 1)).at(-1);
         assert.equal(history.stability.evaluationCount, 18);
         assert.equal(history.stability.pads.kick.evaluationCount, 5);
         assert.equal(history.scoringVersion, 4);
@@ -534,18 +533,18 @@ export async function stabilityFlow(browser, url, { backend = false } = {}) {
         await playing(page);
         await page.waitForFunction(() => window.smoke.audio.context.getOutputTimestamp().performanceTime > 0);
         await page.evaluate(() => {
-            for (let i = 0; i < 16; i++) window.midiTest.sendData("kit", [0x99, 38, 52], window.smoke.stamp(i / 4));
+            for (let i = 0; i < 16; i++) window.midiTest.sendData("kit", [0x99, 38, 40], window.smoke.stamp(i / 4));
         });
         assert.match(await panel.locator(".pad-velocity").getAttribute("aria-label"), /above normal range/);
-        await page.waitForFunction(() => document.querySelector(".analytics-dynamics output").textContent === "7");
+        await page.waitForFunction(() => document.querySelector(".analytics-dynamics output").textContent === "61");
         assert.equal(await stability.textContent(), "100");
         await page.locator("#lesson-panel > summary").click();
         await page.locator("#base-free").check();
         await stopped(page);
         assert.equal(await panel.locator(".pad-velocity-mark").count(), 0);
-        const saved = backend ? (await readBackendSessions(page, 3)).at(-1)
-            : await page.evaluate(() => JSON.parse(localStorage.getItem("rhythm-trainer.history.v1")).sessions.at(-1));
+        const saved = (await readBackendSessions(page, 3)).at(-1);
         assert.equal(saved.assessment.dynamicsByInstrument.snare.baseVelocity, 32);
+        assert.equal(saved.dynamics.normalWidth, 4);
         assert.equal(saved.terminationReason, "settings-change");
         assert.deepEqual(errors, []);
         console.log("PASS Stability warm-up, per-instrument scores, history and mobile layout: " + new URL(url).pathname);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { BUNDLED_LESSONS } from "../generated/lesson-catalog.js";
+import { regressionCatalog } from "../scripts/fixtures/catalog.js";
 import { archivedJazz } from "../scripts/fixtures/lessons.js";
 import { Assessment } from "../src/assessment.js";
 import { scorePractice } from "../src/analytics.js";
@@ -12,7 +12,7 @@ import { TICKS_PER_BAR, TICKS_PER_BEAT, ticksToSeconds } from "../src/music-time
 import { lessonNotation } from "../src/notation/model.js";
 import { lessonEvents } from "../src/playback.js";
 
-const active = BUNDLED_LESSONS.filter(lesson => lesson.group === "Jazz Paradiddles");
+const active = regressionCatalog.filter(lesson => lesson.group === "Jazz Paradiddles");
 const entries = active.filter(entry => entry.targetBpm != null);
 
 function archivedChapter(number) {
@@ -22,7 +22,7 @@ function archivedChapter(number) {
 
 const sixNoteEntries = archivedChapter("03");
 const readLesson = async entry => archivedJazz[entry.id] ? validateLesson(archivedJazz[entry.id])
-    : parseLesson(await readFile(new URL("../lessons/" + entry.path, import.meta.url), "utf8"));
+    : parseLesson(await readFile(new URL("./fixtures/regressions/" + entry.path, import.meta.url), "utf8"));
 const straight = [0, 48, 96, 144, 192, 240, 288, 336];
 const swing = [0, 64, 96, 160, 192, 256, 288, 352];
 const pedal = [96, 288];
@@ -31,14 +31,12 @@ const ride = [0, 96, 160, 192, 288, 352];
 const A = [0, 4], B = [2, 6], C = [1, 5], D = [3, 7];
 
 test("the practice catalog excludes archived chapters and numbers exercises in menu order", () => {
-    const ids = new Set(BUNDLED_LESSONS.map(lesson => lesson.id));
-    assert.equal(ids.size, BUNDLED_LESSONS.length);
+    const ids = new Set(regressionCatalog.map(lesson => lesson.id));
+    assert.equal(ids.size, regressionCatalog.length);
     for (const id of Object.keys(archivedJazz)) assert.ok(!ids.has(id), id);
-    for (const group of ["Basic Drills", "Straight Exercises", "Swing", "Jazz Paradiddles"]) {
-        BUNDLED_LESSONS.filter(entry => entry.group === group).forEach(({ title }, index) => {
-            assert.ok(title.startsWith(String(index + 1).padStart(2, "0") + " · "), title);
-        });
-    }
+    active.forEach(({ title }, index) => {
+        assert.ok(title.startsWith(String(index + 1).padStart(2, "0") + " · "), title);
+    });
 });
 
 test("09 leads into 10 without adding a mastery target", async () => {

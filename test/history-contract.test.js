@@ -1,12 +1,13 @@
+import "../scripts/fixtures/catalog.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { parseHistoryPage } from "../src/history-api.js";
-import { bundledLesson } from "../src/lesson-catalog.js";
+import { catalogLesson } from "../src/lesson-catalog.js";
 import { indexPractice, lessonProgress } from "../src/practice-progress.js";
 import { summarizeFreePlay } from "../src/session-summary.js";
-import { parseHistory, SessionEnd, SessionHistory } from "../src/session-history.js";
+import { parseHistory, SessionEnd, serializeHistory } from "../src/session-history.js";
 
 const fixture = readFileSync(new URL("./fixtures/practice-history-v1.json", import.meta.url), "utf8");
 
@@ -27,22 +28,15 @@ test("free play logs partial bars across midnight without a score or mastery", (
 
 test("migration fixture preserves full sessions and progression across overlapping daily exports", () => {
     const source = parseHistory(fixture);
-    const historyFromStorage = () => {
-        let saved = null;
-        return new SessionHistory({ getItem: () => saved, setItem: (_key, value) => { saved = value; } });
-    };
-    const browser = historyFromStorage();
-    assert.equal(browser.import(fixture), 4);
-    const imported = historyFromStorage();
-    assert.equal(imported.import(browser.export("2026-12-31")), 3);
-    assert.equal(imported.import(browser.export("2027-01-01")), 0);
-    assert.equal(imported.import(browser.export()), 1);
-    assert.equal(imported.import(browser.export()), 0);
-    assert.deepEqual(imported.sessions, source);
+    const daily = date => parseHistory(serializeHistory(source, date));
+    const first = daily("2026-12-31"), second = daily("2027-01-01");
+    assert.equal(first.length, 3);
+    const imported = parseHistory(serializeHistory([...first, ...second, ...source, ...source]));
+    assert.deepEqual(imported, source);
 
-    const lesson = bundledLesson(source[0].lessonId);
+    const lesson = catalogLesson(source[0].lessonId);
     assert.equal(lesson.previousDynamicsRevision, source[0].lessonRevision);
-    for (const sessions of [source, imported.sessions]) {
+    for (const sessions of [source, imported]) {
         const index = indexPractice(sessions);
         assert.equal(index.allTimeMs, 365619);
         assert.equal(index.days.get("2026-12-31").durationMs, 3000);
@@ -68,7 +62,7 @@ test("migration fixture keeps the first record on malformed imports and ID confl
 
 test("an unfamiliar score version contributes practice time without legacy score-based mastery", () => {
     const [legacy] = JSON.parse(fixture).sessions;
-    const lesson = bundledLesson(legacy.lessonId);
+    const lesson = catalogLesson(legacy.lessonId);
     const future = { ...legacy, scoringVersion: 75 };
     const progress = lessonProgress(indexPractice([future]), lesson);
     assert.equal(progress.durationMs, future.loggedDurationMs);

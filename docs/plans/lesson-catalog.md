@@ -29,11 +29,11 @@ and history across catalog changes.
   and whether [the new weights](../development/assessment.md#practice-analytics)
   reward controlled playing. Confirm the thresholds with those sessions.
 
-## 4. Manage lessons through the API — implemented locally
+## 4. Manage lessons through the API — implemented
 
 - [Catalog CLI and API](../authoring/catalog.md) support creation, replacement,
   archiving, restoration and export. The browser checks creation and archiving
-  across refreshes. The static catalog remains available.
+  across refreshes. [Local examples](../development/setup.md#local-lessons) are independent of production.
 - Before a production migration follow the
   [backup policy](../operations/backups.md#back-up-the-volume-and-history).
   Verify the deployed catalog and complete the kit calibration above.

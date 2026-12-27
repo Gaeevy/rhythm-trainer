@@ -5,6 +5,8 @@ import getpass
 import json
 import re
 import warnings
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -44,6 +46,31 @@ def lesson_request(
     )
 
 
+@contextmanager
+def authenticated_client(origin_url: str, username: str) -> Iterator[httpx.Client]:
+    """Log in for one command and close the remote session on exit."""
+    origin = urlsplit(origin_url)
+    local = origin.scheme == "http" and origin.hostname in ("localhost", "127.0.0.1")
+    if (
+        (not local and origin.scheme != "https")
+        or not origin.hostname
+        or origin.username is not None
+        or origin_url != f"{origin.scheme}://{origin.netloc}"
+    ):
+        raise ValueError("Use an HTTPS origin or local HTTP without a path or credentials.")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        password = getpass.getpass("Password: ")
+    with httpx.Client(base_url=origin_url, headers={"Origin": origin_url}, timeout=15) as client:
+        client.post(
+            "/api/v1/auth/login", json={"username": username, "password": password}
+        ).raise_for_status()
+        try:
+            yield client
+        finally:
+            client.post("/api/v1/auth/logout").raise_for_status()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--origin", default="http://localhost:8000")
@@ -56,33 +83,13 @@ def main() -> None:
             "argument", metavar="FILE" if name in ("add", "update") else "ID"
         )
     args = parser.parse_args()
-    origin = urlsplit(args.origin)
-    local = origin.scheme == "http" and origin.hostname in ("localhost", "127.0.0.1")
-    if (
-        (not local and origin.scheme != "https")
-        or not origin.hostname
-        or origin.username is not None
-        or args.origin != f"{origin.scheme}://{origin.netloc}"
-    ):
-        parser.error("Use an HTTPS origin or local HTTP without a path or credentials.")
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", getpass.GetPassWarning)
-            password = getpass.getpass("Password: ")
-        with httpx.Client(
-            base_url=args.origin, headers={"Origin": args.origin}, timeout=15
-        ) as client:
-            client.post(
-                "/api/v1/auth/login", json={"username": args.user, "password": password}
-            ).raise_for_status()
-            try:
-                request = lesson_request(client, args.command, getattr(args, "argument", None))
-                response = client.send(request)
-                response.raise_for_status()
-                if response.content:
-                    print(json.dumps(response.json(), ensure_ascii=False, indent=2))
-            finally:
-                client.post("/api/v1/auth/logout").raise_for_status()
+        with authenticated_client(args.origin, args.user) as client:
+            request = lesson_request(client, args.command, getattr(args, "argument", None))
+            response = client.send(request)
+            response.raise_for_status()
+            if response.content:
+                print(json.dumps(response.json(), ensure_ascii=False, indent=2))
     except httpx.HTTPStatusError as error:
         parser.exit(1, f"HTTP {error.response.status_code} {error.response.text[:500]}\n")
     except (OSError, EOFError, ValueError, getpass.GetPassWarning, httpx.HTTPError) as error:

@@ -45,9 +45,7 @@ Open [localhost:8000](http://localhost:8000) in Chrome. `task setup` installs
 dependencies from `uv.lock` and `package-lock.json` and installs the Git
 hooks. `task dev` builds an isolated artifact in a temporary directory,
 serves it through FastAPI and responds at `/healthz`. Restart after frontend
-edits to rebuild. Run `task dev:static` for the static development server
-with live catalog generation and browser-local practice history. FastAPI
-mode uses an account and syncs practice history. Create the local account
+edits to rebuild. Create the local account
 once before signing in. Use `task dev -- --port 8001` to choose another
 port. [Account commands](#account-commands)
 
@@ -80,6 +78,30 @@ private directory outside the site artifact and pass `--db-dir DIR` to
 `task dev --`. Tests and CI use temporary databases. FastAPI applies SQLite
 migrations before serving requests. `/healthz` checks that the database and
 expected schema are readable.
+
+### Local lessons
+
+`task dev` loads [five examples](testing.md#lesson-fixtures) only when
+the local lesson table is empty. An existing catalog survives restarts.
+Local practice works without Railway.
+
+| Command | Local result |
+| --- | --- |
+| `task dev:reset` | Replace lessons with the examples. |
+| `task dev:pull-lessons` | Replace lessons with the Railway catalog, including archived lessons. |
+
+Run these commands from the repository root. Pull prompts for the production
+owner username and password. To specify the username, use
+`task dev:pull-lessons -- --user NAME`. To test against another service, add
+`--origin http://localhost:8001` after `--`. Both commands also accept the
+same `--db-dir DIR` as `task dev`.
+
+The commands change only local lessons. They keep accounts, history and
+browser settings. Before replacing a nonempty catalog, the command saves a
+verified `before-catalog-*.sqlite3` snapshot beside the local database.
+A failed download, invalid lesson, missing MIDI file or duplicate active
+position leaves the previous catalog intact. Reload the page after success.
+MIDI clips come from the checkout. See [asset locations](../authoring/catalog.md#backing-assets).
 
 ### Account commands
 

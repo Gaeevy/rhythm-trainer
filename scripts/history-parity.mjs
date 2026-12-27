@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual, parseArgs } from "node:util";
-import { bundledLesson } from "../src/lesson-catalog.js";
 import { indexPractice, lessonProgress } from "../src/practice-progress.js";
 import { parseHistory, sameSession } from "../src/session-history.js";
 
@@ -16,7 +15,7 @@ function readSessions(paths) {
     return records;
 }
 
-function parity(records) {
+function parity(records, catalog) {
     const counts = new Map();
     for (const { scoringVersion } of records.values()) {
         counts.set(scoringVersion, (counts.get(scoringVersion) ?? 0) + 1);
@@ -30,12 +29,12 @@ function parity(records) {
             [date, index.days.get(date).durationMs])),
         lessons: Object.fromEntries([...index.lessons.keys()].sort().map(id => {
             const { durationMs, masteredByRevision } = index.lessons.get(id);
-            const entry = bundledLesson(id);
+            const entry = catalog.get(id);
             return [id, {
+                currentMasteredBpm: entry ? lessonProgress(index, entry).masteredBpm : null,
                 loggedDurationMs: durationMs,
                 masteredBpmByRevision: Object.fromEntries([...masteredByRevision.keys()].sort().map(revision =>
                     [revision, Math.max(...masteredByRevision.get(revision))])),
-                currentMasteredBpm: entry ? lessonProgress(index, entry).masteredBpm : null,
             }];
         })),
     };
@@ -43,18 +42,23 @@ function parity(records) {
 
 try {
     const { values, positionals } = parseArgs({
-        allowPositionals: true, options: { compare: { type: "string" } },
+        allowPositionals: true, options: { compare: { type: "string" }, catalog: { type: "string" } },
     });
-    if (!positionals.length) throw new Error("Usage: node scripts/history-parity.mjs [--compare RESULT.json] SOURCE.json …");
+    if (!positionals.length) throw new Error("Usage: node scripts/history-parity.mjs [--catalog LIST.json] [--compare RESULT.json] SOURCE.json …");
     const source = readSessions(positionals);
-    const report = parity(source);
+    const entries = values.catalog ? JSON.parse(readFileSync(values.catalog, "utf8")) : [];
+    if (!Array.isArray(entries) || entries.some(entry => !entry?.id || !entry.lessonRevision)) {
+        throw new Error("Expected the active catalog from the lessons list command.");
+    }
+    const catalog = new Map(entries.map(entry => [entry.id, entry]));
+    const report = parity(source, catalog);
     if (values.compare) {
         const result = readSessions([values.compare]);
         if (result.size !== source.size
             || [...source].some(([id, record]) => !result.has(id) || !sameSession(record, result.get(id)))) {
             throw new Error("History records differ.");
         }
-        if (!isDeepStrictEqual(report, parity(result))) throw new Error("Practice progression differs.");
+        if (!isDeepStrictEqual(report, parity(result, catalog))) throw new Error("Practice progression differs.");
     }
     console.log(JSON.stringify(report, null, 2));
 } catch (error) {

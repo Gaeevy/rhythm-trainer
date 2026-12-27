@@ -9,7 +9,7 @@ the password, prints JSON to standard output when available and signs out.
 
 ```sh
 task lessons -- --user owner list
-task lessons -- --user owner get basic-01-singles > singles.json
+task lessons -- --user owner get test-dynamics > dynamics.json
 ```
 
 For a new lesson, edit a copy and set a new ID and an unused order in its
@@ -27,7 +27,7 @@ task lessons -- --user owner export > catalog.json
 Reload the practice page to see changes. Archiving hides a lesson and frees
 its position. It keeps the ID, settings and practice history. If the position
 is taken, update the archived lesson with a free position before restoring it.
-The export lists every lesson as `{archived, lesson}`. Use the nested `lesson`
+The export lists every lesson as `{archived, path, lesson}`. Use the nested `lesson`
 object for an individual update. The export excludes MIDI files and history.
 
 ## API
@@ -49,9 +49,13 @@ Send UTF-8 `application/json` up to 256 KiB. Use integer literals for numbers.
 Invalid lessons return 422. Duplicate IDs, active positions, a stale digest
 or archiving the last active lesson return 409.
 
-The first startup imports packaged lessons into SQLite. Future deployments
-leave the catalog intact. Publish subsequent JSON changes with the CLI.
-For a new lesson, `backing.midi` must already exist in the packaged
-`lessons/<group>/` folder. Moving an existing lesson between menu groups keeps
-its original MIDI folder. Keep referenced clips in future builds. Adding a
-new MIDI file still requires a deployment.
+Production starts with an empty catalog on a new volume. SQLite owns the
+catalog across deployments. Use the CLI to publish changes. See
+[local lessons](../development/setup.md#local-lessons) for development data.
+
+## Backing assets
+
+Place new `backing.midi` files under `assets/backing/<group>/` before deploying.
+The catalog `path` retains the original group and JSON filename as a logical
+location. Its parent directory resolves MIDI references even after moving a
+lesson to another menu group. Keep referenced clips in future builds.

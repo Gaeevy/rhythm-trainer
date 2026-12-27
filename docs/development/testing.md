@@ -12,12 +12,11 @@ Run from the repository root with [pinned tools](setup.md#setup).
 | Standard checks | `task check` adds pytest. Use `task format` to apply Ruff formatting. |
 | Logic, catalog or packaging | `task test` runs both suites. Focus with `task test:js` or `task test:python -- test/test_site.py`. |
 | Browser regression | `task test:browser:backend` runs all shared scenarios and synchronization against FastAPI. |
-| Static development | `task test:browser:static -- --smoke` checks both mounts. Omit `--smoke` for the full static suite. |
 | Container release | [Docker and recovery](../operations/railway.md#rehearse-locally) |
 
 For a focused run use `task test:browser:backend -- --progress-only`,
 `--analytics-only`, `--compact-panel-only` or `--sync-only`. List options
-with `task test:browser:static -- --list`. The browser tests use Chrome.
+with `task test:browser:backend -- --list`. The browser tests use Chrome.
 
 Use unit tests for calculation boundaries. Use Node integration tests when
 assessment, Score, progress or history need to agree. Use Chrome tests for
@@ -29,12 +28,9 @@ simultaneous or duplicate hits, misses and extras, latency, loop edges,
 disabled tracks and restart.
 
 The [browser runner](../../scripts/browser-smoke.mjs) loads scenarios from
-[`scripts/browser/`](../../scripts/browser/). Shared input/clock/setup helpers live
-in `helpers.mjs` and `server.mjs` serves the artifact. Each run uses a temporary build, disposable
-Chrome profiles, simulated MIDI and native audio clocks. Static tests cover
-`/` and `/rhythm-trainer/`, including legacy cache, relative assets and local
-history. Use `--mount /` to debug one static mount. The backend runner uses
-a fresh SQLite database. CI splits its scenarios into `--group practice`
+[`scripts/browser/`](../../scripts/browser/). Each run uses a temporary FastAPI
+build, a fresh SQLite database, disposable Chrome profiles, simulated MIDI
+and native audio clocks. CI splits its scenarios into `--group practice`
 (including synchronization) and `--group notation`.
 
 If Python or Playwright reports `EPERM` while binding to `127.0.0.1`, or Chrome
@@ -52,6 +48,21 @@ only to the tests; assessment retains the original timestamps and tolerances.
 Assessment updates before the score's next animation frame. Before reading
 several noteheads in a browser test, wait for each expected feedback state;
 one updated head does not guarantee that a later hit has rendered.
+
+## Lesson fixtures
+
+Use one example per behavior in [local lessons](../../test/fixtures/lessons/).
+The five cases cover velocity categories, triplet sticking, swing coordination,
+a two-bar fill across the loop boundary and MIDI accompaniment in a nested
+song group. Their IDs start with `test-`. [Local setup](setup.md#local-lessons)
+explains how to restore them.
+
+Keep historical cases in [regressions](../../test/fixtures/regressions/)
+only when a test needs specific ticks, revisions, menu order or engraving.
+The browser suite seeds its disposable database from this set.
+[Legacy fixtures](../../scripts/fixtures/lessons.js) supply earlier schemas
+and special rendering cases through mocked API responses. Keep fixture data
+independent of Railway edits. Production builds exclude all three sets.
 
 ## Code map
 
@@ -73,22 +84,23 @@ one updated head does not guarantee that a later hit has rendered.
 | Engraving rules / staff positions | [engraving-rules.js](../../src/notation/engraving-rules.js), [drum-key.js](../../src/notation/drum-key.js) |
 | Engraving / displayed bars / following | [renderer.js](../../src/notation/renderer.js), [bar.js](../../src/notation/bar.js), [view.js](../../src/notation/view.js) |
 | Labels / timing constants | [instruments.js](../../src/instruments.js), [music-time.js](../../src/music-time.js) |
-| Server / catalog / packaging | [site.py](../../scripts/site.py) |
+| Server / catalog / packaging | [app.py](../../backend/app.py), [lessons.py](../../backend/lessons.py), [site.py](../../scripts/site.py) |
 
 `loadLesson()` uses a request counter to guard async success, failure and
 cleanup. The active request refreshes lesson navigation even if loading fails.
 
 ## Packaging and release
 
-`task build` validates lessons and recreates `_site/` with runtime assets and
-notices. The build owns that directory and `generated/lesson-catalog.js`.
+`task build:backend` packages the frontend and notices in a new `_backend_site/`
+directory. Set `OUTPUT` for a different path. The catalog comes from the
+[lesson API](../authoring/catalog.md#api).
 
 The generated index uses a relative base URL to `runtime/<content-hash>/`.
 All runtime assets share that path, preventing new HTML from mixing cached
-assets from another release. Local serving disables caching; cached HTML still
-requires normal revalidation.
+assets from another release. Local and deployed builds use the same
+[cache policy](backend.md#service-and-storage).
 
-[CI](../../.github/workflows/ci.yml) runs checks, three Chrome jobs and a
+[CI](../../.github/workflows/ci.yml) runs checks, two Chrome jobs and a
 container rehearsal on PRs and pushes to main. Add any new required job to
 the `ci-passed` dependencies. The gate requires every dependency to succeed.
 Railway tracks main with Wait for CI. Verify the [release](../operations/railway.md#release-from-github)

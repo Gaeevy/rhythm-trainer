@@ -41,10 +41,9 @@ assets/vendor/vexflow/**
 !assets/vendor/vexflow/*.js
 !assets/vendor/vexflow/*.md
 !assets/vendor/vexflow/*.txt
-!lessons/
-lessons/**
-!lessons/**/*.json
-!lessons/**/*.mid
+!assets/backing/
+assets/backing/**
+!assets/backing/**/*.mid
 **/*.db
 **/*.db-*
 **/*.sqlite

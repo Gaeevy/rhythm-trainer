@@ -1,3 +1,4 @@
+import "../scripts/fixtures/catalog.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -10,7 +11,7 @@ import { parseHistory, SessionEnd } from "../src/session-history.js";
 import { tempoGrid } from "../src/session-report.js";
 import { summarizeSession } from "../src/session-summary.js";
 
-const drill = id => parseLesson(readFileSync(new URL("../lessons/Basic Drills/" + id + ".json", import.meta.url), "utf8"));
+const drill = id => parseLesson(readFileSync(new URL("./fixtures/regressions/Basic Drills/" + id + ".json", import.meta.url), "utf8"));
 const singles = drill("basic-01-singles");
 const moving = drill("basic-06-moving-accents");
 const entry = { id: singles.id, lessonRevision: "same" };
@@ -81,6 +82,17 @@ test("normal tolerance, accent and ghost limits apply independently of saved pad
     assert.equal(scoreWholeSession(quiet, 1).dynamicsStats.objectives.normal.evaluationCount, 0);
 });
 
+test("normal snare Dynamics falls smoothly with distance outside the inclusive target", () => {
+    for (const [velocity, error] of [[50, 4], [53, 1], [54, 0], [60, 0], [66, 0], [67, 1], [70, 4], [74, 8]]) {
+        const a = new Assessment(singles, { origin: 0, baseVelocity: 60 });
+        for (let i = 0; i < 16; i++) strike(a, i, velocity);
+        a.advance(4.2);
+        const expected = 100 * Math.exp(-0.5 * (error / 4) ** 2);
+        assert.ok(Math.abs(scorePractice(a, 1).dynamics.score - expected) < 1e-8);
+        assert.ok(Math.abs(scoreWholeSession(a, 1).dynamics - expected) < 1e-8);
+    }
+});
+
 test("custom percentages set inclusive MIDI bounds and preserve the session tolerance", () => {
     const settings = { ...defaultPracticeSettings(), tolerancePercent: 15, ghostPercent: 50, accentPercent: 150 };
     const a = new Assessment(singles, { origin: 0, baseVelocity: 41, dynamicsThresholds: settings });
@@ -130,9 +142,14 @@ test("a steady wrong velocity cannot earn Mastery and stays separate in history"
         assert.equal(session.counts.dynamicsValid, 480);
         assert.equal(session.counts.dynamicsOnTarget, baseVelocity === 60 ? 480 : 0);
         assert.equal(session.sessionScores.stability, 100);
-        assert.equal(Math.round(session.sessionScores.overall), baseVelocity === 60 ? 100 : 81);
+        assert.equal(Math.round(session.sessionScores.overall), baseVelocity === 60 ? 100 : 80);
+        assert.equal(session.dynamics.normalWidth, 4);
         return session;
     });
+    const previous = structuredClone(sessions[1]);
+    previous.id = "previous-width";
+    previous.dynamics.normalWidth = 7;
+    sessions.push(previous);
     const saved = parseHistory(JSON.stringify({ version: 1, sessions }));
     assert.deepEqual(saved, sessions);
     assert.deepEqual(tempoGrid(saved, saved[1], "overall").dates.get(saved[1].practiceDate).get(60), saved[1]);

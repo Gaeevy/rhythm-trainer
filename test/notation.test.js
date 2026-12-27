@@ -1,4 +1,4 @@
-import { BUNDLED_LESSONS } from "../generated/lesson-catalog.js";
+import { regressionCatalog } from "../scripts/fixtures/catalog.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
@@ -145,7 +145,7 @@ test("straight eighths/sixteenths get beat-local beams and sorted references", (
 test("migrated lessons preserve all scheduled events and note identities from before notation", async () => {
     const originals = JSON.parse(await readFile(new URL("./fixtures/notation-originals.json", import.meta.url)));
     for (const [id, original] of Object.entries(originals)) {
-        const migrated = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(new URL(`../lessons/${BUNDLED_LESSONS.find(lesson => lesson.id === id).path}`, import.meta.url)));
+        const migrated = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(new URL(`./fixtures/regressions/${regressionCatalog.find(lesson => lesson.id === id).path}`, import.meta.url)));
         validateLesson(migrated);
         for (const bpm of [60, 96, 180]) assert.deepEqual(lessonEvents(migrated, bpm), lessonEvents(original, bpm));
         const refs = references(lessonNotation(migrated));
@@ -158,8 +158,8 @@ test("migrated lessons preserve all scheduled events and note identities from be
 
 test("Californication isolates the pickup before adding the open hi-hat", async () => {
     const [pickup, groove] = await Promise.all(["californication", "californication-verse-02"].map(async id => {
-        const { path } = BUNDLED_LESSONS.find(lesson => lesson.id === id);
-        return JSON.parse(await readFile(new URL(`../lessons/${path}`, import.meta.url)));
+        const { path } = regressionCatalog.find(lesson => lesson.id === id);
+        return JSON.parse(await readFile(new URL(`./fixtures/regressions/${path}`, import.meta.url)));
     }));
     assert.equal(pickup.practice.bpm, 60);
     const notes = (lesson, instrument) => lesson.tracks.find(track => track.instrument === instrument).notes;
@@ -236,8 +236,8 @@ test("Swing retains literal finer subdivisions without swinging or rounding them
 
 test("cymbals and drums retain their own rhythms, stems and beams", async () => {
     for (const id of ["swing-exercise-07", "swing-exercise-13"]) {
-        const entry = BUNDLED_LESSONS.find(lesson => lesson.id === id);
-        const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
+        const entry = regressionCatalog.find(lesson => lesson.id === id);
+        const lesson = JSON.parse(await readFile(new URL(`./fixtures/regressions/${entry.path}`, import.meta.url)));
         const bar = lessonNotation(lesson).bars[0];
         assert.equal(bar.voices.length, 2);
         const cymbals = bar.voices.find(voice => voice.id === "cymbals");
@@ -270,8 +270,8 @@ test("incompatible grids keep separate voices without changing events", () => {
 
 test("dense song grooves combine their notation without added rest clutter", async () => {
     for (const id of ["fascination-street", "californication", "chop-suey", "placebo-come-undone"]) {
-        const entry = BUNDLED_LESSONS.find(lesson => lesson.id === id);
-        const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
+        const entry = regressionCatalog.find(lesson => lesson.id === id);
+        const lesson = JSON.parse(await readFile(new URL(`./fixtures/regressions/${entry.path}`, import.meta.url)));
         const model = lessonNotation(lesson);
         assert.ok(model.bars.every(bar => bar.voices.length === 1 && bar.voices[0].stem === -1), id);
         const rests = model.bars.flatMap(bar => bar.voices[0].notes.filter(note => note.rest));
@@ -470,8 +470,8 @@ test("Swing keeps the leading eighth rest when no other voice marks that beat", 
 });
 
 test("Swing keeps paired snare notes beamed and hides a quarter rest covered by the ride", async () => {
-    const entry = BUNDLED_LESSONS.find(lesson => lesson.id === "swing-exercise-08");
-    const lesson = JSON.parse(await readFile(new URL(`../lessons/${entry.path}`, import.meta.url)));
+    const entry = regressionCatalog.find(lesson => lesson.id === "swing-exercise-08");
+    const lesson = JSON.parse(await readFile(new URL(`./fixtures/regressions/${entry.path}`, import.meta.url)));
     const { voices } = lessonNotation(lesson).bars[0];
     const ride = voices.find(voice => voice.id === "cymbals");
     const drums = voices.find(voice => voice.id === "drums");

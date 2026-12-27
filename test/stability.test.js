@@ -5,7 +5,7 @@ import { gaussianQuality, scorePractice, scoreWholeSession } from "../src/analyt
 import { validateLesson } from "../src/lesson.js";
 import { MasteryMeter } from "../src/mastery-meter.js";
 import { indexPractice, lessonProgress } from "../src/practice-progress.js";
-import { parseHistory, SessionEnd, SessionHistory } from "../src/session-history.js";
+import { parseHistory, SessionEnd } from "../src/session-history.js";
 import { summarizeSession } from "../src/session-summary.js";
 import { DYNAMIC_SCORING } from "../src/dynamics.js";
 
@@ -257,11 +257,7 @@ test("history round-trips Stability aggregates and legacy mastery without recons
     v2.sessionScores.dynamics = 25;
     v2.liveScores.dynamics = 26.1;
     const serialize = (...sessions) => JSON.stringify({ version: 1, sessions });
-    let stored = null;
-    const history = new SessionHistory({ getItem: () => stored, setItem: (_key, value) => { stored = value; } });
-    assert.equal(history.import(serialize(old, v2, summary)), 3);
-    assert.equal(history.import(serialize(old, v2, summary)), 0);
-    const [legacy, pairwise, current] = parseHistory(history.export());
+    const [legacy, pairwise, current] = parseHistory(serialize(old, v2, summary, v2));
     assert.deepEqual(pairwise, v2);
     assert.equal(legacy.sessionScores.stability, null);
     assert.equal(legacy.liveScores.stability, null);
