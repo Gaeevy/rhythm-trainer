@@ -25,7 +25,7 @@ and history across catalog changes.
 - [Base velocity](../practice/controls.md#base-velocity) defaults to 60 in all
   lessons with snare notes. Automated MIDI trials cover thresholds, scores, Mastery and history.
 - On the MPS-850, repeat Singles and Moving accents at the same BPM in Free,
-  Soft and Medium. Check quiet hit registration, separation between hands
+  at 40 and at 60. Check quiet hit registration, separation between hands
   and whether [the new weights](../development/assessment.md#practice-analytics)
   reward controlled playing. Confirm the thresholds with those sessions.
 

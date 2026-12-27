@@ -5,9 +5,6 @@ import { minimumBarWidth } from "./sheet.js";
 import { scoreAnchors } from "./position.js";
 import { svgElement } from "./svg.js";
 
-// Leave space for downward stems, beams and brackets above a fixed row.
-const STICKING_BASELINE = 222;
-
 function addHiHatMark(note, index, entry) {
     if (!entry.articulation) return;
     const { Articulation, Glyphs, Modifier } = globalThis.VexFlow;
@@ -31,7 +28,30 @@ function svgContext(host, width, height) {
     return renderer.getContext();
 }
 
-function drawSticking(context, sticking) {
+// Bravura text boxes span the entire font, even for a single small notehead.
+// Measure the actual glyphs and include room for extra hits on any staff line.
+function scoreBounds(svg, stave) {
+    const context = document.createElement("canvas").getContext("2d");
+    let top = stave.getYForLine(0) - 15;
+    let bottom = stave.getYForLine(4) + 5;
+    for (const node of svg.querySelectorAll("text, path, rect, line, polygon")) {
+        if (node.closest('[visibility="hidden"], [opacity="0"]')) continue;
+        if (node.tagName === "text") {
+            context.font = getComputedStyle(node).font;
+            const metrics = context.measureText(node.textContent);
+            const y = Number(node.getAttribute("y"));
+            top = Math.min(top, y - metrics.actualBoundingBoxAscent);
+            bottom = Math.max(bottom, y + metrics.actualBoundingBoxDescent);
+        } else {
+            const box = node.getBBox();
+            top = Math.min(top, box.y);
+            bottom = Math.max(bottom, box.y + box.height);
+        }
+    }
+    return { top: Math.floor(top), bottom: Math.ceil(bottom) };
+}
+
+function drawSticking(context, sticking, baseline) {
     const { Modifier } = globalThis.VexFlow;
     context.save();
     context.setFont("sans-serif", 10, "bold");
@@ -53,7 +73,7 @@ function drawSticking(context, sticking) {
                 title.textContent = INSTRUMENTS[ref.instrument].label;
                 group.append(title);
             }
-            context.fillText(ref.sticking, x, STICKING_BASELINE);
+            context.fillText(ref.sticking, x, baseline);
             x += width + gap;
             context.closeGroup();
         }
@@ -73,10 +93,7 @@ export function renderScoreBar(host, bar, {
     const { Stave, StaveNote, Voice, Formatter, Beam, Barline, Tuplet } = globalThis.VexFlow;
     host.replaceChildren();
     const sticking = new Map();
-    const hasSticking = parts.some(part => part.notes.some(note => note.refs.some(ref => ref.sticking)));
-    const height = hasSticking ? STICKING_BASELINE + 14
-        : parts.some(part => part.stem < 0 && part.tuplets.length) ? 220 : 190;
-    const context = svgContext(host, width, height);
+    const context = svgContext(host, width, 240);
     context.setFillStyle("#242820").setStrokeStyle("#242820");
     const stave = new Stave(0, 50, width);
     if (showClef) stave.addClef("percussion");
@@ -137,8 +154,11 @@ export function renderScoreBar(host, bar, {
         if (top) tuplet.options.yOffset = 16 - tuplet.getYPosition();
         tuplet.setContext(context).draw();
     }
-    drawSticking(context, sticking);
     const svg = host.querySelector("svg");
+    // Measure once per cached engraving, before adding hand cues or live overlays.
+    const { top, bottom } = scoreBounds(svg, stave);
+    svg.style.removeProperty("height");
+    drawSticking(context, sticking, bottom + 22);
     // Mark the model's chosen layout for styling; do not select layouts here.
     svg.dataset.layout = parts.some(part => part.id === VOICE.COMBINED) ? VOICE.COMBINED : "separate";
     const barline = svgElement("line", { x1: width - 1, x2: width - 1,
@@ -169,7 +189,7 @@ export function renderScoreBar(host, bar, {
     // no written notes in this bar. Extras must not invent a second staff map.
     const staffYs = Object.fromEntries(Object.entries(DRUM_KEY).map(([instrument, entry]) =>
         [instrument, new StaveNote({ keys: [entry.key], duration: String(BEAT_NOTE_VALUE) }).setStave(stave).getYs()[0]]));
-    return { svg, width, height, anchors, noteheads, staffYs };
+    return { svg, width, top, bottom, anchors, noteheads, staffYs };
 }
 
 export function renderDrumKey(host, instruments) {

@@ -2,6 +2,7 @@ import { gaussianQuality } from "./score-quality.js";
 
 export const DEFAULT_BASE_VELOCITY = 60;
 export const DEFAULT_DYNAMICS = Object.freeze({ ghostMaxVelocity: 45, accentMinVelocity: 75 });
+export const DEFAULT_VELOCITY_PERCENTAGES = Object.freeze({ tolerancePercent: 10, ghostPercent: 60, accentPercent: 140 });
 export const SNARE_GHOST_DEFAULT = 65;
 export const DYNAMIC_CATEGORIES = Object.freeze(["neutral", "accent", "ghost"]);
 export const DYNAMICS_OBJECTIVES = Object.freeze(["contrast", "ghost", "accentFallback", "normal"]);
@@ -16,10 +17,7 @@ export const DYNAMIC_SCORING = Object.freeze({
     stabilityMinimumSamples: 8,
     stabilityVelocityWidth: 6,
     drillStabilityWeight: 0.20,
-    normalTolerance: 3,
     normalWidth: 7,
-    ghostPercent: 60,
-    accentPercent: 140,
     stabilityWeight: 0.10,
     dynamicsHalfLifeBars: 2,
     stabilityHalfLifeBars: 2,
@@ -42,16 +40,28 @@ export function validDynamicsThresholds(thresholds) {
         && ghostMaxVelocity < accentMinVelocity;
 }
 
-export function baseThresholds(baseVelocity) {
+export function validVelocityPercentages({ tolerancePercent, ghostPercent, accentPercent }) {
+    // At bases 21–102, keep ghosts ≥ 1 and leave room for an accent at 127.
+    return [tolerancePercent, ghostPercent, accentPercent].every(Number.isInteger)
+        && tolerancePercent >= 0 && tolerancePercent <= 24
+        && ghostPercent >= 5 && ghostPercent < 100 - tolerancePercent
+        && accentPercent > 100 + tolerancePercent && accentPercent <= 200;
+}
+
+export function baseThresholds(baseVelocity, settings = {}) {
+    const percentages = { ...DEFAULT_VELOCITY_PERCENTAGES, ...settings };
+    if (!validVelocityPercentages(percentages)) throw new RangeError("Invalid velocity percentages");
+    const { tolerancePercent, ghostPercent, accentPercent } = percentages;
     return {
         baseVelocity,
-        ghostMaxVelocity: Math.floor(baseVelocity * DYNAMIC_SCORING.ghostPercent / 100),
-        accentMinVelocity: Math.min(127, Math.ceil(baseVelocity * DYNAMIC_SCORING.accentPercent / 100)),
+        normalTolerance: Math.floor(baseVelocity * tolerancePercent / 100),
+        ghostMaxVelocity: Math.floor(baseVelocity * ghostPercent / 100),
+        accentMinVelocity: Math.min(127, Math.ceil(baseVelocity * accentPercent / 100)),
     };
 }
 
 export function effectiveDynamicsThresholds(instrument, defaults = DEFAULT_DYNAMICS, overrides = {}, baseVelocity = null) {
-    if (instrument === "snare" && baseVelocity !== null) return baseThresholds(baseVelocity);
+    if (instrument === "snare" && baseVelocity !== null) return baseThresholds(baseVelocity, defaults);
     const { ghostMaxVelocity, accentMinVelocity, useSnareGhostDefault = defaults === DEFAULT_DYNAMICS } = defaults;
     return overrides[instrument] ?? {
         ghostMaxVelocity: instrument === "snare" && useSnareGhostDefault ? SNARE_GHOST_DEFAULT : ghostMaxVelocity,
@@ -87,8 +97,8 @@ export function matchedMidiVelocity(result) {
         && result.source === "midi" && isMidiVelocity(result.velocity) ? result.velocity : null;
 }
 
-export function targetError(target, velocity, { ghostMaxVelocity, accentMinVelocity, baseVelocity }) {
-    if (target === "normal") return Math.abs(velocity - baseVelocity) - DYNAMIC_SCORING.normalTolerance;
+export function targetError(target, velocity, { ghostMaxVelocity, accentMinVelocity, baseVelocity, normalTolerance }) {
+    if (target === "normal") return Math.abs(velocity - baseVelocity) - normalTolerance;
     return target === "ghost" ? velocity - ghostMaxVelocity : accentMinVelocity - velocity;
 }
 

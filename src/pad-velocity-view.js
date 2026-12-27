@@ -1,4 +1,4 @@
-import { DYNAMIC_SCORING, isMidiVelocity } from "./dynamics.js";
+import { isMidiVelocity } from "./dynamics.js";
 
 const FLASH_MS = 130;
 const targetLabels = {
@@ -31,7 +31,7 @@ export class PadVelocityView {
     setThresholds(thresholds) {
         for (const [key, marker] of this.markers) {
             marker.style.left = velocityPosition(thresholds[key]);
-            if (key === "baseVelocity") marker.style.width = velocityPosition(2 * DYNAMIC_SCORING.normalTolerance);
+            if (key === "baseVelocity") marker.style.width = velocityPosition(2 * thresholds.normalTolerance);
         }
     }
 

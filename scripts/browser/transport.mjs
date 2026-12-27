@@ -231,17 +231,17 @@ export async function practiceFlow(browser, url) {
             await page.waitForFunction(bus => Math.abs(window.smoke.audio[bus].gain.value - 0.2) < 0.001, bus);
         }
         assert.equal(await page.evaluate(() => window.smoke.assessment.origin), origin);
-        await page.waitForFunction(() => Number(document.querySelector("#session-loops").textContent) >= 2);
+        await page.waitForFunction(() => Number(document.querySelector("#notation-loop").textContent.split(" ")[1]) > 2);
         assert.ok(await page.evaluate(() => window.smoke.assessment.counts.missed > 0));
         assert.ok(await page.evaluate(() => window.smoke.scheduled.some(([instrument]) => instrument === "ride")
             && window.smoke.scheduled.some(([instrument]) => instrument === "metronome")));
         await page.locator("#notation-panel").focus();
         await page.keyboard.press("Space");
         await stopped(page);
-        const frozen = await page.locator(".session-summary").textContent();
+        const frozen = await page.locator(".analytics-total").textContent();
         const scheduled = await page.evaluate(() => window.smoke.scheduled.length);
         await page.waitForTimeout(200); // Ensure stopped timers do not schedule more sounds or misses.
-        assert.equal(await page.locator(".session-summary").textContent(), frozen);
+        assert.equal(await page.locator(".analytics-total").textContent(), frozen);
         assert.equal(await page.evaluate(() => window.smoke.scheduled.length), scheduled);
         assert.equal(await page.evaluate(() => window.smoke.audio.sources.size), 0);
         assert.equal(await page.evaluate(() => window.setInterval === window.smoke.nativeSetInterval
@@ -308,7 +308,7 @@ export async function trackFlow(browser, url) {
         await page.getByRole("button", { name: "Disable Ride in notation", exact: true }).click();
         await stopped(page);
         assert.equal(await page.locator('#notation-instruments [data-instrument="ride"]').getAttribute("aria-pressed"), "false");
-        assert.equal(await page.locator("#score-missed").textContent(), "0");
+        assert.equal(await page.locator("#notation-sheet [data-timing=missed]").count(), 0);
         const restartedAt = await page.evaluate(() => window.smoke.scheduled.length);
         await page.keyboard.press("Space");
         await playing(page);
@@ -324,11 +324,11 @@ export async function trackFlow(browser, url) {
         await playing(page);
         assert.equal(await page.evaluate(() => window.smoke.assessment.tracks.size), 0);
         const afterStart = await page.evaluate(() => window.smoke.scheduled.length);
-        await page.waitForFunction(() => Number(document.querySelector("#session-loops").textContent) >= 1);
+        await page.waitForFunction(() => Number(document.querySelector("#notation-loop").textContent.split(" ")[1]) > 1);
         assert.ok(await page.evaluate(index => window.smoke.scheduled.slice(index).every(([instrument]) => instrument === "metronome"), afterStart));
-        assert.equal(await page.locator("#score-missed").textContent(), "0");
+        assert.equal(await page.locator("#notation-sheet [data-timing=missed]").count(), 0);
         await page.keyboard.press("d");
-        assert.equal(await page.locator("#score-extra").textContent(), "0");
+        assert.equal(await page.evaluate(() => window.smoke.assessment.counts.extra), 0);
         await page.keyboard.press("Space");
         await stopped(page);
         await page.reload();

@@ -81,7 +81,7 @@ export async function notationFeedbackFlow(browser, url) {
         assert.equal(await page.locator("#notation-score [data-note-id]").count(), headsBefore);
         if (new URL(url).pathname === "/") await page.screenshot({ path: "/tmp/rhythm-notation-feedback-desktop.png", fullPage: true });
         await page.waitForFunction(() => document.querySelectorAll("#notation-score .notation-extra-hit").length === 0);
-        await page.waitForFunction(() => Number(document.querySelector("#session-loops").textContent) >= 1);
+        await page.waitForFunction(() => Number(document.querySelector("#notation-loop").textContent.split(" ")[1]) > 1);
         const newLoop = await page.locator('#notation-score [data-note-id="ride:0"]').getAttribute("data-iteration");
         assert.equal(newLoop, "1");
         assert.ok(["waiting", "missed"].includes(await page.locator('#notation-score [data-note-id="ride:0"]').getAttribute("data-timing")), "Do not reuse the prior loop's early hit");
@@ -89,12 +89,12 @@ export async function notationFeedbackFlow(browser, url) {
             "Prior rows preserve their own loop feedback");
         await page.locator("#start-stop").click();
         await stopped(page);
-        const summary = await page.locator(".session-summary").textContent();
+        const summary = await page.locator(".analytics-total").textContent();
         const state = await page.locator('#notation-score [data-note-id="ride:0"]').getAttribute("data-timing");
         await page.setViewportSize({ width: 390, height: 844 });
         await oneScoreColumn(page);
         await page.locator("#notation-score svg").waitFor();
-        assert.equal(await page.locator(".session-summary").textContent(), summary);
+        assert.equal(await page.locator(".analytics-total").textContent(), summary);
         assert.equal(await page.locator('#notation-score [data-note-id="ride:0"]').getAttribute("data-timing"), state);
         await page.locator("#practice-panel > summary").click();
         await page.locator("#count-in").check();
@@ -105,7 +105,7 @@ export async function notationFeedbackFlow(browser, url) {
         await page.locator("#start-stop").click();
         await page.getByRole("button", { name: "Disable Snare in notation", exact: true }).click();
         assert.equal(await page.locator('#notation-score [data-note-id="snare:0"]').getAttribute("data-timing"), "disabled");
-        assert.equal(await page.locator("#score-on_time").textContent(), "0");
+        assert.equal(await page.locator("#analytics").getAttribute("data-completed-bars"), "0");
         await page.setViewportSize({ width: 390, height: 844 });
         await oneScoreColumn(page);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
@@ -156,14 +156,16 @@ export async function noteheadMotionFlow(browser, url) {
             const kick = host.querySelector('[data-note-id="kick:0"]');
             return { hat: hat.getBoundingClientRect().x - window.motionProbe.hatX,
                 kick: kick.getBoundingClientRect().x - window.motionProbe.kickX,
-                hatTarget: Number(hat.parentElement.dataset.shift), kickTarget: Number(kick.parentElement.dataset.shift),
+                hatTarget: Number(hat.parentElement.dataset.shift) * hat.getScreenCTM().a,
+                kickTarget: Number(kick.parentElement.dataset.shift) * kick.getScreenCTM().a,
                 fixed: JSON.stringify([...host.querySelectorAll(".vf-stem path, .vf-beam path")].map(path => path.getAttribute("d")))
                     === JSON.stringify(window.motionProbe.paths), count: host.querySelectorAll("[data-note-id]").length,
                 future: Number(document.querySelector('[data-absolute-bar="1"] [data-note-id="hi_hat_closed:0"]').parentElement.dataset.shift) };
         });
         assert.ok(moved.hat < 0 && moved.kick > 0);
         assert.ok(Math.abs(moved.hat - moved.hatTarget) < 0.02 && Math.abs(moved.kick - moved.kickTarget) < 0.02);
-        assert.ok(Math.abs(moved.hat) <= 9 && moved.kick <= 9);
+        assert.ok(Math.abs(moved.hat + 7) < 0.02 && Math.abs(moved.kick - 7) < 0.02,
+            "A 40 ms error moves each notehead seven screen pixels at any staff scale");
         assert.equal(moved.fixed, true, "Shared stems and beams never move");
         assert.equal(moved.future, 0, "A future loop copy never inherits a played offset");
         assert.equal(moved.count, await page.evaluate(() => window.motionProbe.count), "No duplicate glyphs or extra markers");
@@ -386,7 +388,7 @@ export async function renderUpdatesFlow(browser, url) {
             let reads = 0, writes = 0;
             assessment.resultFor = (...args) => { reads++; return resultFor(...args); };
             const observer = new MutationObserver(records => { writes += records.length; });
-            observer.observe(document.querySelector(".session-summary"), { childList: true, subtree: true, characterData: true });
+            observer.observe(document.querySelector(".analytics-total"), { childList: true, subtree: true, characterData: true });
             try {
                 for (let index = 0; index < 8; index++) await new Promise(resolve => requestAnimationFrame(resolve));
                 return { reads, writes };

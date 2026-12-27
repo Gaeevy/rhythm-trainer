@@ -4,7 +4,7 @@ import { MIN_BPM, MAX_BPM } from "./tempo.js";
 import { DEFAULT_KEY_BINDINGS, KEY_CODES } from "./input.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { bundledLesson, defaultLessonId } from "./lesson-catalog.js";
-import { DEFAULT_DYNAMICS, SNARE_GHOST_DEFAULT, validBaseVelocity, validDynamicsThresholds } from "./dynamics.js";
+import { DEFAULT_VELOCITY_PERCENTAGES, validVelocityPercentages, DEFAULT_DYNAMICS, SNARE_GHOST_DEFAULT, validBaseVelocity, validDynamicsThresholds } from "./dynamics.js";
 
 export const PRACTICE_SETTINGS_KEY = "rhythm-trainer.practice.v1";
 const BACKING_DEFAULTS = { backingVolume: 55, backingMuted: false };
@@ -14,7 +14,7 @@ export function defaultPracticeSettings() {
         version: 1, countIn: true, toleranceMs: 30, latencyOffsetMs: 0,
         guideVolume: 55, guideMuted: false, metronomeVolume: 35, metronomeMuted: false,
         ...BACKING_DEFAULTS, accompanimentByLesson: {},
-        ...DEFAULT_DYNAMICS,
+        ...DEFAULT_DYNAMICS, ...DEFAULT_VELOCITY_PERCENTAGES,
         useSnareGhostDefault: true,
         dynamicsByInstrument: {}, baseVelocityByLesson: {},
         keyBindings: { ...DEFAULT_KEY_BINDINGS }, tempos: {}, disabledInstruments: [],
@@ -34,6 +34,7 @@ export function validPracticeSettings(settings) {
         || !inRange(settings.guideVolume, 0, VOLUME_MAX.guide) || !inRange(settings.metronomeVolume, 0, VOLUME_MAX.metronome)
         || !inRange(settings.backingVolume, 0, VOLUME_MAX.backing)
         || !bundledLesson(settings.lastBundledLessonId) || !validDynamicsThresholds(settings)) return false;
+    if (!validVelocityPercentages(settings)) return false;
     if (typeof settings.useSnareGhostDefault !== "boolean"
         || (settings.useSnareGhostDefault && settings.accentMinVelocity <= SNARE_GHOST_DEFAULT)) return false;
     if (!settings.dynamicsByInstrument || typeof settings.dynamicsByInstrument !== "object"
@@ -67,6 +68,7 @@ export function loadPracticeSettings(storage) {
         // Keep existing controls and MIDI profiles when reserving Space for transport.
         if (settings?.version === 1) {
             delete settings.view;
+            for (const [key, value] of Object.entries(DEFAULT_VELOCITY_PERCENTAGES)) settings[key] ??= value;
             settings.baseVelocityByLesson ??= {};
             if (!validSwingSettings(settings.swingGenerator)) delete settings.swingGenerator;
             // Only the last open lesson can be associated with the old global choice.

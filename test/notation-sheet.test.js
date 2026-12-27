@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sheetWindow, sheetPosition, sheetColumns, minimumBarWidth } from "../src/notation/sheet.js";
+import { sheetWindow, sheetPosition, sheetLayout, minimumBarWidth } from "../src/notation/sheet.js";
 
 test("indefinite repetition keeps six complete rows with two rows of history", () => {
     for (const columns of [1, 2, 3]) for (const bar of [0, 1, 3, 12, 199, 100000]) {
@@ -23,11 +23,14 @@ test("row progress is continuous across bars and loop boundaries", () => {
 test("score rows fit up to three bars without forcing dense patterns to shrink", () => {
     const bar = slots => ({ voices: [{ notes: Array.from({ length: slots }, (_, index) => ({ writtenTick: index * 12 })) }] });
     const simple = [bar(8)], dense = [bar(24)];
-    assert.equal(sheetColumns(1320, simple), 3);
-    assert.equal(sheetColumns(800, simple), 2);
-    assert.equal(sheetColumns(320, simple), 1);
-    assert.equal(sheetColumns(1320, dense), 2);
-    assert.equal(sheetColumns(800, dense), 1);
+    assert.equal(sheetLayout(1320, simple).columns, 3);
+    assert.equal(sheetLayout(800, simple).columns, 2);
+    assert.equal(sheetLayout(320, simple).columns, 1);
+    assert.equal(sheetLayout(1320, dense).columns, 2);
+    assert.equal(sheetLayout(800, dense).columns, 1);
+    assert.equal(sheetLayout(1320, simple).scale, 1.15);
+    assert.equal(sheetLayout(320, dense).scale, 1);
+    assert.equal(sheetLayout(1320, [...simple, ...dense]).scale, 660 / minimumBarWidth(dense[0]));
     assert.ok(minimumBarWidth(dense[0]) > minimumBarWidth(simple[0]));
     assert.equal(sheetWindow(1000, 3).end - sheetWindow(1000, 3).start, 18);
 });

@@ -5,7 +5,7 @@ import { noteAppearance, noteheadShift, timingSeverity } from "./feedback.js";
 import { svgElement } from "./svg.js";
 
 /** Clone cached engraving into a bar with independent noteheads and overlays. */
-export function createScoreBar(sheet, model, { absoluteBar, columns, cache }) {
+export function createScoreBar(sheet, model, { absoluteBar, columns, scale, cache }) {
     const barIndex = absoluteBar % model.bars.length;
     const iteration = Math.floor(absoluteBar / model.bars.length);
     const node = document.createElement("section");
@@ -23,7 +23,8 @@ export function createScoreBar(sheet, model, { absoluteBar, columns, cache }) {
     node.append(label, host);
     sheet.append(node);
     const bar = model.bars[barIndex];
-    const width = scoreWidth(host, bar);
+    const displayWidth = scoreWidth(host, bar);
+    const width = displayWidth / scale;
     const rowStart = absoluteBar % columns === 0;
     const signature = absoluteBar === 0 ? "initial" : rowStart ? "row" : "continuation";
     const key = `${barIndex}:${width}:${signature}`;
@@ -41,8 +42,10 @@ export function createScoreBar(sheet, model, { absoluteBar, columns, cache }) {
     // when a repeated bar is cloned; bind each hit through its source note ID.
     for (const child of svg.querySelectorAll("[id]")) child.removeAttribute("id");
     svg.removeAttribute("id");
+    svg.setAttribute("width", displayWidth);
+    svg.style.removeProperty("width");
     host.replaceChildren(svg);
-    const marker = svgElement("line", { y1: 32, y2: template.height - 20, "aria-hidden": true });
+    const marker = svgElement("line", { "aria-hidden": true });
     marker.classList.add("notation-playhead");
     marker.style.display = "none";
     svg.append(marker);
@@ -69,9 +72,26 @@ export function createScoreBar(sheet, model, { absoluteBar, columns, cache }) {
         return { ref: head.ref, node, motion, availableTravel,
             title: node.querySelector("title"), appearance: null };
     });
-    return { node, host, barIndex, iteration, svg, marker, extraLayer, noteheads,
-        anchors: template.anchors, staffYs: template.staffYs, height: template.height, extraSignature: "", feedbackRevision: -1,
+    return { node, host, width, scale, barIndex, iteration, svg, marker, extraLayer, noteheads,
+        anchors: template.anchors, staffYs: template.staffYs, top: template.top, bottom: template.bottom,
+        hands: [...svg.querySelectorAll(".vf-annotation text")], extraSignature: "", feedbackRevision: -1,
         paddingLeft: parseFloat(getComputedStyle(host).paddingLeft) };
+}
+
+/** Keep the staff and hand cues aligned across all bars in one row. */
+export function fitScoreRow(cards) {
+    const top = Math.min(...cards.map(card => card.top)) - 6;
+    const bottom = Math.max(...cards.map(card => card.bottom));
+    const height = bottom - top + (cards.some(card => card.hands.length) ? 31 : 9);
+    for (const { svg, hands, marker, width, scale } of cards) {
+        const viewBox = `0 ${top} ${width} ${height}`;
+        if (svg.getAttribute("viewBox") === viewBox) continue;
+        svg.setAttribute("viewBox", viewBox);
+        svg.setAttribute("height", height * scale);
+        for (const hand of hands) hand.setAttribute("y", bottom + 22);
+        marker.setAttribute("y1", top + 2);
+        marker.setAttribute("y2", bottom + 4);
+    }
 }
 
 export function updateScoreFeedback(bar, assessment, disabled) {
@@ -89,7 +109,8 @@ export function updateScoreFeedback(bar, assessment, disabled) {
         head.appearance = signature;
         head.node.dataset.timing = appearance.status;
         head.node.dataset.iteration = String(bar.iteration);
-        const shift = noteheadShift(appearance, head.availableTravel);
+        // Keep timing feedback in screen pixels as the staff scales.
+        const shift = noteheadShift(appearance, head.availableTravel * bar.scale) / bar.scale;
         head.motion.dataset.timing = appearance.status;
         head.motion.dataset.shift = String(shift);
         head.motion.dataset.severity = severity ?? "";

@@ -10,7 +10,7 @@ import { DrumAudio } from "./audio.js";
 import { Playback } from "./playback.js";
 import { NotationView } from "./notation/view.js";
 import { BEATS_PER_BAR } from "./music-time.js";
-import { Assessment, TimingStatus } from "./assessment.js";
+import { Assessment } from "./assessment.js";
 import { audioTimeForEvent } from "./clock.js";
 import { keyboardInstrument, keyboardTransport, instrumentKeyLabel, remapKey, DEFAULT_KEY_BINDINGS } from "./input.js";
 import { MidiInput } from "./midi.js";
@@ -22,7 +22,7 @@ import { renderKeyboardBindings } from "./keyboard-view.js";
 import { INSTRUMENTS } from "./instruments.js";
 import { bindSliderKeys } from "./slider-keys.js";
 import { AnalyticsView } from "./analytics-view.js";
-import { dynamicsObjectives, effectiveDynamicsThresholds, noteDynamic, validDynamicsThresholds } from "./dynamics.js";
+import { dynamicsObjectives, effectiveDynamicsThresholds, noteDynamic, validVelocityPercentages, validDynamicsThresholds } from "./dynamics.js";
 import { HISTORY_KEY, SessionEnd, SessionHistory } from "./session-history.js";
 import { summarizeFreePlay, summarizeSession } from "./session-summary.js";
 import { PracticeProgressView } from "./practice-progress-view.js";
@@ -41,6 +41,11 @@ const toleranceInput = element("tolerance");
 const latencyInput = element("latency-offset");
 const dynamicsInstrument = element("dynamics-instrument");
 const useDefaultThresholds = element("dynamics-use-default");
+const percentInputs = {
+    tolerancePercent: element("velocity-tolerance"),
+    ghostPercent: element("ghost-percent"),
+    accentPercent: element("accent-percent"),
+};
 const dynamicsInputs = {
     ghostMaxVelocity: element("ghost-max-velocity"),
     accentMinVelocity: element("accent-min-velocity"),
@@ -65,8 +70,6 @@ let lastSession = null;
 let sessionIdentity = null;
 let masteryMeter = null;
 let masteryEligible = false;
-let summaryValues = [];
-const timingStates = Object.values(TimingStatus);
 const analyticsView = new AnalyticsView(element("analytics"), bar => masteryMeter?.recordBar(bar, Date.now()));
 
 function setText(id, value) {
@@ -147,9 +150,8 @@ function previousAttempt() {
     return (saved?.baseVelocity ?? null) === (selectedBase() ?? null) ? saved : null;
 }
 
-const velocityControl = baseVelocityControl(value => {
+const velocityControl = baseVelocityControl(preferences, value => {
     stop("Base velocity changed · Press Start to restart", SessionEnd.SETTINGS);
-    if (value === undefined) return;
     preferences.baseVelocityByLesson[activeLessonId] = value;
     persistPractice();
     assessment = null;
@@ -174,7 +176,7 @@ swingControls.addEventListener("change", () => {
     void loadLesson(SWING_GENERATOR.id);
 });
 const progressView = new PracticeProgressView(history, lessonPicker, () => ({
-    entry: activeEntry, lastSession, showingSaved: !assessment,
+    entry: activeEntry,
     masteryMeter, masteryEligible, currentBpm,
 }));
 window.addEventListener("storage", event => {
@@ -268,16 +270,6 @@ function updateSummary() {
     analyticsView.update(assessment, sessionElapsedSeconds, lastSession);
     if (masteryMeter?.achievement && !previousAchievement) progressView.announceMastery();
     else if (masteryMeter && analyticsView.completedBars !== previousBars) progressView.renderMastery();
-    const loops = assessment ? Math.floor(sessionElapsedSeconds / assessment.loopSeconds) : 0;
-    const meanError = assessment?.meanAbsoluteErrorMs;
-    const counts = timingStates.map(state => assessment?.counts[state] ?? 0);
-    const values = [...counts, loops, meanError];
-    if (values.every((value, index) => Object.is(value, summaryValues[index]))) return;
-    summaryValues = values;
-    timingStates.forEach((state, index) => setText(`score-${state}`, counts[index]));
-    setText("mean-error", meanError == null ? "—" : `${meanError.toFixed(1)} ms`);
-    setText("session-loops", loops);
-    setText("session-loop-label", loops === 1 ? "loop completed" : "loops completed");
 }
 
 function updateAssessment() {
@@ -518,8 +510,7 @@ startButton.addEventListener("click", async () => {
         return;
     }
     if (loading || !lesson || (backendMode && (!history.available || history.loadingAccount))) return;
-    if (!freePlay && !velocityControl.valid()) return;
-    const invalidSetting = [toleranceInput, latencyInput, ...Object.values(dynamicsInputs)]
+    const invalidSetting = [toleranceInput, latencyInput, ...Object.values(dynamicsInputs), ...Object.values(percentInputs)]
         .find(input => !input.validity.valid);
     if (!freePlay && invalidSetting) {
         element("practice-panel").open = true;
@@ -669,6 +660,24 @@ for (const [input, setting] of [[toleranceInput, "toleranceMs"], [latencyInput, 
             preferences[setting] = Number(input.value);
             persistPractice();
         }
+    });
+}
+for (const [key, input] of Object.entries(percentInputs)) {
+    input.value = preferences[key];
+    input.addEventListener("input", () => {
+        stop("Velocity targets changed · Press Start to restart", SessionEnd.SETTINGS);
+        for (const field of Object.values(percentInputs)) field.setCustomValidity("");
+        if (Object.values(percentInputs).some(field => !field.validity.valid)) return;
+        const values = Object.fromEntries(Object.entries(percentInputs).map(([name, field]) => [name, field.valueAsNumber]));
+        if (!validVelocityPercentages(values)) {
+            input.setCustomValidity("Keep the ghost maximum below and the accent minimum above the normal range.");
+            return;
+        }
+        Object.assign(preferences, values);
+        velocityControl.describe();
+        analyticsView.clearVelocity();
+        updateVelocityThresholds();
+        persistPractice();
     });
 }
 for (const input of Object.values(dynamicsInputs)) {

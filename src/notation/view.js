@@ -1,10 +1,10 @@
 import { BEATS_PER_BAR } from "../music-time.js";
 import { extraPosition, notationFeedbackText, feedbackColor } from "./feedback.js";
-import { sheetWindow, sheetPosition, sheetColumns } from "./sheet.js";
+import { sheetWindow, sheetPosition, sheetLayout } from "./sheet.js";
 import { scorePosition, markerX } from "./position.js";
 import { lessonNotation } from "./model.js";
 import { renderDrumKey } from "./renderer.js";
-import { createScoreBar, updateScoreFeedback, updateScoreExtras } from "./bar.js";
+import { createScoreBar, fitScoreRow, updateScoreFeedback, updateScoreExtras } from "./bar.js";
 import { INSTRUMENTS } from "../instruments.js";
 
 let rendererPromise;
@@ -184,7 +184,7 @@ export class NotationView {
             const sheet = element("notation-sheet");
             const style = getComputedStyle(sheet);
             const available = sheet.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-            const columns = sheetColumns(available, this.model.bars);
+            const { columns, scale } = sheetLayout(available, this.model.bars);
             if (rebuild || columns !== this.columns) {
                 this.clearBars();
             }
@@ -199,11 +199,14 @@ export class NotationView {
                 this.cards.delete(index);
             }
             for (let index = window.start; index < window.end; index++) if (!this.cards.has(index)) {
-                this.cards.set(index, createScoreBar(sheet, this.model, { absoluteBar: index, columns, cache: this.cache }));
+                this.cards.set(index, createScoreBar(sheet, this.model, { absoluteBar: index, columns, scale, cache: this.cache }));
             }
             // Backward navigation or a delayed frame can replace the whole window.
             for (const [index, card] of [...this.cards].sort((a, b) => a[0] - b[0])) {
                 if (sheet.children[index - window.start] !== card.node) sheet.append(card.node);
+            }
+            for (let index = window.start; index < window.end; index += columns) {
+                fitScoreRow(Array.from({ length: columns }, (_, offset) => this.cards.get(index + offset)));
             }
             if (retained && before !== undefined) element("notation-scroll").scrollTop += retained.node.offsetTop - before;
             this.page = this.absoluteBar % this.model.bars.length;
@@ -241,9 +244,9 @@ export class NotationView {
             const row = this.cards.get(this.absoluteBar - this.absoluteBar % this.columns);
             const position = sheetPosition(this.absoluteBar, this.model.bars.length, this.columns, state.tick);
             viewport.scrollTop = Math.max(0, row.node.offsetTop - sheet.offsetTop
-                + position.rowProgress * row.node.offsetHeight - viewport.clientHeight / 2);
+                + position.rowProgress * row.node.offsetHeight - viewport.clientHeight * 0.4);
             const host = this.geometry.host;
-            const left = x + this.geometry.paddingLeft;
+            const left = x * this.geometry.scale + this.geometry.paddingLeft;
             if (left < host.scrollLeft + 20 || left > host.scrollLeft + host.clientWidth - 20) {
                 host.scrollLeft = Math.max(0, left - host.clientWidth / 2);
             }

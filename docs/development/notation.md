@@ -52,7 +52,9 @@ In Swing, triplets keep one beam across pad changes. Other beam groups
 keep a pad in common across their hits, so a simultaneous hit on an extra pad
 can share the beam. Simultaneous hits in one voice share a stem. Triplet brackets
 and numbers align above the staff. Overlapping triplets keep their voice
-placement. Sticking cues use a fixed baseline below the staff.
+placement. Each row shares a staff position and a sticking baseline below its
+lowest visible mark. Measure glyph ink and SVG shapes once per cached bar.
+Reserve space for extra hits even on silent instruments.
 Simultaneous cues read from the highest pad to the lowest. Each bar marks every
 open hi-hat and the first closed hi-hat in each run.
 
@@ -74,6 +76,9 @@ in parentheses, including the correct notehead in a chord. Normal noteheads
 are unmarked. See [lesson dynamics](../authoring/lessons.md#dynamics).
 
 `NotationView` caches engraving and retains six rows of independent bar copies.
+Allow four rows in the viewport. Tall stems and tuplets can increase a
+row's height. Scale notation up to 115% when the densest bar fits, using
+the same scale for all bars, hand cues and playback overlays.
 `resetSession()` clears feedback/displayed bars while retaining templates;
 `clearBars()` clears displayed geometry. Lesson/viewport changes invalidate
 engraving; instrument toggles refresh feedback. The Drum key loads when opened
@@ -85,7 +90,7 @@ Session history remains in memory even as older displayed rows are recycled.
 [bar.js](../../src/notation/bar.js) translates an SVG wrapper around each cloned
 notehead, preserving VexFlow transforms, stems/beams, anchors and cached templates.
 Each displayed bar copy owns its feedback. Only changed results update the DOM.
-The visual offset is bounded by engraving gaps and SVG edges; it never feeds
+The visual offset stays in screen pixels and is bounded by engraving gaps and SVG edges; it never feeds
 back into timing or scoring. Scale/caps live in [feedback.js](../../src/notation/feedback.js)
 and `bar.js`; animation values live in [style.css](../../style.css).
 

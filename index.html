@@ -89,19 +89,6 @@
         </div>
         <button id="start-stop" class="start-button" title="Start or stop (Space)" disabled>Start loop <span aria-hidden="true">▶</span></button>
       </div>
-      <div id="base-velocity" hidden>
-        <label>Base velocity
-          <select id="base-preset">
-            <option value="">Free</option>
-            <option value="40">Soft · 40</option>
-            <option value="60">Medium · 60</option>
-            <option value="80">Loud · 80</option>
-            <option value="custom">Custom</option>
-          </select>
-        </label>
-        <input id="base-custom" aria-label="Custom base velocity" type="number" step="1" min="21" max="102" required hidden>
-        <span id="base-targets" aria-live="polite"></span>
-      </div>
       <div id="swing-generator" role="group" aria-label="Swing Generator" hidden>
         <label>Snare hits <select id="snareHits"></select></label>
         <label>Kick hits <select id="kickHits"></select></label>
@@ -142,17 +129,18 @@
             <progress id="live-mastery-bar" value="0" aria-label="Live mastery progress" tabindex="0"></progress>
           </div>
           <span id="live-mastery-status" class="visually-hidden" role="status"></span>
+          <div id="lesson-history" class="analytics-history" hidden>
+            <div><small>Mastered</small>
+              <span id="mastered-bpm" role="img"></span>
+              <span id="selected-bpm-mastery" class="analytics-mastery-check" role="img" tabindex="0" hidden>✓</span>
+            </div>
+            <div><small>Total practice</small><time id="lesson-practice-time" datetime="PT0S">0m</time></div>
+            <div><small id="session-duration-label">Session</small><time id="session-duration" datetime="PT0S">0:00</time></div>
+          </div>
           <div class="analytics-headline">
             <div class="analytics-total">
               <span>Score</span>
               <div><output aria-label="Overall score out of 100">—</output><span class="analytics-trend" role="img"></span></div>
-            </div>
-            <div id="lesson-history" class="analytics-history" hidden>
-              <div>
-                <span id="mastered-bpm" role="img"></span>
-                <span id="selected-bpm-mastery" class="analytics-mastery-check" role="img" tabindex="0" hidden>✓</span>
-              </div>
-              <div><span aria-hidden="true">◷</span> <time id="lesson-practice-time" datetime="PT0S">0m</time></div>
             </div>
           </div>
           <div class="analytics-secondary">
@@ -188,21 +176,19 @@
           <p class="report-note">Last 30 practice dates · Latest measured result per day and BPM for this lesson revision, input, tracks and scoring version. Choose a cell to inspect that session.</p>
         </section>
       </dialog>
-      <details class="session-details"><summary>Session totals</summary>
-      <div class="session-summary" aria-label="Session totals">
-        <div><span>On time</span><output id="score-on_time">0</output></div>
-        <div><span>Early</span><output id="score-early">0</output></div>
-        <div><span>Late</span><output id="score-late">0</output></div>
-        <div><span>Missed</span><output id="score-missed">0</output></div>
-        <div><span>Extra</span><output id="score-extra">0</output></div>
-        <div><span>Mean absolute error</span><output id="mean-error">—</output></div>
-      </div>
-      <p class="session-meta"><output id="session-loops">0</output> <span id="session-loop-label">loops completed</span></p>
-      <p class="session-meta"><span id="session-duration-label">Session</span> <time id="session-duration" datetime="PT0S">0:00</time></p>
-      <p id="history-last" class="session-meta" hidden>Last session <strong id="history-last-score"></strong></p>
-      </details>
       </aside>
       </div>
+      <details id="lesson-panel" class="settings-panel" hidden>
+        <summary>LESSON SETTINGS</summary>
+        <div class="practice-content">
+          <div id="base-velocity">
+            <label for="base-slider">Base velocity <output id="base-value" for="base-slider"></output></label>
+            <label><input id="base-free" type="checkbox"> Free</label>
+            <input id="base-slider" type="range" min="21" max="102" step="1" aria-describedby="base-targets">
+            <span id="base-targets" aria-live="polite"></span>
+          </div>
+        </div>
+      </details>
       <details id="practice-panel" class="settings-panel">
         <summary>PRACTICE SETTINGS</summary>
         <div class="practice-content">
@@ -214,6 +200,13 @@
           </div>
           <p class="settings-help">Positive latency offset subtracts delay from hit times. Changing these settings stops the loop.</p>
           <details class="dynamics-settings"><summary>Dynamics thresholds</summary>
+            <p class="settings-help">Snare targets as a percentage of Base velocity</p>
+            <div class="timing-controls">
+              <label>Normal tolerance (±%)<input id="velocity-tolerance" type="number" min="0" max="24" required></label>
+              <label>Ghost maximum (%)<input id="ghost-percent" type="number" min="5" max="99" required></label>
+              <label>Accent minimum (%)<input id="accent-percent" type="number" min="101" max="200" required></label>
+            </div>
+            <p class="settings-help">MIDI velocity limits for Free snare and pads without a base</p>
             <label for="dynamics-instrument">Pad</label>
             <select id="dynamics-instrument"><option value="">All pads (default)</option></select>
             <button type="button" id="dynamics-use-default" hidden>Use default thresholds</button>
@@ -221,7 +214,6 @@
               <label>Ghost note maximum velocity<input id="ghost-max-velocity" type="number" min="1" max="126" step="1" value="45" required></label>
               <label>Accent minimum velocity<input id="accent-min-velocity" type="number" min="2" max="127" step="1" value="75" required></label>
             </div>
-            <p class="settings-help">For snare, these limits apply in Free mode. A numeric base sets the ghost maximum to 60% and the accent minimum to 140% of the base.</p>
           </details>
           <details class="history-settings"><summary>Practice History</summary>
             <div class="history-actions">
