@@ -99,8 +99,9 @@ boundary. Advance assessment before computing scores. `resultBar()` assigns
 matched/missed results to their expected bar and extras to corrected input time.
 `AnalyticsView` refreshes on assessment/bar changes or corrections in completed
 bars. Unfinished-bar scores wait for completion. The velocity display updates
-from mapped MIDI input before assessment. It holds one hit per displayed pad,
-and accepts target feedback only for the same hit. Projection work scales with
+from mapped MIDI input before assessment. [Recent dots](../practice/controls.md#dynamics)
+are independent of scoring. Only the latest hit on a pad can update its
+dot and tooltip with a verdict. Projection work scales with
 session length at refresh points. [Tests](../../test/analytics.test.js) cover these
 boundaries and weighted examples.
 
