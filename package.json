@@ -9,8 +9,8 @@
   "scripts": {
     "lint": "task lint",
     "test": "task test:js",
-    "test:browser": "task test:browser:static --",
-    "build": "task build"
+    "test:browser": "task test:browser:backend --",
+    "build": "task build:backend"
   },
   "private": true,
   "devDependencies": {

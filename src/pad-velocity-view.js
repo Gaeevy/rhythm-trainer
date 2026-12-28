@@ -7,7 +7,7 @@ const targetLabels = {
     too_soft: "below the accent minimum",
 };
 
-const velocityPosition = velocity => `${100 * velocity / 127}%`;
+const BASE_RADIUS = 30;
 
 export class PadVelocityView {
     constructor(instrument, label, objectives) {
@@ -17,6 +17,7 @@ export class PadVelocityView {
         this.element.className = this.pedal ? "pad-velocity pad-velocity--pedal" : "pad-velocity";
         this.element.setAttribute("role", "img");
         this.markers = new Map();
+        this.dots = new Map();
         for (const [objective, threshold] of [["normal", "baseVelocity"], ["ghost", "ghostMaxVelocity"], ["accentFallback", "accentMinVelocity"]]) {
             if (!objectives[objective]) continue;
             const marker = document.createElement("span");
@@ -29,10 +30,36 @@ export class PadVelocityView {
     }
 
     setThresholds(thresholds) {
+        const { baseVelocity, normalTolerance } = thresholds;
+        this.minimum = baseVelocity == null ? 0 : baseVelocity - BASE_RADIUS;
+        this.span = baseVelocity == null ? 127 : 2 * BASE_RADIUS;
         for (const [key, marker] of this.markers) {
-            marker.style.left = velocityPosition(thresholds[key]);
-            if (key === "baseVelocity") marker.style.width = velocityPosition(2 * thresholds.normalTolerance);
+            const offset = thresholds[key] - this.minimum;
+            marker.hidden = offset < 0 || offset > this.span;
+            marker.style.left = this.position(offset);
+            if (key === "baseVelocity") marker.style.width = this.position(2 * normalTolerance);
         }
+    }
+
+    position(offset) {
+        return `${100 * offset / this.span}%`;
+    }
+
+    showDot(velocity) {
+        const offset = Math.max(0, Math.min(this.span, velocity - this.minimum));
+        // Replace coincident dots so each stroke restarts the pulse without stacking opacity.
+        this.dots.get(offset)?.remove();
+        const dot = document.createElement("span");
+        dot.className = "pad-velocity-dot";
+        dot.style.setProperty("--position", this.position(offset));
+        dot.addEventListener("animationend", event => {
+            if (event.pseudoElement) return;
+            this.dots.delete(offset);
+            dot.remove();
+        });
+        this.dots.set(offset, dot);
+        this.element.append(dot);
+        return dot;
     }
 
     describe(feedback) {
@@ -44,43 +71,41 @@ export class PadVelocityView {
     showHit(hit) {
         if (hit.source !== "midi" || !isMidiVelocity(hit.velocity)) return;
         this.hit = hit;
-        delete this.element.dataset.target;
         if (this.pedal) {
             this.describe("MIDI pedal closure");
+            this.flashPedal();
         } else {
-            this.element.style.setProperty("--velocity", velocityPosition(hit.velocity));
+            this.dot = this.showDot(hit.velocity);
             this.describe(`MIDI velocity ${hit.velocity}`);
         }
-        this.flash();
     }
 
     showResult(hit, result) {
         if (this.hit !== hit || this.pedal || !result?.dynamicsStatus) return;
         const { dynamicsStatus } = result;
-        this.element.dataset.target = dynamicsStatus;
+        this.dot.dataset.target = dynamicsStatus;
         const normal = result.expected?.dynamic === "neutral" && dynamicsStatus !== "on_target";
         const label = normal ? (dynamicsStatus === "too_soft" ? "below normal range" : "above normal range")
             : targetLabels[dynamicsStatus];
         this.describe(`MIDI velocity ${hit.velocity}, ${label}`);
-        if (dynamicsStatus !== "on_target") this.flash();
     }
 
-    flash() {
+    flashPedal() {
         this.element.classList.add("is-hit");
         clearTimeout(this.timer);
         this.timer = setTimeout(() => {
             this.element.classList.remove("is-hit");
-            if (this.element.dataset.target !== "on_target") delete this.element.dataset.target;
-            if (this.pedal) this.describe("No recent MIDI pedal closure");
+            this.describe("No recent MIDI pedal closure");
         }, FLASH_MS);
     }
 
     clear() {
         clearTimeout(this.timer);
         this.hit = null;
-        delete this.element.dataset.target;
         this.element.classList.remove("is-hit");
-        this.element.style.removeProperty("--velocity");
+        this.dot = null;
+        for (const dot of this.dots.values()) dot.remove();
+        this.dots.clear();
         this.describe(this.pedal ? "No recent MIDI pedal closure" : "No MIDI velocity");
     }
 }

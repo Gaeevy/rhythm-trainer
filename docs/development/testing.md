@@ -17,6 +17,11 @@ Run from the repository root with [pinned tools](setup.md#setup).
 For a focused run use `task test:browser:backend -- --progress-only`,
 `--analytics-only`, `--compact-panel-only` or `--sync-only`. List options
 with `task test:browser:backend -- --list`. The browser tests use Chrome.
+`npm run test:browser -- --group practice` also runs the FastAPI suite.
+For a PNG of each non-silent bar in `/tmp/rhythm-score-*.png`, run
+`SCORE_SCREENSHOTS=1 task test:browser:backend -- --notation-coverage`.
+The coverage loop activates lesson buttons directly between viewport
+changes. The menu scenario tests pointer, touch and keyboard navigation.
 
 Use unit tests for calculation boundaries. Use Node integration tests when
 assessment, Score, progress or history need to agree. Use Chrome tests for
@@ -92,7 +97,9 @@ cleanup. The active request refreshes lesson navigation even if loading fails.
 ## Packaging and release
 
 `task build:backend` packages the frontend and notices in a new `_backend_site/`
-directory. Set `OUTPUT` for a different path. The catalog comes from the
+directory. `npm run build` runs the same task. Set `OUTPUT` for a different
+build path. If you launch the FastAPI factory with a custom build, set
+`RHYTHM_TRAINER_SITE_DIR` to that directory. The catalog comes from the
 [lesson API](../authoring/catalog.md#api).
 
 The generated index uses a relative base URL to `runtime/<content-hash>/`.

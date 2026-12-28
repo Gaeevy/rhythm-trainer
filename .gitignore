@@ -12,3 +12,8 @@ __pycache__/
 /.rhythm-trainer/
 *.sqlite3
 *.sqlite3-*
+
+.env
+.env.*
+!.env.example
+.pytest_cache/

@@ -407,7 +407,8 @@ export async function notationCoverageFlow(browser, url) {
 
         for (const id of [...testCatalog.map(lesson => lesson.id), ...Object.keys(FIXTURE_LESSONS)]) {
             const lesson = FIXTURE_LESSONS[id] ?? JSON.parse(await readFile(resolve("test/fixtures/regressions", testCatalog.find(lesson => lesson.id === id).path), "utf8"));
-            await selectLesson(page, id);
+            // Exercise the lesson handler directly. lessonMenuFlow covers pointer and keyboard navigation.
+            await page.locator(`[data-lesson-id="${id}"]`).dispatchEvent("click");
             await waitForLesson(page, id);
             await page.locator("#notation-score svg").waitFor();
             await page.waitForFunction(() => [...document.querySelectorAll(".notation-score svg")].every(svg => {
@@ -541,7 +542,7 @@ export async function notationCoverageFlow(browser, url) {
                 }
                 assert.deepEqual(actual, expected, `${id}, bar ${bar + 1}: every expected notehead is present exactly once`);
                 assert.equal(await page.locator("#notation-error").isVisible(), false);
-                if (new URL(url).pathname === "/" && !id.startsWith("notation-silent")) {
+                if (process.env.SCORE_SCREENSHOTS === "1" && !id.startsWith("notation-silent")) {
                     await page.locator("#notation-panel").screenshot({ path: `/tmp/rhythm-score-${id}-${bar + 1}.png` });
                 }
                 if (bar < lesson.bars - 1) await page.locator("#notation-next").click();
@@ -553,7 +554,7 @@ export async function notationCoverageFlow(browser, url) {
         }
         assert.equal(await page.evaluate(() => document.fonts.check("20px Bravura") && document.fonts.check("14px Academico")), true,
             "The app uses the bundled notation fonts");
-        await selectLesson(page, "notation-sixteen-bars");
+        await page.locator('[data-lesson-id="notation-sixteen-bars"]').dispatchEvent("click");
         await page.waitForFunction(() => document.querySelector("#notation-page").textContent === "Bar 1 of 16");
         if (await page.locator("#practice-panel").getAttribute("open") === null) await page.locator("#practice-panel > summary").click();
         await page.locator(".notation-legend summary").click();

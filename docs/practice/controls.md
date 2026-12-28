@@ -114,10 +114,14 @@ removes the normal target and restores saved snare limits and contrast rules.
 Under **Practice settings → Dynamics thresholds**, set three percentages of
 Base velocity for all lessons. The defaults are ±10% for normal strokes,
 60% maximum for ghosts and 140% minimum for accents. At 60, aim for ghosts
-≤ 36, normal strokes 54–66 and accents ≥ 84. The meter marks the targets
-used in this lesson. The tolerance and ghost maximum round down. The accent
-minimum rounds up and stops at MIDI velocity 127. Keep ghost and accent
-limits outside the normal range.
+≤ 36, normal strokes 54–66 and accents ≥ 84. The tolerance and ghost maximum round
+down. The accent minimum rounds up and stops at MIDI velocity 127. Keep
+ghost and accent limits outside the normal range.
+
+The snare meter spans 30 velocity units on each side of Base velocity.
+A shaded band shows the normal range when the lesson
+includes normal strokes. Ghost and accent markers appear only for targets
+within the scale. Hits beyond either edge appear at that edge.
 
 ### Dynamics
 
@@ -133,12 +137,13 @@ absolute targets for ghost notes and for pads that have only accents.
 Aim for comfortable contrast. Both quiet and loud accent strokes can achieve
 full contrast credit.
 
-The pad meter holds the last MIDI velocity, including extra hits. A marker
-appears for a prescribed ghost maximum or an accent-only minimum. An
-individual hit flashes red if it misses an absolute target. Hover over the
-meter to read the velocity and the result. A relative accent has no
-per-hit velocity verdict. The hi-hat pedal shows closure activity as a dot.
-Keyboard hits contribute timing.
+Each MIDI hit, including an extra, leaves a dot that fades over two seconds.
+A new hit at the same position restarts the pulse, even at the edge.
+With reduced motion, dots fade without the expanding ring. Green means
+on target, coral means outside the target and white means no absolute
+verdict. Hover over the meter for the last velocity and result.
+Free snare and pads without a base use the full MIDI scale. The hi-hat
+pedal flashes on closure. Keyboard hits contribute timing.
 
 Under **Practice settings → Dynamics thresholds**, choose **Snare** to check
 its Free mode limits. Fresh settings use an introductory snare ghost

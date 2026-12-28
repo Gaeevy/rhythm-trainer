@@ -244,7 +244,7 @@ export async function dynamicsFlow(browser, url) {
             };
             send(64, 100);
             assessment.recordHit = original;
-            if (meter.dataset.target) throw new Error("Delayed ghost feedback recolored a newer hit");
+            if (meter.lastElementChild.dataset.target) throw new Error("Delayed ghost feedback recolored a newer hit");
             for (const [tick, velocity] of [[0, 68], [96, 38], [160, 38], [192, 68], [256, 38], [288, 38], [352, 38]]) {
                 send(tick, velocity);
             }
@@ -528,6 +528,25 @@ export async function stabilityFlow(browser, url) {
         assert.equal(await slider.inputValue(), "32");
         assert.equal(await tolerance.inputValue(), "15");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        const meter = panel.locator('[data-instrument="snare"] .pad-velocity');
+        const positions = await meter.evaluate(element => {
+            const send = velocity => window.midiTest.sendData("kit", [0x99, 38, velocity]);
+            for (const velocity of [2, 1, 32, 62]) send(velocity);
+            const edge = element.lastElementChild;
+            send(127);
+            const dots = [...element.querySelectorAll(".pad-velocity-dot")];
+            const zone = element.querySelector('[data-threshold="baseVelocity"]');
+            return {
+                left: dots.map(dot => getComputedStyle(dot).left).map(value =>
+                    Math.round(100 * parseFloat(value) / element.clientWidth)),
+                zone: [zone.style.left, Math.round(100 * zone.offsetWidth / element.clientWidth)],
+                pulse: getComputedStyle(dots.at(-1), "::before").animationName,
+                replaced: !edge.isConnected,
+            };
+        });
+        assert.deepEqual(positions, { left: [0, 50, 100], zone: ["50%", 13], pulse: "velocity-pulse", replaced: true });
+        await meter.locator(".pad-velocity-dot").first().waitFor({ state: "detached", timeout: 4000 });
+        assert.match(await meter.getAttribute("aria-label"), /velocity 127/);
         await observePlayback(page);
         await page.locator("#start-stop").click();
         await playing(page);

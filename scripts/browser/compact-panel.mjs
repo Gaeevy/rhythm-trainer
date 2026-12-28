@@ -73,7 +73,7 @@ export async function compactPanelFlow(browser, url) {
         const row = instrument => panel.locator(`[data-instrument="${instrument}"]`);
         const meter = instrument => row(instrument).locator(".pad-velocity");
         const snare = meter("snare");
-        const fill = node => node.evaluate(element => element.style.getPropertyValue("--velocity"));
+        const dots = node => node.locator(".pad-velocity-dot").count();
         const screenshot = async name => {
             if (new URL(url).pathname !== "/") return;
             await page.screenshot({ path: `/tmp/rhythm-panel-v2-${name}.png`, fullPage: true });
@@ -84,7 +84,7 @@ export async function compactPanelFlow(browser, url) {
         assert.equal(await panel.locator(".lesson-progress, #mastery-progress, #live-mastery-remaining").count(), 0);
         assert.equal(await panel.locator(".analytics-pad-header").textContent(), "PadTimingDynStab");
         assert.equal(await row("hi_hat_pedal").locator(".pad-velocity-mark").count(), 0);
-        assert.equal(await fill(snare), "");
+        assert.equal(await dots(snare), 0);
         await assertGrid(page);
 
         const lessonPanel = panel.locator("#lesson-panel:last-child");
@@ -102,19 +102,20 @@ export async function compactPanelFlow(browser, url) {
 
         await startPlayback(page);
         await timedKey(page, "KeyF", 2);
-        assert.equal(await fill(snare), "", "Keyboard input has no MIDI velocity");
+        assert.equal(await dots(snare), 0, "Keyboard input has no MIDI velocity");
 
         const feedback = await page.evaluate(() => {
             const send = (note, velocity, beat) => window.midiTest.sendData("kit", [0x99, note, velocity], window.smoke.stamp(beat));
             const snare = document.querySelector('[data-instrument="snare"] .pad-velocity');
             const pedal = document.querySelector(".pad-velocity--pedal");
-            const state = () => [snare.style.getPropertyValue("--velocity"), snare.dataset.target ?? null];
+            const state = () => [snare.lastElementChild.style.getPropertyValue("--position"),
+                snare.lastElementChild.dataset.target ?? null];
             send(38, 84, 0);
             const accent = state();
             send(38, 32, 64 / 96);
             const normal = state();
             send(44, 127, 1);
-            const closure = pedal.classList.contains("is-hit") && !pedal.style.getPropertyValue("--velocity");
+            const closure = pedal.classList.contains("is-hit") && !pedal.childElementCount;
             const independent = state();
             // Deliver a newer MIDI hit before the earlier assessment returns.
             const assessment = window.smoke.assessment, original = assessment.recordHit;
@@ -128,15 +129,15 @@ export async function compactPanelFlow(browser, url) {
             const extraAfterNormal = state();
             send(38, 1, 160 / 96);
             return { accent, normal, closure, independent, extraAfterNormal, minimum: state(),
-                flashed: snare.classList.contains("is-hit") };
+                count: snare.childElementCount };
         });
         assert.deepEqual(feedback, {
             accent: [`${100 * 84 / 127}%`, null], normal: [`${100 * 32 / 127}%`, null],
             closure: true, independent: [`${100 * 32 / 127}%`, null],
-            extraAfterNormal: ["100%", null], minimum: [`${100 / 127}%`, null], flashed: true,
+            extraAfterNormal: ["100%", null], minimum: [`${100 / 127}%`, null], count: 5,
         });
         await page.waitForFunction(() => !document.querySelector(".pad-velocity.is-hit"));
-        assert.equal(await fill(snare), `${100 / 127}%`);
+        assert.equal(await dots(snare), 5);
         assert.equal(await snare.textContent(), "");
         await page.evaluate(() => {
             for (let loop = 1; loop <= 3; loop++) {
@@ -154,7 +155,7 @@ export async function compactPanelFlow(browser, url) {
         assert.equal(await row("hi_hat_pedal").locator(".analytics-pad-dynamics").textContent(), "—");
         await screenshot("two-instruments");
         await page.evaluate(() => window.midiTest.connect("kit", false));
-        assert.equal(await fill(snare), "");
+        assert.equal(await dots(snare), 0);
         await page.evaluate(() => window.midiTest.connect("kit", true));
 
         const sixPads = "jazz-paradiddles-06-13-eight-bar-musical-study";
@@ -168,11 +169,11 @@ export async function compactPanelFlow(browser, url) {
         await screenshot("six-instruments");
         await page.locator("#start-stop").click();
         await startPlayback(page);
-        assert.equal(await fill(snare), "", "Starting clears held velocities");
+        assert.equal(await dots(snare), 0, "Starting clears recent dots");
         await page.evaluate(() => window.midiTest.sendData("kit", [0x99, 38, 110]));
-        assert.equal(await fill(snare), `${100 * 110 / 127}%`);
+        assert.equal(await dots(snare), 1);
         await page.getByRole("button", { name: "Disable Kick in notation", exact: true }).click();
-        assert.equal(await fill(snare), "", "Changing enabled tracks clears held velocities");
+        assert.equal(await dots(snare), 0, "Changing enabled tracks clears recent dots");
         await page.getByRole("button", { name: "Enable Kick in notation", exact: true }).click();
 
         const complex = "jazz-paradiddles-04-13-feathering-the-bass-drum";
